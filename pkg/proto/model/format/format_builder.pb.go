@@ -12,7 +12,7 @@ import (
 
 // FormatBuilder constructs message bonanza.model.format.Format.
 type FormatBuilder struct {
-	oneofFormatPayload protorecord.BuiltPayload
+	oneofFormatPayload protorecord.Built[[]byte]
 	state              uint8
 }
 
@@ -22,7 +22,7 @@ var _ protorecord.PayloadBuilder = (*FormatBuilder)(nil)
 func (b *FormatBuilder) SetRaw(value protorecord.Built[wellknown.EmptyView]) *FormatBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofFormatPayload = value.BuiltPayload
+		b.oneofFormatPayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x4
 	} else {
 		b.state &^= 0x4
@@ -34,7 +34,7 @@ func (b *FormatBuilder) SetRaw(value protorecord.Built[wellknown.EmptyView]) *Fo
 func (b *FormatBuilder) SetProto(value protorecord.Built[messagetype.TypeView]) *FormatBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofFormatPayload = value.BuiltPayload
+		b.oneofFormatPayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x8
 	} else {
 		b.state &^= 0x8
@@ -46,7 +46,7 @@ func (b *FormatBuilder) SetProto(value protorecord.Built[messagetype.TypeView]) 
 func (b *FormatBuilder) SetProtoList(value protorecord.Built[messagetype.TypeView]) *FormatBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofFormatPayload = value.BuiltPayload
+		b.oneofFormatPayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x10
 	} else {
 		b.state &^= 0x10
@@ -125,5 +125,5 @@ func (b *FormatBuilder) Build() protorecord.Built[FormatView] {
 		return protorecord.Built[FormatView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FormatView](b)
+	return protorecord.BuildPayload[FormatView](b)
 }

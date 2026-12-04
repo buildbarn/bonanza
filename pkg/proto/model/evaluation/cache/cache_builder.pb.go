@@ -138,7 +138,7 @@ func (b *ActionTagKeyDataBuilder) Build() protorecord.Built[ActionTagKeyDataView
 		return protorecord.Built[ActionTagKeyDataView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ActionTagKeyDataView](b)
+	return protorecord.BuildPayload[ActionTagKeyDataView](b)
 }
 
 // DependenciesHashRecordBuilder constructs message bonanza.model.evaluation.cache.DependenciesHashRecord.
@@ -238,7 +238,7 @@ func (b *DependenciesHashRecordBuilder) Build() protorecord.Built[DependenciesHa
 		return protorecord.Built[DependenciesHashRecordView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DependenciesHashRecordView](b)
+	return protorecord.BuildPayload[DependenciesHashRecordView](b)
 }
 
 // LookupTagKeyDataBuilder constructs message bonanza.model.evaluation.cache.LookupTagKeyData.
@@ -367,7 +367,7 @@ func (b *LookupTagKeyDataBuilder) Build() protorecord.Built[LookupTagKeyDataView
 		return protorecord.Built[LookupTagKeyDataView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LookupTagKeyDataView](b)
+	return protorecord.BuildPayload[LookupTagKeyDataView](b)
 }
 
 // LookupTagKeyData_SubsequentLookupBuilder constructs message bonanza.model.evaluation.cache.LookupTagKeyData.SubsequentLookup.
@@ -459,12 +459,12 @@ func (b *LookupTagKeyData_SubsequentLookupBuilder) Build() protorecord.Built[Loo
 		return protorecord.Built[LookupTagKeyData_SubsequentLookupView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LookupTagKeyData_SubsequentLookupView](b)
+	return protorecord.BuildPayload[LookupTagKeyData_SubsequentLookupView](b)
 }
 
 // LookupResultBuilder constructs message bonanza.model.evaluation.cache.LookupResult.
 type LookupResultBuilder struct {
-	oneofResultPayload protorecord.BuiltPayload
+	oneofResultPayload protorecord.Built[[]byte]
 	state              uint8
 }
 
@@ -474,7 +474,7 @@ var _ protorecord.PayloadBuilder = (*LookupResultBuilder)(nil)
 func (b *LookupResultBuilder) SetInitial(value protorecord.Built[LookupResult_InitialView]) *LookupResultBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofResultPayload = value.BuiltPayload
+		b.oneofResultPayload = value.Untyped()
 		b.state = b.state&^0x3c | 0x4
 	} else {
 		b.state &^= 0x4
@@ -486,7 +486,7 @@ func (b *LookupResultBuilder) SetInitial(value protorecord.Built[LookupResult_In
 func (b *LookupResultBuilder) SetMissingDependencies(value protorecord.Built[list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]) *LookupResultBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofResultPayload = value.BuiltPayload
+		b.oneofResultPayload = value.Untyped()
 		b.state = b.state&^0x3c | 0x8
 	} else {
 		b.state &^= 0x8
@@ -498,7 +498,7 @@ func (b *LookupResultBuilder) SetMissingDependencies(value protorecord.Built[lis
 func (b *LookupResultBuilder) SetHitGraphlet(value protorecord.Built[evaluation.GraphletView]) *LookupResultBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofResultPayload = value.BuiltPayload
+		b.oneofResultPayload = value.Untyped()
 		b.state = b.state&^0x3c | 0x10
 	} else {
 		b.state &^= 0x10
@@ -510,7 +510,7 @@ func (b *LookupResultBuilder) SetHitGraphlet(value protorecord.Built[evaluation.
 func (b *LookupResultBuilder) SetHitValue(value protorecord.Built[core.OpaqueView]) *LookupResultBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofResultPayload = value.BuiltPayload
+		b.oneofResultPayload = value.Untyped()
 		b.state = b.state&^0x3c | 0x20
 	} else {
 		b.state &^= 0x20
@@ -594,7 +594,7 @@ func (b *LookupResultBuilder) Build() protorecord.Built[LookupResultView] {
 		return protorecord.Built[LookupResultView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LookupResultView](b)
+	return protorecord.BuildPayload[LookupResultView](b)
 }
 
 // LookupResult_InitialBuilder constructs message bonanza.model.evaluation.cache.LookupResult.Initial.
@@ -723,5 +723,5 @@ func (b *LookupResult_InitialBuilder) Build() protorecord.Built[LookupResult_Ini
 		return protorecord.Built[LookupResult_InitialView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LookupResult_InitialView](b)
+	return protorecord.BuildPayload[LookupResult_InitialView](b)
 }

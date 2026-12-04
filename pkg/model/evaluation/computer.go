@@ -33,7 +33,7 @@ var ErrMissingDependency = errors.New("missing dependency")
 // exists. Objects are not written to the cache, and can't depend on
 // anything other than the value.
 type Computer[TReference any, TMetadata model_core.ReferenceMetadata] interface {
-	ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata], error)
+	ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[[]byte], TMetadata], error)
 	ComputeObject(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, TReference]) (any, error)
 	IsLookup(keyFormat model_format.Format) bool
 }

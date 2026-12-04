@@ -97,7 +97,7 @@ func (b *AnyBuilder) Build() protorecord.Built[AnyView] {
 		return protorecord.Built[AnyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AnyView](b)
+	return protorecord.BuildPayload[AnyView](b)
 }
 
 // NewAnyBuilderFromProto converts a regular message to a builder. If

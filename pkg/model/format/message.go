@@ -14,9 +14,9 @@ var _ Marshaler[[]protorecord.PayloadBuilder] = MessageListMarshaler[protorecord
 
 // NewMarshaler builds a list of messages, so that it can be marshaled.
 func (MessageListMarshaler[T]) NewMarshaler(messages []T) protorecord.PayloadBuilder {
-	built := make([]protorecord.BuiltPayload, 0, len(messages))
+	built := make([]protorecord.Built[[]byte], 0, len(messages))
 	for _, message := range messages {
-		built = append(built, protorecord.BuildPayload(message))
+		built = append(built, protorecord.BuildPayload[[]byte](message))
 	}
 	return protorecord.BuildPayloadList(built)
 }

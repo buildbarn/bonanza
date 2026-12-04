@@ -166,7 +166,7 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 		return protorecord.Built[ActionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ActionView](b)
+	return protorecord.BuildPayload[ActionView](b)
 }
 
 // EventBuilder constructs message bonanza.model.executewithstorage.Event.
@@ -237,7 +237,7 @@ func (b *EventBuilder) Build() protorecord.Built[EventView] {
 		return protorecord.Built[EventView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EventView](b)
+	return protorecord.BuildPayload[EventView](b)
 }
 
 // ResultBuilder constructs message bonanza.model.executewithstorage.Result.
@@ -308,5 +308,5 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 		return protorecord.Built[ResultView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ResultView](b)
+	return protorecord.BuildPayload[ResultView](b)
 }

@@ -38,7 +38,7 @@ func (b *ReferenceFormatBuilder) Build() protorecord.Built[ReferenceFormatView] 
 	if b == nil {
 		return protorecord.Built[ReferenceFormatView]{}
 	}
-	return protorecord.NewBuilt[ReferenceFormatView](b)
+	return protorecord.BuildPayload[ReferenceFormatView](b)
 }
 
 // NewReferenceFormatBuilderFromProto converts a regular message to a builder. If
@@ -140,7 +140,7 @@ func (b *NamespaceBuilder) Build() protorecord.Built[NamespaceView] {
 		return protorecord.Built[NamespaceView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[NamespaceView](b)
+	return protorecord.BuildPayload[NamespaceView](b)
 }
 
 // NewNamespaceBuilderFromProto converts a regular message to a builder. If
@@ -248,7 +248,7 @@ func (b *DownloadObjectRequestBuilder) Build() protorecord.Built[DownloadObjectR
 		return protorecord.Built[DownloadObjectRequestView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DownloadObjectRequestView](b)
+	return protorecord.BuildPayload[DownloadObjectRequestView](b)
 }
 
 // NewDownloadObjectRequestBuilderFromProto converts a regular message to a builder. If
@@ -329,7 +329,7 @@ func (b *DownloadObjectResponseBuilder) Build() protorecord.Built[DownloadObject
 		return protorecord.Built[DownloadObjectResponseView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DownloadObjectResponseView](b)
+	return protorecord.BuildPayload[DownloadObjectResponseView](b)
 }
 
 // NewDownloadObjectResponseBuilderFromProto converts a regular message to a builder. If
@@ -546,7 +546,7 @@ func (b *UploadObjectRequestBuilder) Build() protorecord.Built[UploadObjectReque
 		return protorecord.Built[UploadObjectRequestView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UploadObjectRequestView](b)
+	return protorecord.BuildPayload[UploadObjectRequestView](b)
 }
 
 // NewUploadObjectRequestBuilderFromProto converts a regular message to a builder. If
@@ -571,7 +571,7 @@ func NewUploadObjectRequestBuilderFromProto(m *UploadObjectRequest) *UploadObjec
 
 // UploadObjectResponseBuilder constructs message bonanza.storage.object.UploadObjectResponse.
 type UploadObjectResponseBuilder struct {
-	oneofTypePayload protorecord.BuiltPayload
+	oneofTypePayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -581,7 +581,7 @@ var _ protorecord.PayloadBuilder = (*UploadObjectResponseBuilder)(nil)
 func (b *UploadObjectResponseBuilder) SetComplete(value protorecord.Built[UploadObjectResponse_CompleteView]) *UploadObjectResponseBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -593,7 +593,7 @@ func (b *UploadObjectResponseBuilder) SetComplete(value protorecord.Built[Upload
 func (b *UploadObjectResponseBuilder) SetIncomplete(value protorecord.Built[UploadObjectResponse_IncompleteView]) *UploadObjectResponseBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -667,7 +667,7 @@ func (b *UploadObjectResponseBuilder) Build() protorecord.Built[UploadObjectResp
 		return protorecord.Built[UploadObjectResponseView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UploadObjectResponseView](b)
+	return protorecord.BuildPayload[UploadObjectResponseView](b)
 }
 
 // NewUploadObjectResponseBuilderFromProto converts a regular message to a builder. If
@@ -750,7 +750,7 @@ func (b *UploadObjectResponse_CompleteBuilder) Build() protorecord.Built[UploadO
 		return protorecord.Built[UploadObjectResponse_CompleteView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UploadObjectResponse_CompleteView](b)
+	return protorecord.BuildPayload[UploadObjectResponse_CompleteView](b)
 }
 
 // NewUploadObjectResponse_CompleteBuilderFromProto converts a regular message to a builder. If
@@ -882,7 +882,7 @@ func (b *UploadObjectResponse_IncompleteBuilder) Build() protorecord.Built[Uploa
 		return protorecord.Built[UploadObjectResponse_IncompleteView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UploadObjectResponse_IncompleteView](b)
+	return protorecord.BuildPayload[UploadObjectResponse_IncompleteView](b)
 }
 
 // NewUploadObjectResponse_IncompleteBuilderFromProto converts a regular message to a builder. If
@@ -990,7 +990,7 @@ func (b *GetWatermarkResponseBuilder) Build() protorecord.Built[GetWatermarkResp
 		return protorecord.Built[GetWatermarkResponseView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[GetWatermarkResponseView](b)
+	return protorecord.BuildPayload[GetWatermarkResponseView](b)
 }
 
 // NewGetWatermarkResponseBuilderFromProto converts a regular message to a builder. If
@@ -1104,7 +1104,7 @@ func (b *WatermarkBuilder) Build() protorecord.Built[WatermarkView] {
 		return protorecord.Built[WatermarkView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[WatermarkView](b)
+	return protorecord.BuildPayload[WatermarkView](b)
 }
 
 // NewWatermarkBuilderFromProto converts a regular message to a builder. If
@@ -1241,7 +1241,7 @@ func (b *LeaseValidationContextBuilder) Build() protorecord.Built[LeaseValidatio
 		return protorecord.Built[LeaseValidationContextView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LeaseValidationContextView](b)
+	return protorecord.BuildPayload[LeaseValidationContextView](b)
 }
 
 // NewLeaseValidationContextBuilderFromProto converts a regular message to a builder. If
@@ -1327,7 +1327,7 @@ func (b *IncarnationsHashInputBuilder) Build() protorecord.Built[IncarnationsHas
 		return protorecord.Built[IncarnationsHashInputView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[IncarnationsHashInputView](b)
+	return protorecord.BuildPayload[IncarnationsHashInputView](b)
 }
 
 // NewIncarnationsHashInputBuilderFromProto converts a regular message to a builder. If
@@ -1457,7 +1457,7 @@ func (b *IncarnationsHashInput_ShardBuilder) Build() protorecord.Built[Incarnati
 		return protorecord.Built[IncarnationsHashInput_ShardView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[IncarnationsHashInput_ShardView](b)
+	return protorecord.BuildPayload[IncarnationsHashInput_ShardView](b)
 }
 
 // NewIncarnationsHashInput_ShardBuilderFromProto converts a regular message to a builder. If
@@ -1562,7 +1562,7 @@ func (b *LimitBuilder) Build() protorecord.Built[LimitView] {
 		return protorecord.Built[LimitView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LimitView](b)
+	return protorecord.BuildPayload[LimitView](b)
 }
 
 // NewLimitBuilderFromProto converts a regular message to a builder. If

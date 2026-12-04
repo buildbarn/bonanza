@@ -48,7 +48,7 @@ func (b *ActionEncodersBuilder) Build() protorecord.Built[ActionEncodersView] {
 	if b == nil {
 		return protorecord.Built[ActionEncodersView]{}
 	}
-	return protorecord.NewBuilt[ActionEncodersView](b)
+	return protorecord.BuildPayload[ActionEncodersView](b)
 }
 
 // ActionEncoders_KeyBuilder constructs message bonanza.model.analysis.ActionEncoders.Key.
@@ -80,7 +80,7 @@ func (b *ActionEncoders_KeyBuilder) Build() protorecord.Built[ActionEncoders_Key
 	if b == nil {
 		return protorecord.Built[ActionEncoders_KeyView]{}
 	}
-	return protorecord.NewBuilt[ActionEncoders_KeyView](b)
+	return protorecord.BuildPayload[ActionEncoders_KeyView](b)
 }
 
 // ActionEncoders_ValueBuilder constructs message bonanza.model.analysis.ActionEncoders.Value.
@@ -151,7 +151,7 @@ func (b *ActionEncoders_ValueBuilder) Build() protorecord.Built[ActionEncoders_V
 		return protorecord.Built[ActionEncoders_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ActionEncoders_ValueView](b)
+	return protorecord.BuildPayload[ActionEncoders_ValueView](b)
 }
 
 // ExecuteRequestBuilder constructs message bonanza.model.analysis.ExecuteRequest.
@@ -276,7 +276,7 @@ func (b *ExecuteRequestBuilder) Build() protorecord.Built[ExecuteRequestView] {
 		return protorecord.Built[ExecuteRequestView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ExecuteRequestView](b)
+	return protorecord.BuildPayload[ExecuteRequestView](b)
 }
 
 // AnalysisEncodersBuilder constructs message bonanza.model.analysis.AnalysisEncoders.
@@ -308,7 +308,7 @@ func (b *AnalysisEncodersBuilder) Build() protorecord.Built[AnalysisEncodersView
 	if b == nil {
 		return protorecord.Built[AnalysisEncodersView]{}
 	}
-	return protorecord.NewBuilt[AnalysisEncodersView](b)
+	return protorecord.BuildPayload[AnalysisEncodersView](b)
 }
 
 // AnalysisEncoders_KeyBuilder constructs message bonanza.model.analysis.AnalysisEncoders.Key.
@@ -340,7 +340,7 @@ func (b *AnalysisEncoders_KeyBuilder) Build() protorecord.Built[AnalysisEncoders
 	if b == nil {
 		return protorecord.Built[AnalysisEncoders_KeyView]{}
 	}
-	return protorecord.NewBuilt[AnalysisEncoders_KeyView](b)
+	return protorecord.BuildPayload[AnalysisEncoders_KeyView](b)
 }
 
 // AnalysisEncoders_ValueBuilder constructs message bonanza.model.analysis.AnalysisEncoders.Value.
@@ -411,7 +411,7 @@ func (b *AnalysisEncoders_ValueBuilder) Build() protorecord.Built[AnalysisEncode
 		return protorecord.Built[AnalysisEncoders_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AnalysisEncoders_ValueView](b)
+	return protorecord.BuildPayload[AnalysisEncoders_ValueView](b)
 }
 
 // ActionResultBuilder constructs message bonanza.model.analysis.ActionResult.
@@ -443,7 +443,7 @@ func (b *ActionResultBuilder) Build() protorecord.Built[ActionResultView] {
 	if b == nil {
 		return protorecord.Built[ActionResultView]{}
 	}
-	return protorecord.NewBuilt[ActionResultView](b)
+	return protorecord.BuildPayload[ActionResultView](b)
 }
 
 // ActionResult_KeyBuilder constructs message bonanza.model.analysis.ActionResult.Key.
@@ -514,7 +514,7 @@ func (b *ActionResult_KeyBuilder) Build() protorecord.Built[ActionResult_KeyView
 		return protorecord.Built[ActionResult_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ActionResult_KeyView](b)
+	return protorecord.BuildPayload[ActionResult_KeyView](b)
 }
 
 // ActionResult_ValueBuilder constructs message bonanza.model.analysis.ActionResult.Value.
@@ -610,7 +610,7 @@ func (b *ActionResult_ValueBuilder) Build() protorecord.Built[ActionResult_Value
 		return protorecord.Built[ActionResult_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ActionResult_ValueView](b)
+	return protorecord.BuildPayload[ActionResult_ValueView](b)
 }
 
 // BuildSpecificationBuilder constructs message bonanza.model.analysis.BuildSpecification.
@@ -642,7 +642,7 @@ func (b *BuildSpecificationBuilder) Build() protorecord.Built[BuildSpecification
 	if b == nil {
 		return protorecord.Built[BuildSpecificationView]{}
 	}
-	return protorecord.NewBuilt[BuildSpecificationView](b)
+	return protorecord.BuildPayload[BuildSpecificationView](b)
 }
 
 // BuildSpecification_KeyBuilder constructs message bonanza.model.analysis.BuildSpecification.Key.
@@ -674,7 +674,7 @@ func (b *BuildSpecification_KeyBuilder) Build() protorecord.Built[BuildSpecifica
 	if b == nil {
 		return protorecord.Built[BuildSpecification_KeyView]{}
 	}
-	return protorecord.NewBuilt[BuildSpecification_KeyView](b)
+	return protorecord.BuildPayload[BuildSpecification_KeyView](b)
 }
 
 // BuildSpecification_ValueBuilder constructs message bonanza.model.analysis.BuildSpecification.Value.
@@ -1153,7 +1153,7 @@ func (b *BuildSpecification_ValueBuilder) Build() protorecord.Built[BuildSpecifi
 		return protorecord.Built[BuildSpecification_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSpecification_ValueView](b)
+	return protorecord.BuildPayload[BuildSpecification_ValueView](b)
 }
 
 // BuildSpecification_Value_ModuleBuilder constructs message bonanza.model.analysis.BuildSpecification.Value.Module.
@@ -1249,7 +1249,7 @@ func (b *BuildSpecification_Value_ModuleBuilder) Build() protorecord.Built[Build
 		return protorecord.Built[BuildSpecification_Value_ModuleView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSpecification_Value_ModuleView](b)
+	return protorecord.BuildPayload[BuildSpecification_Value_ModuleView](b)
 }
 
 // BuildSpecification_Value_UseLockfileBuilder constructs message bonanza.model.analysis.BuildSpecification.Value.UseLockfile.
@@ -1348,7 +1348,7 @@ func (b *BuildSpecification_Value_UseLockfileBuilder) Build() protorecord.Built[
 		return protorecord.Built[BuildSpecification_Value_UseLockfileView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSpecification_Value_UseLockfileView](b)
+	return protorecord.BuildPayload[BuildSpecification_Value_UseLockfileView](b)
 }
 
 // BuiltinsModuleNamesBuilder constructs message bonanza.model.analysis.BuiltinsModuleNames.
@@ -1380,7 +1380,7 @@ func (b *BuiltinsModuleNamesBuilder) Build() protorecord.Built[BuiltinsModuleNam
 	if b == nil {
 		return protorecord.Built[BuiltinsModuleNamesView]{}
 	}
-	return protorecord.NewBuilt[BuiltinsModuleNamesView](b)
+	return protorecord.BuildPayload[BuiltinsModuleNamesView](b)
 }
 
 // BuiltinsModuleNames_KeyBuilder constructs message bonanza.model.analysis.BuiltinsModuleNames.Key.
@@ -1412,7 +1412,7 @@ func (b *BuiltinsModuleNames_KeyBuilder) Build() protorecord.Built[BuiltinsModul
 	if b == nil {
 		return protorecord.Built[BuiltinsModuleNames_KeyView]{}
 	}
-	return protorecord.NewBuilt[BuiltinsModuleNames_KeyView](b)
+	return protorecord.BuildPayload[BuiltinsModuleNames_KeyView](b)
 }
 
 // BuiltinsModuleNames_ValueBuilder constructs message bonanza.model.analysis.BuiltinsModuleNames.Value.
@@ -1482,7 +1482,7 @@ func (b *BuiltinsModuleNames_ValueBuilder) Build() protorecord.Built[BuiltinsMod
 		return protorecord.Built[BuiltinsModuleNames_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuiltinsModuleNames_ValueView](b)
+	return protorecord.BuildPayload[BuiltinsModuleNames_ValueView](b)
 }
 
 // OutputSelectionBuilder constructs message bonanza.model.analysis.OutputSelection.
@@ -1580,7 +1580,7 @@ func (b *OutputSelectionBuilder) Build() protorecord.Built[OutputSelectionView] 
 		return protorecord.Built[OutputSelectionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[OutputSelectionView](b)
+	return protorecord.BuildPayload[OutputSelectionView](b)
 }
 
 // BuildResultBuilder constructs message bonanza.model.analysis.BuildResult.
@@ -1612,7 +1612,7 @@ func (b *BuildResultBuilder) Build() protorecord.Built[BuildResultView] {
 	if b == nil {
 		return protorecord.Built[BuildResultView]{}
 	}
-	return protorecord.NewBuilt[BuildResultView](b)
+	return protorecord.BuildPayload[BuildResultView](b)
 }
 
 // BuildResult_KeyBuilder constructs message bonanza.model.analysis.BuildResult.Key.
@@ -1822,7 +1822,7 @@ func (b *BuildResult_KeyBuilder) Build() protorecord.Built[BuildResult_KeyView] 
 		return protorecord.Built[BuildResult_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildResult_KeyView](b)
+	return protorecord.BuildPayload[BuildResult_KeyView](b)
 }
 
 // BuildResult_Key_BuildSettingOverrideBuilder constructs message bonanza.model.analysis.BuildResult.Key.BuildSettingOverride.
@@ -1914,7 +1914,7 @@ func (b *BuildResult_Key_BuildSettingOverrideBuilder) Build() protorecord.Built[
 		return protorecord.Built[BuildResult_Key_BuildSettingOverrideView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildResult_Key_BuildSettingOverrideView](b)
+	return protorecord.BuildPayload[BuildResult_Key_BuildSettingOverrideView](b)
 }
 
 // BuildResult_Key_ConfigurationBuilder constructs message bonanza.model.analysis.BuildResult.Key.Configuration.
@@ -1985,7 +1985,7 @@ func (b *BuildResult_Key_ConfigurationBuilder) Build() protorecord.Built[BuildRe
 		return protorecord.Built[BuildResult_Key_ConfigurationView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildResult_Key_ConfigurationView](b)
+	return protorecord.BuildPayload[BuildResult_Key_ConfigurationView](b)
 }
 
 // BuildResult_Key_AspectParameterBuilder constructs message bonanza.model.analysis.BuildResult.Key.AspectParameter.
@@ -2077,7 +2077,7 @@ func (b *BuildResult_Key_AspectParameterBuilder) Build() protorecord.Built[Build
 		return protorecord.Built[BuildResult_Key_AspectParameterView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildResult_Key_AspectParameterView](b)
+	return protorecord.BuildPayload[BuildResult_Key_AspectParameterView](b)
 }
 
 // BuildResult_ValueBuilder constructs message bonanza.model.analysis.BuildResult.Value.
@@ -2109,7 +2109,7 @@ func (b *BuildResult_ValueBuilder) Build() protorecord.Built[BuildResult_ValueVi
 	if b == nil {
 		return protorecord.Built[BuildResult_ValueView]{}
 	}
-	return protorecord.NewBuilt[BuildResult_ValueView](b)
+	return protorecord.BuildPayload[BuildResult_ValueView](b)
 }
 
 // CanonicalRepoNameBuilder constructs message bonanza.model.analysis.CanonicalRepoName.
@@ -2141,7 +2141,7 @@ func (b *CanonicalRepoNameBuilder) Build() protorecord.Built[CanonicalRepoNameVi
 	if b == nil {
 		return protorecord.Built[CanonicalRepoNameView]{}
 	}
-	return protorecord.NewBuilt[CanonicalRepoNameView](b)
+	return protorecord.BuildPayload[CanonicalRepoNameView](b)
 }
 
 // CanonicalRepoName_KeyBuilder constructs message bonanza.model.analysis.CanonicalRepoName.Key.
@@ -2233,7 +2233,7 @@ func (b *CanonicalRepoName_KeyBuilder) Build() protorecord.Built[CanonicalRepoNa
 		return protorecord.Built[CanonicalRepoName_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CanonicalRepoName_KeyView](b)
+	return protorecord.BuildPayload[CanonicalRepoName_KeyView](b)
 }
 
 // CanonicalRepoName_ValueBuilder constructs message bonanza.model.analysis.CanonicalRepoName.Value.
@@ -2300,7 +2300,7 @@ func (b *CanonicalRepoName_ValueBuilder) Build() protorecord.Built[CanonicalRepo
 		return protorecord.Built[CanonicalRepoName_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CanonicalRepoName_ValueView](b)
+	return protorecord.BuildPayload[CanonicalRepoName_ValueView](b)
 }
 
 // CompatibleExecutionPlatformsBuilder constructs message bonanza.model.analysis.CompatibleExecutionPlatforms.
@@ -2332,7 +2332,7 @@ func (b *CompatibleExecutionPlatformsBuilder) Build() protorecord.Built[Compatib
 	if b == nil {
 		return protorecord.Built[CompatibleExecutionPlatformsView]{}
 	}
-	return protorecord.NewBuilt[CompatibleExecutionPlatformsView](b)
+	return protorecord.BuildPayload[CompatibleExecutionPlatformsView](b)
 }
 
 // CompatibleExecutionPlatforms_KeyBuilder constructs message bonanza.model.analysis.CompatibleExecutionPlatforms.Key.
@@ -2403,7 +2403,7 @@ func (b *CompatibleExecutionPlatforms_KeyBuilder) Build() protorecord.Built[Comp
 		return protorecord.Built[CompatibleExecutionPlatforms_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompatibleExecutionPlatforms_KeyView](b)
+	return protorecord.BuildPayload[CompatibleExecutionPlatforms_KeyView](b)
 }
 
 // CompatibleExecutionPlatforms_ValueBuilder constructs message bonanza.model.analysis.CompatibleExecutionPlatforms.Value.
@@ -2474,7 +2474,7 @@ func (b *CompatibleExecutionPlatforms_ValueBuilder) Build() protorecord.Built[Co
 		return protorecord.Built[CompatibleExecutionPlatforms_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompatibleExecutionPlatforms_ValueView](b)
+	return protorecord.BuildPayload[CompatibleExecutionPlatforms_ValueView](b)
 }
 
 // CompatibleToolchainsForTypeBuilder constructs message bonanza.model.analysis.CompatibleToolchainsForType.
@@ -2506,7 +2506,7 @@ func (b *CompatibleToolchainsForTypeBuilder) Build() protorecord.Built[Compatibl
 	if b == nil {
 		return protorecord.Built[CompatibleToolchainsForTypeView]{}
 	}
-	return protorecord.NewBuilt[CompatibleToolchainsForTypeView](b)
+	return protorecord.BuildPayload[CompatibleToolchainsForTypeView](b)
 }
 
 // CompatibleToolchainsForType_KeyBuilder constructs message bonanza.model.analysis.CompatibleToolchainsForType.Key.
@@ -2602,7 +2602,7 @@ func (b *CompatibleToolchainsForType_KeyBuilder) Build() protorecord.Built[Compa
 		return protorecord.Built[CompatibleToolchainsForType_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompatibleToolchainsForType_KeyView](b)
+	return protorecord.BuildPayload[CompatibleToolchainsForType_KeyView](b)
 }
 
 // CompatibleToolchainsForType_ValueBuilder constructs message bonanza.model.analysis.CompatibleToolchainsForType.Value.
@@ -2673,7 +2673,7 @@ func (b *CompatibleToolchainsForType_ValueBuilder) Build() protorecord.Built[Com
 		return protorecord.Built[CompatibleToolchainsForType_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompatibleToolchainsForType_ValueView](b)
+	return protorecord.BuildPayload[CompatibleToolchainsForType_ValueView](b)
 }
 
 // CompiledBzlFileBuilder constructs message bonanza.model.analysis.CompiledBzlFile.
@@ -2705,7 +2705,7 @@ func (b *CompiledBzlFileBuilder) Build() protorecord.Built[CompiledBzlFileView] 
 	if b == nil {
 		return protorecord.Built[CompiledBzlFileView]{}
 	}
-	return protorecord.NewBuilt[CompiledBzlFileView](b)
+	return protorecord.BuildPayload[CompiledBzlFileView](b)
 }
 
 // CompiledBzlFile_KeyBuilder constructs message bonanza.model.analysis.CompiledBzlFile.Key.
@@ -2800,7 +2800,7 @@ func (b *CompiledBzlFile_KeyBuilder) Build() protorecord.Built[CompiledBzlFile_K
 		return protorecord.Built[CompiledBzlFile_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledBzlFile_KeyView](b)
+	return protorecord.BuildPayload[CompiledBzlFile_KeyView](b)
 }
 
 // CompiledBzlFile_ValueBuilder constructs message bonanza.model.analysis.CompiledBzlFile.Value.
@@ -2871,7 +2871,7 @@ func (b *CompiledBzlFile_ValueBuilder) Build() protorecord.Built[CompiledBzlFile
 		return protorecord.Built[CompiledBzlFile_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledBzlFile_ValueView](b)
+	return protorecord.BuildPayload[CompiledBzlFile_ValueView](b)
 }
 
 // CompiledBzlFileGlobalBuilder constructs message bonanza.model.analysis.CompiledBzlFileGlobal.
@@ -2903,7 +2903,7 @@ func (b *CompiledBzlFileGlobalBuilder) Build() protorecord.Built[CompiledBzlFile
 	if b == nil {
 		return protorecord.Built[CompiledBzlFileGlobalView]{}
 	}
-	return protorecord.NewBuilt[CompiledBzlFileGlobalView](b)
+	return protorecord.BuildPayload[CompiledBzlFileGlobalView](b)
 }
 
 // CompiledBzlFileGlobal_KeyBuilder constructs message bonanza.model.analysis.CompiledBzlFileGlobal.Key.
@@ -2970,7 +2970,7 @@ func (b *CompiledBzlFileGlobal_KeyBuilder) Build() protorecord.Built[CompiledBzl
 		return protorecord.Built[CompiledBzlFileGlobal_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledBzlFileGlobal_KeyView](b)
+	return protorecord.BuildPayload[CompiledBzlFileGlobal_KeyView](b)
 }
 
 // CompiledBzlFileGlobal_ValueBuilder constructs message bonanza.model.analysis.CompiledBzlFileGlobal.Value.
@@ -3041,7 +3041,7 @@ func (b *CompiledBzlFileGlobal_ValueBuilder) Build() protorecord.Built[CompiledB
 		return protorecord.Built[CompiledBzlFileGlobal_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledBzlFileGlobal_ValueView](b)
+	return protorecord.BuildPayload[CompiledBzlFileGlobal_ValueView](b)
 }
 
 // ArgsBuilder constructs message bonanza.model.analysis.Args.
@@ -3141,7 +3141,7 @@ func (b *ArgsBuilder) Build() protorecord.Built[ArgsView] {
 		return protorecord.Built[ArgsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ArgsView](b)
+	return protorecord.BuildPayload[ArgsView](b)
 }
 
 // Args_AddBuilder constructs message bonanza.model.analysis.Args.Add.
@@ -3150,7 +3150,7 @@ type Args_AddBuilder struct {
 	f2                protorecord.Built[starlark.ValueView]
 	f4                protorecord.Built[starlark.FunctionView]
 	f5                string
-	oneofStylePayload protorecord.BuiltPayload
+	oneofStylePayload protorecord.Built[[]byte]
 	state             uint16
 }
 
@@ -3222,7 +3222,7 @@ func (b *Args_AddBuilder) SetUniquify(value bool) *Args_AddBuilder {
 func (b *Args_AddBuilder) SetSeparate(value protorecord.Built[Args_Add_SeparateView]) *Args_AddBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofStylePayload = value.BuiltPayload
+		b.oneofStylePayload = value.Untyped()
 		b.state = b.state&^0x600 | 0x200
 	} else {
 		b.state &^= 0x200
@@ -3234,7 +3234,7 @@ func (b *Args_AddBuilder) SetSeparate(value protorecord.Built[Args_Add_SeparateV
 func (b *Args_AddBuilder) SetJoined(value protorecord.Built[Args_Add_JoinedView]) *Args_AddBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofStylePayload = value.BuiltPayload
+		b.oneofStylePayload = value.Untyped()
 		b.state = b.state&^0x600 | 0x400
 	} else {
 		b.state &^= 0x400
@@ -3435,7 +3435,7 @@ func (b *Args_AddBuilder) Build() protorecord.Built[Args_AddView] {
 		return protorecord.Built[Args_AddView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Args_AddView](b)
+	return protorecord.BuildPayload[Args_AddView](b)
 }
 
 // Args_Add_SeparateBuilder constructs message bonanza.model.analysis.Args.Add.Separate.
@@ -3529,7 +3529,7 @@ func (b *Args_Add_SeparateBuilder) Build() protorecord.Built[Args_Add_SeparateVi
 		return protorecord.Built[Args_Add_SeparateView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Args_Add_SeparateView](b)
+	return protorecord.BuildPayload[Args_Add_SeparateView](b)
 }
 
 // Args_Add_JoinedBuilder constructs message bonanza.model.analysis.Args.Add.Joined.
@@ -3621,7 +3621,7 @@ func (b *Args_Add_JoinedBuilder) Build() protorecord.Built[Args_Add_JoinedView] 
 		return protorecord.Built[Args_Add_JoinedView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Args_Add_JoinedView](b)
+	return protorecord.BuildPayload[Args_Add_JoinedView](b)
 }
 
 // Args_UseParamFileBuilder constructs message bonanza.model.analysis.Args.UseParamFile.
@@ -3741,7 +3741,7 @@ func (b *Args_UseParamFileBuilder) Build() protorecord.Built[Args_UseParamFileVi
 		return protorecord.Built[Args_UseParamFileView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Args_UseParamFileView](b)
+	return protorecord.BuildPayload[Args_UseParamFileView](b)
 }
 
 // FilesToRunProviderBuilder constructs message bonanza.model.analysis.FilesToRunProvider.
@@ -3899,7 +3899,7 @@ func (b *FilesToRunProviderBuilder) Build() protorecord.Built[FilesToRunProvider
 		return protorecord.Built[FilesToRunProviderView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FilesToRunProviderView](b)
+	return protorecord.BuildPayload[FilesToRunProviderView](b)
 }
 
 // TargetActionDefinitionBuilder constructs message bonanza.model.analysis.TargetActionDefinition.
@@ -4168,13 +4168,13 @@ func (b *TargetActionDefinitionBuilder) Build() protorecord.Built[TargetActionDe
 		return protorecord.Built[TargetActionDefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetActionDefinitionView](b)
+	return protorecord.BuildPayload[TargetActionDefinitionView](b)
 }
 
 // TargetOutputDefinitionBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.
 type TargetOutputDefinitionBuilder struct {
 	oneofSourceBytes   []byte
-	oneofSourcePayload protorecord.BuiltPayload
+	oneofSourcePayload protorecord.Built[[]byte]
 	state              uint8
 }
 
@@ -4192,7 +4192,7 @@ func (b *TargetOutputDefinitionBuilder) SetActionId(value []byte) *TargetOutputD
 func (b *TargetOutputDefinitionBuilder) SetExpandTemplate(value protorecord.Built[TargetOutputDefinition_ExpandTemplateView]) *TargetOutputDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofSourcePayload = value.BuiltPayload
+		b.oneofSourcePayload = value.Untyped()
 		b.state = b.state&^0xf8 | 0x10
 	} else {
 		b.state &^= 0x10
@@ -4204,7 +4204,7 @@ func (b *TargetOutputDefinitionBuilder) SetExpandTemplate(value protorecord.Buil
 func (b *TargetOutputDefinitionBuilder) SetStaticPackageDirectory(value protorecord.Built[list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]) *TargetOutputDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofSourcePayload = value.BuiltPayload
+		b.oneofSourcePayload = value.Untyped()
 		b.state = b.state&^0xf8 | 0x20
 	} else {
 		b.state &^= 0x20
@@ -4216,7 +4216,7 @@ func (b *TargetOutputDefinitionBuilder) SetStaticPackageDirectory(value protorec
 func (b *TargetOutputDefinitionBuilder) SetSymlink(value protorecord.Built[TargetOutputDefinition_SymlinkView]) *TargetOutputDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofSourcePayload = value.BuiltPayload
+		b.oneofSourcePayload = value.Untyped()
 		b.state = b.state&^0xf8 | 0x40
 	} else {
 		b.state &^= 0x40
@@ -4228,7 +4228,7 @@ func (b *TargetOutputDefinitionBuilder) SetSymlink(value protorecord.Built[Targe
 func (b *TargetOutputDefinitionBuilder) SetWrite(value protorecord.Built[TargetOutputDefinition_WriteView]) *TargetOutputDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofSourcePayload = value.BuiltPayload
+		b.oneofSourcePayload = value.Untyped()
 		b.state = b.state&^0xf8 | 0x80
 	} else {
 		b.state &^= 0x80
@@ -4333,7 +4333,7 @@ func (b *TargetOutputDefinitionBuilder) Build() protorecord.Built[TargetOutputDe
 		return protorecord.Built[TargetOutputDefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetOutputDefinitionView](b)
+	return protorecord.BuildPayload[TargetOutputDefinitionView](b)
 }
 
 // TargetOutputDefinition_ExpandTemplateBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.ExpandTemplate.
@@ -4461,7 +4461,7 @@ func (b *TargetOutputDefinition_ExpandTemplateBuilder) Build() protorecord.Built
 		return protorecord.Built[TargetOutputDefinition_ExpandTemplateView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetOutputDefinition_ExpandTemplateView](b)
+	return protorecord.BuildPayload[TargetOutputDefinition_ExpandTemplateView](b)
 }
 
 // TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.ExpandTemplate.Substitution.
@@ -4553,7 +4553,7 @@ func (b *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder) Build() prot
 		return protorecord.Built[TargetOutputDefinition_ExpandTemplate_SubstitutionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetOutputDefinition_ExpandTemplate_SubstitutionView](b)
+	return protorecord.BuildPayload[TargetOutputDefinition_ExpandTemplate_SubstitutionView](b)
 }
 
 // TargetOutputDefinition_SymlinkBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.Symlink.
@@ -4652,7 +4652,7 @@ func (b *TargetOutputDefinition_SymlinkBuilder) Build() protorecord.Built[Target
 		return protorecord.Built[TargetOutputDefinition_SymlinkView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetOutputDefinition_SymlinkView](b)
+	return protorecord.BuildPayload[TargetOutputDefinition_SymlinkView](b)
 }
 
 // TargetOutputDefinition_WriteBuilder constructs message bonanza.model.analysis.TargetOutputDefinition.Write.
@@ -4751,7 +4751,7 @@ func (b *TargetOutputDefinition_WriteBuilder) Build() protorecord.Built[TargetOu
 		return protorecord.Built[TargetOutputDefinition_WriteView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetOutputDefinition_WriteView](b)
+	return protorecord.BuildPayload[TargetOutputDefinition_WriteView](b)
 }
 
 // LabelAttrAspectsBuilder constructs message bonanza.model.analysis.LabelAttrAspects.
@@ -4783,7 +4783,7 @@ func (b *LabelAttrAspectsBuilder) Build() protorecord.Built[LabelAttrAspectsView
 	if b == nil {
 		return protorecord.Built[LabelAttrAspectsView]{}
 	}
-	return protorecord.NewBuilt[LabelAttrAspectsView](b)
+	return protorecord.BuildPayload[LabelAttrAspectsView](b)
 }
 
 // LabelAttrAspects_KeyBuilder constructs message bonanza.model.analysis.LabelAttrAspects.Key.
@@ -4853,7 +4853,7 @@ func (b *LabelAttrAspects_KeyBuilder) Build() protorecord.Built[LabelAttrAspects
 		return protorecord.Built[LabelAttrAspects_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LabelAttrAspects_KeyView](b)
+	return protorecord.BuildPayload[LabelAttrAspects_KeyView](b)
 }
 
 // LabelAttrAspects_ValueBuilder constructs message bonanza.model.analysis.LabelAttrAspects.Value.
@@ -4924,7 +4924,7 @@ func (b *LabelAttrAspects_ValueBuilder) Build() protorecord.Built[LabelAttrAspec
 		return protorecord.Built[LabelAttrAspects_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LabelAttrAspects_ValueView](b)
+	return protorecord.BuildPayload[LabelAttrAspects_ValueView](b)
 }
 
 // LabelAttrAspects_Value_AspectBuilder constructs message bonanza.model.analysis.LabelAttrAspects.Value.Aspect.
@@ -5020,7 +5020,7 @@ func (b *LabelAttrAspects_Value_AspectBuilder) Build() protorecord.Built[LabelAt
 		return protorecord.Built[LabelAttrAspects_Value_AspectView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LabelAttrAspects_Value_AspectView](b)
+	return protorecord.BuildPayload[LabelAttrAspects_Value_AspectView](b)
 }
 
 // AspectChainBuilder constructs message bonanza.model.analysis.AspectChain.
@@ -5052,7 +5052,7 @@ func (b *AspectChainBuilder) Build() protorecord.Built[AspectChainView] {
 	if b == nil {
 		return protorecord.Built[AspectChainView]{}
 	}
-	return protorecord.NewBuilt[AspectChainView](b)
+	return protorecord.BuildPayload[AspectChainView](b)
 }
 
 // AspectChain_KeyBuilder constructs message bonanza.model.analysis.AspectChain.Key.
@@ -5122,7 +5122,7 @@ func (b *AspectChain_KeyBuilder) Build() protorecord.Built[AspectChain_KeyView] 
 		return protorecord.Built[AspectChain_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AspectChain_KeyView](b)
+	return protorecord.BuildPayload[AspectChain_KeyView](b)
 }
 
 // AspectChain_ValueBuilder constructs message bonanza.model.analysis.AspectChain.Value.
@@ -5276,7 +5276,7 @@ func (b *AspectChain_ValueBuilder) Build() protorecord.Built[AspectChain_ValueVi
 		return protorecord.Built[AspectChain_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AspectChain_ValueView](b)
+	return protorecord.BuildPayload[AspectChain_ValueView](b)
 }
 
 // AspectChain_Value_PropagatingAspectsBuilder constructs message bonanza.model.analysis.AspectChain.Value.PropagatingAspects.
@@ -5401,7 +5401,7 @@ func (b *AspectChain_Value_PropagatingAspectsBuilder) Build() protorecord.Built[
 		return protorecord.Built[AspectChain_Value_PropagatingAspectsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AspectChain_Value_PropagatingAspectsView](b)
+	return protorecord.BuildPayload[AspectChain_Value_PropagatingAspectsView](b)
 }
 
 // AspectChain_Value_PropagatingAspects_EdgeBuilder constructs message bonanza.model.analysis.AspectChain.Value.PropagatingAspects.Edge.
@@ -5522,7 +5522,7 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) Build() protorecord.B
 		return protorecord.Built[AspectChain_Value_PropagatingAspects_EdgeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AspectChain_Value_PropagatingAspects_EdgeView](b)
+	return protorecord.BuildPayload[AspectChain_Value_PropagatingAspects_EdgeView](b)
 }
 
 // GeneratingRuleAspectsBuilder constructs message bonanza.model.analysis.GeneratingRuleAspects.
@@ -5554,7 +5554,7 @@ func (b *GeneratingRuleAspectsBuilder) Build() protorecord.Built[GeneratingRuleA
 	if b == nil {
 		return protorecord.Built[GeneratingRuleAspectsView]{}
 	}
-	return protorecord.NewBuilt[GeneratingRuleAspectsView](b)
+	return protorecord.BuildPayload[GeneratingRuleAspectsView](b)
 }
 
 // GeneratingRuleAspects_KeyBuilder constructs message bonanza.model.analysis.GeneratingRuleAspects.Key.
@@ -5624,7 +5624,7 @@ func (b *GeneratingRuleAspects_KeyBuilder) Build() protorecord.Built[GeneratingR
 		return protorecord.Built[GeneratingRuleAspects_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[GeneratingRuleAspects_KeyView](b)
+	return protorecord.BuildPayload[GeneratingRuleAspects_KeyView](b)
 }
 
 // GeneratingRuleAspects_ValueBuilder constructs message bonanza.model.analysis.GeneratingRuleAspects.Value.
@@ -5720,7 +5720,7 @@ func (b *GeneratingRuleAspects_ValueBuilder) Build() protorecord.Built[Generatin
 		return protorecord.Built[GeneratingRuleAspects_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[GeneratingRuleAspects_ValueView](b)
+	return protorecord.BuildPayload[GeneratingRuleAspects_ValueView](b)
 }
 
 // ConfiguredTargetOutputListSummaryBuilder constructs message bonanza.model.analysis.ConfiguredTargetOutputListSummary.
@@ -5787,7 +5787,7 @@ func (b *ConfiguredTargetOutputListSummaryBuilder) Build() protorecord.Built[Con
 		return protorecord.Built[ConfiguredTargetOutputListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredTargetOutputListSummaryView](b)
+	return protorecord.BuildPayload[ConfiguredTargetOutputListSummaryView](b)
 }
 
 // ConfiguredTargetActionListSummaryBuilder constructs message bonanza.model.analysis.ConfiguredTargetActionListSummary.
@@ -5854,7 +5854,7 @@ func (b *ConfiguredTargetActionListSummaryBuilder) Build() protorecord.Built[Con
 		return protorecord.Built[ConfiguredTargetActionListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredTargetActionListSummaryView](b)
+	return protorecord.BuildPayload[ConfiguredTargetActionListSummaryView](b)
 }
 
 // ConfiguredTargetBuilder constructs message bonanza.model.analysis.ConfiguredTarget.
@@ -5886,7 +5886,7 @@ func (b *ConfiguredTargetBuilder) Build() protorecord.Built[ConfiguredTargetView
 	if b == nil {
 		return protorecord.Built[ConfiguredTargetView]{}
 	}
-	return protorecord.NewBuilt[ConfiguredTargetView](b)
+	return protorecord.BuildPayload[ConfiguredTargetView](b)
 }
 
 // ConfiguredTarget_KeyBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Key.
@@ -5982,7 +5982,7 @@ func (b *ConfiguredTarget_KeyBuilder) Build() protorecord.Built[ConfiguredTarget
 		return protorecord.Built[ConfiguredTarget_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredTarget_KeyView](b)
+	return protorecord.BuildPayload[ConfiguredTarget_KeyView](b)
 }
 
 // ConfiguredTarget_ValueBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.
@@ -6139,7 +6139,7 @@ func (b *ConfiguredTarget_ValueBuilder) Build() protorecord.Built[ConfiguredTarg
 		return protorecord.Built[ConfiguredTarget_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredTarget_ValueView](b)
+	return protorecord.BuildPayload[ConfiguredTarget_ValueView](b)
 }
 
 // ConfiguredTarget_Value_OutputBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.Output.
@@ -6235,7 +6235,7 @@ func (b *ConfiguredTarget_Value_OutputBuilder) Build() protorecord.Built[Configu
 		return protorecord.Built[ConfiguredTarget_Value_OutputView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredTarget_Value_OutputView](b)
+	return protorecord.BuildPayload[ConfiguredTarget_Value_OutputView](b)
 }
 
 // ConfiguredTarget_Value_ActionBuilder constructs message bonanza.model.analysis.ConfiguredTarget.Value.Action.
@@ -6331,7 +6331,7 @@ func (b *ConfiguredTarget_Value_ActionBuilder) Build() protorecord.Built[Configu
 		return protorecord.Built[ConfiguredTarget_Value_ActionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredTarget_Value_ActionView](b)
+	return protorecord.BuildPayload[ConfiguredTarget_Value_ActionView](b)
 }
 
 // ConfiguredLabelAttrBuilder constructs message bonanza.model.analysis.ConfiguredLabelAttr.
@@ -6430,7 +6430,7 @@ func (b *ConfiguredLabelAttrBuilder) Build() protorecord.Built[ConfiguredLabelAt
 		return protorecord.Built[ConfiguredLabelAttrView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredLabelAttrView](b)
+	return protorecord.BuildPayload[ConfiguredLabelAttrView](b)
 }
 
 // ConfiguredLabelAttr_EntryBuilder constructs message bonanza.model.analysis.ConfiguredLabelAttr.Entry.
@@ -6554,7 +6554,7 @@ func (b *ConfiguredLabelAttr_EntryBuilder) Build() protorecord.Built[ConfiguredL
 		return protorecord.Built[ConfiguredLabelAttr_EntryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredLabelAttr_EntryView](b)
+	return protorecord.BuildPayload[ConfiguredLabelAttr_EntryView](b)
 }
 
 // ConfiguredExecGroupBuilder constructs message bonanza.model.analysis.ConfiguredExecGroup.
@@ -6674,7 +6674,7 @@ func (b *ConfiguredExecGroupBuilder) Build() protorecord.Built[ConfiguredExecGro
 		return protorecord.Built[ConfiguredExecGroupView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredExecGroupView](b)
+	return protorecord.BuildPayload[ConfiguredExecGroupView](b)
 }
 
 // ConfiguredSubruleBuilder constructs message bonanza.model.analysis.ConfiguredSubrule.
@@ -6770,7 +6770,7 @@ func (b *ConfiguredSubruleBuilder) Build() protorecord.Built[ConfiguredSubruleVi
 		return protorecord.Built[ConfiguredSubruleView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredSubruleView](b)
+	return protorecord.BuildPayload[ConfiguredSubruleView](b)
 }
 
 // IndexedConfiguredLabelAttrBuilder constructs message bonanza.model.analysis.IndexedConfiguredLabelAttr.
@@ -6866,7 +6866,7 @@ func (b *IndexedConfiguredLabelAttrBuilder) Build() protorecord.Built[IndexedCon
 		return protorecord.Built[IndexedConfiguredLabelAttrView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[IndexedConfiguredLabelAttrView](b)
+	return protorecord.BuildPayload[IndexedConfiguredLabelAttrView](b)
 }
 
 // ConfiguredRuleBuilder constructs message bonanza.model.analysis.ConfiguredRule.
@@ -6898,7 +6898,7 @@ func (b *ConfiguredRuleBuilder) Build() protorecord.Built[ConfiguredRuleView] {
 	if b == nil {
 		return protorecord.Built[ConfiguredRuleView]{}
 	}
-	return protorecord.NewBuilt[ConfiguredRuleView](b)
+	return protorecord.BuildPayload[ConfiguredRuleView](b)
 }
 
 // ConfiguredRule_KeyBuilder constructs message bonanza.model.analysis.ConfiguredRule.Key.
@@ -6994,7 +6994,7 @@ func (b *ConfiguredRule_KeyBuilder) Build() protorecord.Built[ConfiguredRule_Key
 		return protorecord.Built[ConfiguredRule_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredRule_KeyView](b)
+	return protorecord.BuildPayload[ConfiguredRule_KeyView](b)
 }
 
 // ConfiguredRule_ValueBuilder constructs message bonanza.model.analysis.ConfiguredRule.Value.
@@ -7123,7 +7123,7 @@ func (b *ConfiguredRule_ValueBuilder) Build() protorecord.Built[ConfiguredRule_V
 		return protorecord.Built[ConfiguredRule_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredRule_ValueView](b)
+	return protorecord.BuildPayload[ConfiguredRule_ValueView](b)
 }
 
 // ConfiguredRuleUsageBuilder constructs message bonanza.model.analysis.ConfiguredRuleUsage.
@@ -7155,7 +7155,7 @@ func (b *ConfiguredRuleUsageBuilder) Build() protorecord.Built[ConfiguredRuleUsa
 	if b == nil {
 		return protorecord.Built[ConfiguredRuleUsageView]{}
 	}
-	return protorecord.NewBuilt[ConfiguredRuleUsageView](b)
+	return protorecord.BuildPayload[ConfiguredRuleUsageView](b)
 }
 
 // ConfiguredRuleUsage_KeyBuilder constructs message bonanza.model.analysis.ConfiguredRuleUsage.Key.
@@ -7305,7 +7305,7 @@ func (b *ConfiguredRuleUsage_KeyBuilder) Build() protorecord.Built[ConfiguredRul
 		return protorecord.Built[ConfiguredRuleUsage_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredRuleUsage_KeyView](b)
+	return protorecord.BuildPayload[ConfiguredRuleUsage_KeyView](b)
 }
 
 // ConfiguredRuleUsage_ValueBuilder constructs message bonanza.model.analysis.ConfiguredRuleUsage.Value.
@@ -7376,7 +7376,7 @@ func (b *ConfiguredRuleUsage_ValueBuilder) Build() protorecord.Built[ConfiguredR
 		return protorecord.Built[ConfiguredRuleUsage_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredRuleUsage_ValueView](b)
+	return protorecord.BuildPayload[ConfiguredRuleUsage_ValueView](b)
 }
 
 // ConfiguredAspectBuilder constructs message bonanza.model.analysis.ConfiguredAspect.
@@ -7408,7 +7408,7 @@ func (b *ConfiguredAspectBuilder) Build() protorecord.Built[ConfiguredAspectView
 	if b == nil {
 		return protorecord.Built[ConfiguredAspectView]{}
 	}
-	return protorecord.NewBuilt[ConfiguredAspectView](b)
+	return protorecord.BuildPayload[ConfiguredAspectView](b)
 }
 
 // ConfiguredAspect_KeyBuilder constructs message bonanza.model.analysis.ConfiguredAspect.Key.
@@ -7504,7 +7504,7 @@ func (b *ConfiguredAspect_KeyBuilder) Build() protorecord.Built[ConfiguredAspect
 		return protorecord.Built[ConfiguredAspect_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredAspect_KeyView](b)
+	return protorecord.BuildPayload[ConfiguredAspect_KeyView](b)
 }
 
 // ConfiguredAspect_ValueBuilder constructs message bonanza.model.analysis.ConfiguredAspect.Value.
@@ -7633,7 +7633,7 @@ func (b *ConfiguredAspect_ValueBuilder) Build() protorecord.Built[ConfiguredAspe
 		return protorecord.Built[ConfiguredAspect_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConfiguredAspect_ValueView](b)
+	return protorecord.BuildPayload[ConfiguredAspect_ValueView](b)
 }
 
 // RuleUsageIncomingEdgeTransitionBuilder constructs message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.
@@ -7665,7 +7665,7 @@ func (b *RuleUsageIncomingEdgeTransitionBuilder) Build() protorecord.Built[RuleU
 	if b == nil {
 		return protorecord.Built[RuleUsageIncomingEdgeTransitionView]{}
 	}
-	return protorecord.NewBuilt[RuleUsageIncomingEdgeTransitionView](b)
+	return protorecord.BuildPayload[RuleUsageIncomingEdgeTransitionView](b)
 }
 
 // RuleUsageIncomingEdgeTransition_KeyBuilder constructs message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.Key.
@@ -7815,12 +7815,12 @@ func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) Build() protorecord.Built[R
 		return protorecord.Built[RuleUsageIncomingEdgeTransition_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RuleUsageIncomingEdgeTransition_KeyView](b)
+	return protorecord.BuildPayload[RuleUsageIncomingEdgeTransition_KeyView](b)
 }
 
 // RuleUsageIncomingEdgeTransition_ValueBuilder constructs message bonanza.model.analysis.RuleUsageIncomingEdgeTransition.Value.
 type RuleUsageIncomingEdgeTransition_ValueBuilder struct {
-	oneofResultPayload protorecord.BuiltPayload
+	oneofResultPayload protorecord.Built[[]byte]
 	state              uint8
 }
 
@@ -7830,7 +7830,7 @@ var _ protorecord.PayloadBuilder = (*RuleUsageIncomingEdgeTransition_ValueBuilde
 func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) SetOutputConfigurationReference(value protorecord.Built[core.DecodableReferenceView]) *RuleUsageIncomingEdgeTransition_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofResultPayload = value.BuiltPayload
+		b.oneofResultPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -7842,7 +7842,7 @@ func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) SetOutputConfigurationRef
 func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) SetDependsOnExplicitAttrs(value protorecord.Built[wellknown.EmptyView]) *RuleUsageIncomingEdgeTransition_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofResultPayload = value.BuiltPayload
+		b.oneofResultPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -7916,7 +7916,7 @@ func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) Build() protorecord.Built
 		return protorecord.Built[RuleUsageIncomingEdgeTransition_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RuleUsageIncomingEdgeTransition_ValueView](b)
+	return protorecord.BuildPayload[RuleUsageIncomingEdgeTransition_ValueView](b)
 }
 
 // TargetIncomingEdgeTransitionBuilder constructs message bonanza.model.analysis.TargetIncomingEdgeTransition.
@@ -7948,7 +7948,7 @@ func (b *TargetIncomingEdgeTransitionBuilder) Build() protorecord.Built[TargetIn
 	if b == nil {
 		return protorecord.Built[TargetIncomingEdgeTransitionView]{}
 	}
-	return protorecord.NewBuilt[TargetIncomingEdgeTransitionView](b)
+	return protorecord.BuildPayload[TargetIncomingEdgeTransitionView](b)
 }
 
 // TargetIncomingEdgeTransition_KeyBuilder constructs message bonanza.model.analysis.TargetIncomingEdgeTransition.Key.
@@ -8044,7 +8044,7 @@ func (b *TargetIncomingEdgeTransition_KeyBuilder) Build() protorecord.Built[Targ
 		return protorecord.Built[TargetIncomingEdgeTransition_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetIncomingEdgeTransition_KeyView](b)
+	return protorecord.BuildPayload[TargetIncomingEdgeTransition_KeyView](b)
 }
 
 // TargetIncomingEdgeTransition_ValueBuilder constructs message bonanza.model.analysis.TargetIncomingEdgeTransition.Value.
@@ -8115,7 +8115,7 @@ func (b *TargetIncomingEdgeTransition_ValueBuilder) Build() protorecord.Built[Ta
 		return protorecord.Built[TargetIncomingEdgeTransition_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetIncomingEdgeTransition_ValueView](b)
+	return protorecord.BuildPayload[TargetIncomingEdgeTransition_ValueView](b)
 }
 
 // TargetOutputBuilder constructs message bonanza.model.analysis.TargetOutput.
@@ -8147,7 +8147,7 @@ func (b *TargetOutputBuilder) Build() protorecord.Built[TargetOutputView] {
 	if b == nil {
 		return protorecord.Built[TargetOutputView]{}
 	}
-	return protorecord.NewBuilt[TargetOutputView](b)
+	return protorecord.BuildPayload[TargetOutputView](b)
 }
 
 // TargetOutput_KeyBuilder constructs message bonanza.model.analysis.TargetOutput.Key.
@@ -8268,7 +8268,7 @@ func (b *TargetOutput_KeyBuilder) Build() protorecord.Built[TargetOutput_KeyView
 		return protorecord.Built[TargetOutput_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetOutput_KeyView](b)
+	return protorecord.BuildPayload[TargetOutput_KeyView](b)
 }
 
 // TargetOutput_ValueBuilder constructs message bonanza.model.analysis.TargetOutput.Value.
@@ -8339,7 +8339,7 @@ func (b *TargetOutput_ValueBuilder) Build() protorecord.Built[TargetOutput_Value
 		return protorecord.Built[TargetOutput_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetOutput_ValueView](b)
+	return protorecord.BuildPayload[TargetOutput_ValueView](b)
 }
 
 // DirectoryAccessParametersBuilder constructs message bonanza.model.analysis.DirectoryAccessParameters.
@@ -8371,7 +8371,7 @@ func (b *DirectoryAccessParametersBuilder) Build() protorecord.Built[DirectoryAc
 	if b == nil {
 		return protorecord.Built[DirectoryAccessParametersView]{}
 	}
-	return protorecord.NewBuilt[DirectoryAccessParametersView](b)
+	return protorecord.BuildPayload[DirectoryAccessParametersView](b)
 }
 
 // DirectoryAccessParameters_KeyBuilder constructs message bonanza.model.analysis.DirectoryAccessParameters.Key.
@@ -8403,7 +8403,7 @@ func (b *DirectoryAccessParameters_KeyBuilder) Build() protorecord.Built[Directo
 	if b == nil {
 		return protorecord.Built[DirectoryAccessParameters_KeyView]{}
 	}
-	return protorecord.NewBuilt[DirectoryAccessParameters_KeyView](b)
+	return protorecord.BuildPayload[DirectoryAccessParameters_KeyView](b)
 }
 
 // DirectoryAccessParameters_ValueBuilder constructs message bonanza.model.analysis.DirectoryAccessParameters.Value.
@@ -8474,7 +8474,7 @@ func (b *DirectoryAccessParameters_ValueBuilder) Build() protorecord.Built[Direc
 		return protorecord.Built[DirectoryAccessParameters_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryAccessParameters_ValueView](b)
+	return protorecord.BuildPayload[DirectoryAccessParameters_ValueView](b)
 }
 
 // DirectoryCreationParametersBuilder constructs message bonanza.model.analysis.DirectoryCreationParameters.
@@ -8506,7 +8506,7 @@ func (b *DirectoryCreationParametersBuilder) Build() protorecord.Built[Directory
 	if b == nil {
 		return protorecord.Built[DirectoryCreationParametersView]{}
 	}
-	return protorecord.NewBuilt[DirectoryCreationParametersView](b)
+	return protorecord.BuildPayload[DirectoryCreationParametersView](b)
 }
 
 // DirectoryCreationParameters_KeyBuilder constructs message bonanza.model.analysis.DirectoryCreationParameters.Key.
@@ -8538,7 +8538,7 @@ func (b *DirectoryCreationParameters_KeyBuilder) Build() protorecord.Built[Direc
 	if b == nil {
 		return protorecord.Built[DirectoryCreationParameters_KeyView]{}
 	}
-	return protorecord.NewBuilt[DirectoryCreationParameters_KeyView](b)
+	return protorecord.BuildPayload[DirectoryCreationParameters_KeyView](b)
 }
 
 // DirectoryCreationParameters_ValueBuilder constructs message bonanza.model.analysis.DirectoryCreationParameters.Value.
@@ -8609,7 +8609,7 @@ func (b *DirectoryCreationParameters_ValueBuilder) Build() protorecord.Built[Dir
 		return protorecord.Built[DirectoryCreationParameters_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryCreationParameters_ValueView](b)
+	return protorecord.BuildPayload[DirectoryCreationParameters_ValueView](b)
 }
 
 // EmptyDefaultInfoBuilder constructs message bonanza.model.analysis.EmptyDefaultInfo.
@@ -8641,7 +8641,7 @@ func (b *EmptyDefaultInfoBuilder) Build() protorecord.Built[EmptyDefaultInfoView
 	if b == nil {
 		return protorecord.Built[EmptyDefaultInfoView]{}
 	}
-	return protorecord.NewBuilt[EmptyDefaultInfoView](b)
+	return protorecord.BuildPayload[EmptyDefaultInfoView](b)
 }
 
 // EmptyDefaultInfo_KeyBuilder constructs message bonanza.model.analysis.EmptyDefaultInfo.Key.
@@ -8673,7 +8673,7 @@ func (b *EmptyDefaultInfo_KeyBuilder) Build() protorecord.Built[EmptyDefaultInfo
 	if b == nil {
 		return protorecord.Built[EmptyDefaultInfo_KeyView]{}
 	}
-	return protorecord.NewBuilt[EmptyDefaultInfo_KeyView](b)
+	return protorecord.BuildPayload[EmptyDefaultInfo_KeyView](b)
 }
 
 // EmptyDefaultInfo_ValueBuilder constructs message bonanza.model.analysis.EmptyDefaultInfo.Value.
@@ -8744,7 +8744,7 @@ func (b *EmptyDefaultInfo_ValueBuilder) Build() protorecord.Built[EmptyDefaultIn
 		return protorecord.Built[EmptyDefaultInfo_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EmptyDefaultInfo_ValueView](b)
+	return protorecord.BuildPayload[EmptyDefaultInfo_ValueView](b)
 }
 
 // ExecTransitionBuilder constructs message bonanza.model.analysis.ExecTransition.
@@ -8776,7 +8776,7 @@ func (b *ExecTransitionBuilder) Build() protorecord.Built[ExecTransitionView] {
 	if b == nil {
 		return protorecord.Built[ExecTransitionView]{}
 	}
-	return protorecord.NewBuilt[ExecTransitionView](b)
+	return protorecord.BuildPayload[ExecTransitionView](b)
 }
 
 // ExecTransition_KeyBuilder constructs message bonanza.model.analysis.ExecTransition.Key.
@@ -8872,7 +8872,7 @@ func (b *ExecTransition_KeyBuilder) Build() protorecord.Built[ExecTransition_Key
 		return protorecord.Built[ExecTransition_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ExecTransition_KeyView](b)
+	return protorecord.BuildPayload[ExecTransition_KeyView](b)
 }
 
 // ExecTransition_ValueBuilder constructs message bonanza.model.analysis.ExecTransition.Value.
@@ -8943,7 +8943,7 @@ func (b *ExecTransition_ValueBuilder) Build() protorecord.Built[ExecTransition_V
 		return protorecord.Built[ExecTransition_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ExecTransition_ValueView](b)
+	return protorecord.BuildPayload[ExecTransition_ValueView](b)
 }
 
 // FileAccessParametersBuilder constructs message bonanza.model.analysis.FileAccessParameters.
@@ -8975,7 +8975,7 @@ func (b *FileAccessParametersBuilder) Build() protorecord.Built[FileAccessParame
 	if b == nil {
 		return protorecord.Built[FileAccessParametersView]{}
 	}
-	return protorecord.NewBuilt[FileAccessParametersView](b)
+	return protorecord.BuildPayload[FileAccessParametersView](b)
 }
 
 // FileAccessParameters_KeyBuilder constructs message bonanza.model.analysis.FileAccessParameters.Key.
@@ -9007,7 +9007,7 @@ func (b *FileAccessParameters_KeyBuilder) Build() protorecord.Built[FileAccessPa
 	if b == nil {
 		return protorecord.Built[FileAccessParameters_KeyView]{}
 	}
-	return protorecord.NewBuilt[FileAccessParameters_KeyView](b)
+	return protorecord.BuildPayload[FileAccessParameters_KeyView](b)
 }
 
 // FileAccessParameters_ValueBuilder constructs message bonanza.model.analysis.FileAccessParameters.Value.
@@ -9078,7 +9078,7 @@ func (b *FileAccessParameters_ValueBuilder) Build() protorecord.Built[FileAccess
 		return protorecord.Built[FileAccessParameters_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileAccessParameters_ValueView](b)
+	return protorecord.BuildPayload[FileAccessParameters_ValueView](b)
 }
 
 // FileCreationParametersBuilder constructs message bonanza.model.analysis.FileCreationParameters.
@@ -9110,7 +9110,7 @@ func (b *FileCreationParametersBuilder) Build() protorecord.Built[FileCreationPa
 	if b == nil {
 		return protorecord.Built[FileCreationParametersView]{}
 	}
-	return protorecord.NewBuilt[FileCreationParametersView](b)
+	return protorecord.BuildPayload[FileCreationParametersView](b)
 }
 
 // FileCreationParameters_KeyBuilder constructs message bonanza.model.analysis.FileCreationParameters.Key.
@@ -9142,7 +9142,7 @@ func (b *FileCreationParameters_KeyBuilder) Build() protorecord.Built[FileCreati
 	if b == nil {
 		return protorecord.Built[FileCreationParameters_KeyView]{}
 	}
-	return protorecord.NewBuilt[FileCreationParameters_KeyView](b)
+	return protorecord.BuildPayload[FileCreationParameters_KeyView](b)
 }
 
 // FileCreationParameters_ValueBuilder constructs message bonanza.model.analysis.FileCreationParameters.Value.
@@ -9213,7 +9213,7 @@ func (b *FileCreationParameters_ValueBuilder) Build() protorecord.Built[FileCrea
 		return protorecord.Built[FileCreationParameters_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileCreationParameters_ValueView](b)
+	return protorecord.BuildPayload[FileCreationParameters_ValueView](b)
 }
 
 // FilePropertiesBuilder constructs message bonanza.model.analysis.FileProperties.
@@ -9245,7 +9245,7 @@ func (b *FilePropertiesBuilder) Build() protorecord.Built[FilePropertiesView] {
 	if b == nil {
 		return protorecord.Built[FilePropertiesView]{}
 	}
-	return protorecord.NewBuilt[FilePropertiesView](b)
+	return protorecord.BuildPayload[FilePropertiesView](b)
 }
 
 // FileProperties_KeyBuilder constructs message bonanza.model.analysis.FileProperties.Key.
@@ -9337,7 +9337,7 @@ func (b *FileProperties_KeyBuilder) Build() protorecord.Built[FileProperties_Key
 		return protorecord.Built[FileProperties_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileProperties_KeyView](b)
+	return protorecord.BuildPayload[FileProperties_KeyView](b)
 }
 
 // FileProperties_ValueBuilder constructs message bonanza.model.analysis.FileProperties.Value.
@@ -9408,7 +9408,7 @@ func (b *FileProperties_ValueBuilder) Build() protorecord.Built[FileProperties_V
 		return protorecord.Built[FileProperties_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileProperties_ValueView](b)
+	return protorecord.BuildPayload[FileProperties_ValueView](b)
 }
 
 // FileRootBuilder constructs message bonanza.model.analysis.FileRoot.
@@ -9440,7 +9440,7 @@ func (b *FileRootBuilder) Build() protorecord.Built[FileRootView] {
 	if b == nil {
 		return protorecord.Built[FileRootView]{}
 	}
-	return protorecord.NewBuilt[FileRootView](b)
+	return protorecord.BuildPayload[FileRootView](b)
 }
 
 // FileRoot_KeyBuilder constructs message bonanza.model.analysis.FileRoot.Key.
@@ -9536,7 +9536,7 @@ func (b *FileRoot_KeyBuilder) Build() protorecord.Built[FileRoot_KeyView] {
 		return protorecord.Built[FileRoot_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileRoot_KeyView](b)
+	return protorecord.BuildPayload[FileRoot_KeyView](b)
 }
 
 // FileRoot_ValueBuilder constructs message bonanza.model.analysis.FileRoot.Value.
@@ -9607,7 +9607,7 @@ func (b *FileRoot_ValueBuilder) Build() protorecord.Built[FileRoot_ValueView] {
 		return protorecord.Built[FileRoot_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileRoot_ValueView](b)
+	return protorecord.BuildPayload[FileRoot_ValueView](b)
 }
 
 // FilesInPackageBuilder constructs message bonanza.model.analysis.FilesInPackage.
@@ -9639,7 +9639,7 @@ func (b *FilesInPackageBuilder) Build() protorecord.Built[FilesInPackageView] {
 	if b == nil {
 		return protorecord.Built[FilesInPackageView]{}
 	}
-	return protorecord.NewBuilt[FilesInPackageView](b)
+	return protorecord.BuildPayload[FilesInPackageView](b)
 }
 
 // FilesInPackage_KeyBuilder constructs message bonanza.model.analysis.FilesInPackage.Key.
@@ -9706,7 +9706,7 @@ func (b *FilesInPackage_KeyBuilder) Build() protorecord.Built[FilesInPackage_Key
 		return protorecord.Built[FilesInPackage_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FilesInPackage_KeyView](b)
+	return protorecord.BuildPayload[FilesInPackage_KeyView](b)
 }
 
 // FilesInPackage_ValueBuilder constructs message bonanza.model.analysis.FilesInPackage.Value.
@@ -9777,7 +9777,7 @@ func (b *FilesInPackage_ValueBuilder) Build() protorecord.Built[FilesInPackage_V
 		return protorecord.Built[FilesInPackage_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FilesInPackage_ValueView](b)
+	return protorecord.BuildPayload[FilesInPackage_ValueView](b)
 }
 
 // FilesRootBuilder constructs message bonanza.model.analysis.FilesRoot.
@@ -9809,7 +9809,7 @@ func (b *FilesRootBuilder) Build() protorecord.Built[FilesRootView] {
 	if b == nil {
 		return protorecord.Built[FilesRootView]{}
 	}
-	return protorecord.NewBuilt[FilesRootView](b)
+	return protorecord.BuildPayload[FilesRootView](b)
 }
 
 // FilesRoot_KeyBuilder constructs message bonanza.model.analysis.FilesRoot.Key.
@@ -9905,7 +9905,7 @@ func (b *FilesRoot_KeyBuilder) Build() protorecord.Built[FilesRoot_KeyView] {
 		return protorecord.Built[FilesRoot_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FilesRoot_KeyView](b)
+	return protorecord.BuildPayload[FilesRoot_KeyView](b)
 }
 
 // FilesRoot_ValueBuilder constructs message bonanza.model.analysis.FilesRoot.Value.
@@ -9976,7 +9976,7 @@ func (b *FilesRoot_ValueBuilder) Build() protorecord.Built[FilesRoot_ValueView] 
 		return protorecord.Built[FilesRoot_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FilesRoot_ValueView](b)
+	return protorecord.BuildPayload[FilesRoot_ValueView](b)
 }
 
 // GlobBuilder constructs message bonanza.model.analysis.Glob.
@@ -10008,7 +10008,7 @@ func (b *GlobBuilder) Build() protorecord.Built[GlobView] {
 	if b == nil {
 		return protorecord.Built[GlobView]{}
 	}
-	return protorecord.NewBuilt[GlobView](b)
+	return protorecord.BuildPayload[GlobView](b)
 }
 
 // Glob_KeyBuilder constructs message bonanza.model.analysis.Glob.Key.
@@ -10128,7 +10128,7 @@ func (b *Glob_KeyBuilder) Build() protorecord.Built[Glob_KeyView] {
 		return protorecord.Built[Glob_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Glob_KeyView](b)
+	return protorecord.BuildPayload[Glob_KeyView](b)
 }
 
 // Glob_ValueBuilder constructs message bonanza.model.analysis.Glob.Value.
@@ -10198,7 +10198,7 @@ func (b *Glob_ValueBuilder) Build() protorecord.Built[Glob_ValueView] {
 		return protorecord.Built[Glob_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Glob_ValueView](b)
+	return protorecord.BuildPayload[Glob_ValueView](b)
 }
 
 // HttpFetchOptionsBuilder constructs message bonanza.model.analysis.HttpFetchOptions.
@@ -10297,7 +10297,7 @@ func (b *HttpFetchOptionsBuilder) Build() protorecord.Built[HttpFetchOptionsView
 		return protorecord.Built[HttpFetchOptionsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[HttpFetchOptionsView](b)
+	return protorecord.BuildPayload[HttpFetchOptionsView](b)
 }
 
 // HttpArchiveContentsBuilder constructs message bonanza.model.analysis.HttpArchiveContents.
@@ -10329,7 +10329,7 @@ func (b *HttpArchiveContentsBuilder) Build() protorecord.Built[HttpArchiveConten
 	if b == nil {
 		return protorecord.Built[HttpArchiveContentsView]{}
 	}
-	return protorecord.NewBuilt[HttpArchiveContentsView](b)
+	return protorecord.BuildPayload[HttpArchiveContentsView](b)
 }
 
 // HttpArchiveContents_KeyBuilder constructs message bonanza.model.analysis.HttpArchiveContents.Key.
@@ -10425,7 +10425,7 @@ func (b *HttpArchiveContents_KeyBuilder) Build() protorecord.Built[HttpArchiveCo
 		return protorecord.Built[HttpArchiveContents_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[HttpArchiveContents_KeyView](b)
+	return protorecord.BuildPayload[HttpArchiveContents_KeyView](b)
 }
 
 // HttpArchiveContents_ProgressBuilder constructs message bonanza.model.analysis.HttpArchiveContents.Progress.
@@ -10496,7 +10496,7 @@ func (b *HttpArchiveContents_ProgressBuilder) Build() protorecord.Built[HttpArch
 		return protorecord.Built[HttpArchiveContents_ProgressView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[HttpArchiveContents_ProgressView](b)
+	return protorecord.BuildPayload[HttpArchiveContents_ProgressView](b)
 }
 
 // HttpArchiveContents_ValueBuilder constructs message bonanza.model.analysis.HttpArchiveContents.Value.
@@ -10567,7 +10567,7 @@ func (b *HttpArchiveContents_ValueBuilder) Build() protorecord.Built[HttpArchive
 		return protorecord.Built[HttpArchiveContents_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[HttpArchiveContents_ValueView](b)
+	return protorecord.BuildPayload[HttpArchiveContents_ValueView](b)
 }
 
 // HttpArchiveContents_Value_ExistsBuilder constructs message bonanza.model.analysis.HttpArchiveContents.Value.Exists.
@@ -10663,7 +10663,7 @@ func (b *HttpArchiveContents_Value_ExistsBuilder) Build() protorecord.Built[Http
 		return protorecord.Built[HttpArchiveContents_Value_ExistsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[HttpArchiveContents_Value_ExistsView](b)
+	return protorecord.BuildPayload[HttpArchiveContents_Value_ExistsView](b)
 }
 
 // HttpFileContentsBuilder constructs message bonanza.model.analysis.HttpFileContents.
@@ -10695,7 +10695,7 @@ func (b *HttpFileContentsBuilder) Build() protorecord.Built[HttpFileContentsView
 	if b == nil {
 		return protorecord.Built[HttpFileContentsView]{}
 	}
-	return protorecord.NewBuilt[HttpFileContentsView](b)
+	return protorecord.BuildPayload[HttpFileContentsView](b)
 }
 
 // HttpFileContents_KeyBuilder constructs message bonanza.model.analysis.HttpFileContents.Key.
@@ -10766,7 +10766,7 @@ func (b *HttpFileContents_KeyBuilder) Build() protorecord.Built[HttpFileContents
 		return protorecord.Built[HttpFileContents_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[HttpFileContents_KeyView](b)
+	return protorecord.BuildPayload[HttpFileContents_KeyView](b)
 }
 
 // HttpFileContents_ProgressBuilder constructs message bonanza.model.analysis.HttpFileContents.Progress.
@@ -10837,7 +10837,7 @@ func (b *HttpFileContents_ProgressBuilder) Build() protorecord.Built[HttpFileCon
 		return protorecord.Built[HttpFileContents_ProgressView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[HttpFileContents_ProgressView](b)
+	return protorecord.BuildPayload[HttpFileContents_ProgressView](b)
 }
 
 // HttpFileContents_ValueBuilder constructs message bonanza.model.analysis.HttpFileContents.Value.
@@ -10908,7 +10908,7 @@ func (b *HttpFileContents_ValueBuilder) Build() protorecord.Built[HttpFileConten
 		return protorecord.Built[HttpFileContents_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[HttpFileContents_ValueView](b)
+	return protorecord.BuildPayload[HttpFileContents_ValueView](b)
 }
 
 // MacroExpansionContextBuilder constructs message bonanza.model.analysis.MacroExpansionContext.
@@ -10940,7 +10940,7 @@ func (b *MacroExpansionContextBuilder) Build() protorecord.Built[MacroExpansionC
 	if b == nil {
 		return protorecord.Built[MacroExpansionContextView]{}
 	}
-	return protorecord.NewBuilt[MacroExpansionContextView](b)
+	return protorecord.BuildPayload[MacroExpansionContextView](b)
 }
 
 // MacroExpansionContext_KeyBuilder constructs message bonanza.model.analysis.MacroExpansionContext.Key.
@@ -11035,7 +11035,7 @@ func (b *MacroExpansionContext_KeyBuilder) Build() protorecord.Built[MacroExpans
 		return protorecord.Built[MacroExpansionContext_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MacroExpansionContext_KeyView](b)
+	return protorecord.BuildPayload[MacroExpansionContext_KeyView](b)
 }
 
 // MacroExpansionContext_ValueBuilder constructs message bonanza.model.analysis.MacroExpansionContext.Value.
@@ -11106,7 +11106,7 @@ func (b *MacroExpansionContext_ValueBuilder) Build() protorecord.Built[MacroExpa
 		return protorecord.Built[MacroExpansionContext_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MacroExpansionContext_ValueView](b)
+	return protorecord.BuildPayload[MacroExpansionContext_ValueView](b)
 }
 
 // ModuleDotBazelContentsBuilder constructs message bonanza.model.analysis.ModuleDotBazelContents.
@@ -11138,7 +11138,7 @@ func (b *ModuleDotBazelContentsBuilder) Build() protorecord.Built[ModuleDotBazel
 	if b == nil {
 		return protorecord.Built[ModuleDotBazelContentsView]{}
 	}
-	return protorecord.NewBuilt[ModuleDotBazelContentsView](b)
+	return protorecord.BuildPayload[ModuleDotBazelContentsView](b)
 }
 
 // ModuleDotBazelContents_KeyBuilder constructs message bonanza.model.analysis.ModuleDotBazelContents.Key.
@@ -11205,7 +11205,7 @@ func (b *ModuleDotBazelContents_KeyBuilder) Build() protorecord.Built[ModuleDotB
 		return protorecord.Built[ModuleDotBazelContents_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleDotBazelContents_KeyView](b)
+	return protorecord.BuildPayload[ModuleDotBazelContents_KeyView](b)
 }
 
 // ModuleDotBazelContents_ValueBuilder constructs message bonanza.model.analysis.ModuleDotBazelContents.Value.
@@ -11276,7 +11276,7 @@ func (b *ModuleDotBazelContents_ValueBuilder) Build() protorecord.Built[ModuleDo
 		return protorecord.Built[ModuleDotBazelContents_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleDotBazelContents_ValueView](b)
+	return protorecord.BuildPayload[ModuleDotBazelContents_ValueView](b)
 }
 
 // ModuleRegistryUrlsBuilder constructs message bonanza.model.analysis.ModuleRegistryUrls.
@@ -11308,7 +11308,7 @@ func (b *ModuleRegistryUrlsBuilder) Build() protorecord.Built[ModuleRegistryUrls
 	if b == nil {
 		return protorecord.Built[ModuleRegistryUrlsView]{}
 	}
-	return protorecord.NewBuilt[ModuleRegistryUrlsView](b)
+	return protorecord.BuildPayload[ModuleRegistryUrlsView](b)
 }
 
 // ModuleRegistryUrls_KeyBuilder constructs message bonanza.model.analysis.ModuleRegistryUrls.Key.
@@ -11340,7 +11340,7 @@ func (b *ModuleRegistryUrls_KeyBuilder) Build() protorecord.Built[ModuleRegistry
 	if b == nil {
 		return protorecord.Built[ModuleRegistryUrls_KeyView]{}
 	}
-	return protorecord.NewBuilt[ModuleRegistryUrls_KeyView](b)
+	return protorecord.BuildPayload[ModuleRegistryUrls_KeyView](b)
 }
 
 // ModuleRegistryUrls_ValueBuilder constructs message bonanza.model.analysis.ModuleRegistryUrls.Value.
@@ -11410,7 +11410,7 @@ func (b *ModuleRegistryUrls_ValueBuilder) Build() protorecord.Built[ModuleRegist
 		return protorecord.Built[ModuleRegistryUrls_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleRegistryUrls_ValueView](b)
+	return protorecord.BuildPayload[ModuleRegistryUrls_ValueView](b)
 }
 
 // ModuleRepoMappingBuilder constructs message bonanza.model.analysis.ModuleRepoMapping.
@@ -11442,7 +11442,7 @@ func (b *ModuleRepoMappingBuilder) Build() protorecord.Built[ModuleRepoMappingVi
 	if b == nil {
 		return protorecord.Built[ModuleRepoMappingView]{}
 	}
-	return protorecord.NewBuilt[ModuleRepoMappingView](b)
+	return protorecord.BuildPayload[ModuleRepoMappingView](b)
 }
 
 // ModuleRepoMapping_KeyBuilder constructs message bonanza.model.analysis.ModuleRepoMapping.Key.
@@ -11509,7 +11509,7 @@ func (b *ModuleRepoMapping_KeyBuilder) Build() protorecord.Built[ModuleRepoMappi
 		return protorecord.Built[ModuleRepoMapping_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleRepoMapping_KeyView](b)
+	return protorecord.BuildPayload[ModuleRepoMapping_KeyView](b)
 }
 
 // ModuleRepoMapping_ValueBuilder constructs message bonanza.model.analysis.ModuleRepoMapping.Value.
@@ -11580,7 +11580,7 @@ func (b *ModuleRepoMapping_ValueBuilder) Build() protorecord.Built[ModuleRepoMap
 		return protorecord.Built[ModuleRepoMapping_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleRepoMapping_ValueView](b)
+	return protorecord.BuildPayload[ModuleRepoMapping_ValueView](b)
 }
 
 // ModuleExtensionRepoBuilder constructs message bonanza.model.analysis.ModuleExtensionRepo.
@@ -11612,7 +11612,7 @@ func (b *ModuleExtensionRepoBuilder) Build() protorecord.Built[ModuleExtensionRe
 	if b == nil {
 		return protorecord.Built[ModuleExtensionRepoView]{}
 	}
-	return protorecord.NewBuilt[ModuleExtensionRepoView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepoView](b)
 }
 
 // ModuleExtensionRepo_KeyBuilder constructs message bonanza.model.analysis.ModuleExtensionRepo.Key.
@@ -11679,7 +11679,7 @@ func (b *ModuleExtensionRepo_KeyBuilder) Build() protorecord.Built[ModuleExtensi
 		return protorecord.Built[ModuleExtensionRepo_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionRepo_KeyView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepo_KeyView](b)
 }
 
 // ModuleExtensionRepo_ValueBuilder constructs message bonanza.model.analysis.ModuleExtensionRepo.Value.
@@ -11750,7 +11750,7 @@ func (b *ModuleExtensionRepo_ValueBuilder) Build() protorecord.Built[ModuleExten
 		return protorecord.Built[ModuleExtensionRepo_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionRepo_ValueView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepo_ValueView](b)
 }
 
 // RepoMappingListSummaryBuilder constructs message bonanza.model.analysis.RepoMappingListSummary.
@@ -11817,7 +11817,7 @@ func (b *RepoMappingListSummaryBuilder) Build() protorecord.Built[RepoMappingLis
 		return protorecord.Built[RepoMappingListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepoMappingListSummaryView](b)
+	return protorecord.BuildPayload[RepoMappingListSummaryView](b)
 }
 
 // ModuleExtensionRepoMappingBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoMapping.
@@ -11849,7 +11849,7 @@ func (b *ModuleExtensionRepoMappingBuilder) Build() protorecord.Built[ModuleExte
 	if b == nil {
 		return protorecord.Built[ModuleExtensionRepoMappingView]{}
 	}
-	return protorecord.NewBuilt[ModuleExtensionRepoMappingView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepoMappingView](b)
 }
 
 // ModuleExtensionRepoMapping_KeyBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoMapping.Key.
@@ -11916,7 +11916,7 @@ func (b *ModuleExtensionRepoMapping_KeyBuilder) Build() protorecord.Built[Module
 		return protorecord.Built[ModuleExtensionRepoMapping_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionRepoMapping_KeyView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepoMapping_KeyView](b)
 }
 
 // ModuleExtensionRepoMapping_ValueBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoMapping.Value.
@@ -11987,7 +11987,7 @@ func (b *ModuleExtensionRepoMapping_ValueBuilder) Build() protorecord.Built[Modu
 		return protorecord.Built[ModuleExtensionRepoMapping_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionRepoMapping_ValueView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepoMapping_ValueView](b)
 }
 
 // ModuleExtensionRepoOverridesBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoOverrides.
@@ -12019,7 +12019,7 @@ func (b *ModuleExtensionRepoOverridesBuilder) Build() protorecord.Built[ModuleEx
 	if b == nil {
 		return protorecord.Built[ModuleExtensionRepoOverridesView]{}
 	}
-	return protorecord.NewBuilt[ModuleExtensionRepoOverridesView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepoOverridesView](b)
 }
 
 // ModuleExtensionRepoOverrides_KeyBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoOverrides.Key.
@@ -12086,7 +12086,7 @@ func (b *ModuleExtensionRepoOverrides_KeyBuilder) Build() protorecord.Built[Modu
 		return protorecord.Built[ModuleExtensionRepoOverrides_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionRepoOverrides_KeyView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepoOverrides_KeyView](b)
 }
 
 // ModuleExtensionRepoOverrides_ValueBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoOverrides.Value.
@@ -12157,7 +12157,7 @@ func (b *ModuleExtensionRepoOverrides_ValueBuilder) Build() protorecord.Built[Mo
 		return protorecord.Built[ModuleExtensionRepoOverrides_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionRepoOverrides_ValueView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepoOverrides_ValueView](b)
 }
 
 // ModuleExtensionRepoOverrides_Value_OverrideBuilder constructs message bonanza.model.analysis.ModuleExtensionRepoOverrides.Value.Override.
@@ -12277,7 +12277,7 @@ func (b *ModuleExtensionRepoOverrides_Value_OverrideBuilder) Build() protorecord
 		return protorecord.Built[ModuleExtensionRepoOverrides_Value_OverrideView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionRepoOverrides_Value_OverrideView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepoOverrides_Value_OverrideView](b)
 }
 
 // RepoListSummaryBuilder constructs message bonanza.model.analysis.RepoListSummary.
@@ -12344,7 +12344,7 @@ func (b *RepoListSummaryBuilder) Build() protorecord.Built[RepoListSummaryView] 
 		return protorecord.Built[RepoListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepoListSummaryView](b)
+	return protorecord.BuildPayload[RepoListSummaryView](b)
 }
 
 // ModuleExtensionReposBuilder constructs message bonanza.model.analysis.ModuleExtensionRepos.
@@ -12376,7 +12376,7 @@ func (b *ModuleExtensionReposBuilder) Build() protorecord.Built[ModuleExtensionR
 	if b == nil {
 		return protorecord.Built[ModuleExtensionReposView]{}
 	}
-	return protorecord.NewBuilt[ModuleExtensionReposView](b)
+	return protorecord.BuildPayload[ModuleExtensionReposView](b)
 }
 
 // ModuleExtensionRepos_KeyBuilder constructs message bonanza.model.analysis.ModuleExtensionRepos.Key.
@@ -12443,7 +12443,7 @@ func (b *ModuleExtensionRepos_KeyBuilder) Build() protorecord.Built[ModuleExtens
 		return protorecord.Built[ModuleExtensionRepos_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionRepos_KeyView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepos_KeyView](b)
 }
 
 // ModuleExtensionRepos_ValueBuilder constructs message bonanza.model.analysis.ModuleExtensionRepos.Value.
@@ -12514,7 +12514,7 @@ func (b *ModuleExtensionRepos_ValueBuilder) Build() protorecord.Built[ModuleExte
 		return protorecord.Built[ModuleExtensionRepos_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionRepos_ValueView](b)
+	return protorecord.BuildPayload[ModuleExtensionRepos_ValueView](b)
 }
 
 // BuildListModuleBuilder constructs message bonanza.model.analysis.BuildListModule.
@@ -12610,7 +12610,7 @@ func (b *BuildListModuleBuilder) Build() protorecord.Built[BuildListModuleView] 
 		return protorecord.Built[BuildListModuleView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildListModuleView](b)
+	return protorecord.BuildPayload[BuildListModuleView](b)
 }
 
 // BuildListModule_DefinitionBuilder constructs message bonanza.model.analysis.BuildListModule.Definition.
@@ -12702,7 +12702,7 @@ func (b *BuildListModule_DefinitionBuilder) Build() protorecord.Built[BuildListM
 		return protorecord.Built[BuildListModule_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildListModule_DefinitionView](b)
+	return protorecord.BuildPayload[BuildListModule_DefinitionView](b)
 }
 
 // ModuleFinalBuildListBuilder constructs message bonanza.model.analysis.ModuleFinalBuildList.
@@ -12734,7 +12734,7 @@ func (b *ModuleFinalBuildListBuilder) Build() protorecord.Built[ModuleFinalBuild
 	if b == nil {
 		return protorecord.Built[ModuleFinalBuildListView]{}
 	}
-	return protorecord.NewBuilt[ModuleFinalBuildListView](b)
+	return protorecord.BuildPayload[ModuleFinalBuildListView](b)
 }
 
 // ModuleFinalBuildList_KeyBuilder constructs message bonanza.model.analysis.ModuleFinalBuildList.Key.
@@ -12766,7 +12766,7 @@ func (b *ModuleFinalBuildList_KeyBuilder) Build() protorecord.Built[ModuleFinalB
 	if b == nil {
 		return protorecord.Built[ModuleFinalBuildList_KeyView]{}
 	}
-	return protorecord.NewBuilt[ModuleFinalBuildList_KeyView](b)
+	return protorecord.BuildPayload[ModuleFinalBuildList_KeyView](b)
 }
 
 // ModuleFinalBuildList_ValueBuilder constructs message bonanza.model.analysis.ModuleFinalBuildList.Value.
@@ -12837,7 +12837,7 @@ func (b *ModuleFinalBuildList_ValueBuilder) Build() protorecord.Built[ModuleFina
 		return protorecord.Built[ModuleFinalBuildList_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleFinalBuildList_ValueView](b)
+	return protorecord.BuildPayload[ModuleFinalBuildList_ValueView](b)
 }
 
 // FinalBuildListModuleDefinitionBuilder constructs message bonanza.model.analysis.FinalBuildListModuleDefinition.
@@ -12869,7 +12869,7 @@ func (b *FinalBuildListModuleDefinitionBuilder) Build() protorecord.Built[FinalB
 	if b == nil {
 		return protorecord.Built[FinalBuildListModuleDefinitionView]{}
 	}
-	return protorecord.NewBuilt[FinalBuildListModuleDefinitionView](b)
+	return protorecord.BuildPayload[FinalBuildListModuleDefinitionView](b)
 }
 
 // FinalBuildListModuleDefinition_KeyBuilder constructs message bonanza.model.analysis.FinalBuildListModuleDefinition.Key.
@@ -12936,7 +12936,7 @@ func (b *FinalBuildListModuleDefinition_KeyBuilder) Build() protorecord.Built[Fi
 		return protorecord.Built[FinalBuildListModuleDefinition_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FinalBuildListModuleDefinition_KeyView](b)
+	return protorecord.BuildPayload[FinalBuildListModuleDefinition_KeyView](b)
 }
 
 // FinalBuildListModuleDefinition_ValueBuilder constructs message bonanza.model.analysis.FinalBuildListModuleDefinition.Value.
@@ -13007,7 +13007,7 @@ func (b *FinalBuildListModuleDefinition_ValueBuilder) Build() protorecord.Built[
 		return protorecord.Built[FinalBuildListModuleDefinition_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FinalBuildListModuleDefinition_ValueView](b)
+	return protorecord.BuildPayload[FinalBuildListModuleDefinition_ValueView](b)
 }
 
 // ModuleRoughBuildListBuilder constructs message bonanza.model.analysis.ModuleRoughBuildList.
@@ -13039,7 +13039,7 @@ func (b *ModuleRoughBuildListBuilder) Build() protorecord.Built[ModuleRoughBuild
 	if b == nil {
 		return protorecord.Built[ModuleRoughBuildListView]{}
 	}
-	return protorecord.NewBuilt[ModuleRoughBuildListView](b)
+	return protorecord.BuildPayload[ModuleRoughBuildListView](b)
 }
 
 // ModuleRoughBuildList_KeyBuilder constructs message bonanza.model.analysis.ModuleRoughBuildList.Key.
@@ -13071,7 +13071,7 @@ func (b *ModuleRoughBuildList_KeyBuilder) Build() protorecord.Built[ModuleRoughB
 	if b == nil {
 		return protorecord.Built[ModuleRoughBuildList_KeyView]{}
 	}
-	return protorecord.NewBuilt[ModuleRoughBuildList_KeyView](b)
+	return protorecord.BuildPayload[ModuleRoughBuildList_KeyView](b)
 }
 
 // ModuleRoughBuildList_ValueBuilder constructs message bonanza.model.analysis.ModuleRoughBuildList.Value.
@@ -13142,7 +13142,7 @@ func (b *ModuleRoughBuildList_ValueBuilder) Build() protorecord.Built[ModuleRoug
 		return protorecord.Built[ModuleRoughBuildList_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleRoughBuildList_ValueView](b)
+	return protorecord.BuildPayload[ModuleRoughBuildList_ValueView](b)
 }
 
 // OverridesListModuleBuilder constructs message bonanza.model.analysis.OverridesListModule.
@@ -13237,7 +13237,7 @@ func (b *OverridesListModuleBuilder) Build() protorecord.Built[OverridesListModu
 		return protorecord.Built[OverridesListModuleView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[OverridesListModuleView](b)
+	return protorecord.BuildPayload[OverridesListModuleView](b)
 }
 
 // ModuleWithLocalOverrideRootDirectoryBuilder constructs message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.
@@ -13269,7 +13269,7 @@ func (b *ModuleWithLocalOverrideRootDirectoryBuilder) Build() protorecord.Built[
 	if b == nil {
 		return protorecord.Built[ModuleWithLocalOverrideRootDirectoryView]{}
 	}
-	return protorecord.NewBuilt[ModuleWithLocalOverrideRootDirectoryView](b)
+	return protorecord.BuildPayload[ModuleWithLocalOverrideRootDirectoryView](b)
 }
 
 // ModuleWithLocalOverrideRootDirectory_KeyBuilder constructs message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.Key.
@@ -13336,7 +13336,7 @@ func (b *ModuleWithLocalOverrideRootDirectory_KeyBuilder) Build() protorecord.Bu
 		return protorecord.Built[ModuleWithLocalOverrideRootDirectory_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleWithLocalOverrideRootDirectory_KeyView](b)
+	return protorecord.BuildPayload[ModuleWithLocalOverrideRootDirectory_KeyView](b)
 }
 
 // ModuleWithLocalOverrideRootDirectory_ValueBuilder constructs message bonanza.model.analysis.ModuleWithLocalOverrideRootDirectory.Value.
@@ -13407,7 +13407,7 @@ func (b *ModuleWithLocalOverrideRootDirectory_ValueBuilder) Build() protorecord.
 		return protorecord.Built[ModuleWithLocalOverrideRootDirectory_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleWithLocalOverrideRootDirectory_ValueView](b)
+	return protorecord.BuildPayload[ModuleWithLocalOverrideRootDirectory_ValueView](b)
 }
 
 // ModulesWithLocalOverridesBuilder constructs message bonanza.model.analysis.ModulesWithLocalOverrides.
@@ -13439,7 +13439,7 @@ func (b *ModulesWithLocalOverridesBuilder) Build() protorecord.Built[ModulesWith
 	if b == nil {
 		return protorecord.Built[ModulesWithLocalOverridesView]{}
 	}
-	return protorecord.NewBuilt[ModulesWithLocalOverridesView](b)
+	return protorecord.BuildPayload[ModulesWithLocalOverridesView](b)
 }
 
 // ModulesWithLocalOverrides_KeyBuilder constructs message bonanza.model.analysis.ModulesWithLocalOverrides.Key.
@@ -13471,7 +13471,7 @@ func (b *ModulesWithLocalOverrides_KeyBuilder) Build() protorecord.Built[Modules
 	if b == nil {
 		return protorecord.Built[ModulesWithLocalOverrides_KeyView]{}
 	}
-	return protorecord.NewBuilt[ModulesWithLocalOverrides_KeyView](b)
+	return protorecord.BuildPayload[ModulesWithLocalOverrides_KeyView](b)
 }
 
 // ModulesWithLocalOverrides_ValueBuilder constructs message bonanza.model.analysis.ModulesWithLocalOverrides.Value.
@@ -13541,7 +13541,7 @@ func (b *ModulesWithLocalOverrides_ValueBuilder) Build() protorecord.Built[Modul
 		return protorecord.Built[ModulesWithLocalOverrides_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModulesWithLocalOverrides_ValueView](b)
+	return protorecord.BuildPayload[ModulesWithLocalOverrides_ValueView](b)
 }
 
 // ModulesWithMultipleVersionsBuilder constructs message bonanza.model.analysis.ModulesWithMultipleVersions.
@@ -13573,7 +13573,7 @@ func (b *ModulesWithMultipleVersionsBuilder) Build() protorecord.Built[ModulesWi
 	if b == nil {
 		return protorecord.Built[ModulesWithMultipleVersionsView]{}
 	}
-	return protorecord.NewBuilt[ModulesWithMultipleVersionsView](b)
+	return protorecord.BuildPayload[ModulesWithMultipleVersionsView](b)
 }
 
 // ModulesWithMultipleVersions_KeyBuilder constructs message bonanza.model.analysis.ModulesWithMultipleVersions.Key.
@@ -13605,7 +13605,7 @@ func (b *ModulesWithMultipleVersions_KeyBuilder) Build() protorecord.Built[Modul
 	if b == nil {
 		return protorecord.Built[ModulesWithMultipleVersions_KeyView]{}
 	}
-	return protorecord.NewBuilt[ModulesWithMultipleVersions_KeyView](b)
+	return protorecord.BuildPayload[ModulesWithMultipleVersions_KeyView](b)
 }
 
 // ModulesWithMultipleVersions_ValueBuilder constructs message bonanza.model.analysis.ModulesWithMultipleVersions.Value.
@@ -13676,7 +13676,7 @@ func (b *ModulesWithMultipleVersions_ValueBuilder) Build() protorecord.Built[Mod
 		return protorecord.Built[ModulesWithMultipleVersions_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModulesWithMultipleVersions_ValueView](b)
+	return protorecord.BuildPayload[ModulesWithMultipleVersions_ValueView](b)
 }
 
 // ModulesWithOverridesBuilder constructs message bonanza.model.analysis.ModulesWithOverrides.
@@ -13708,7 +13708,7 @@ func (b *ModulesWithOverridesBuilder) Build() protorecord.Built[ModulesWithOverr
 	if b == nil {
 		return protorecord.Built[ModulesWithOverridesView]{}
 	}
-	return protorecord.NewBuilt[ModulesWithOverridesView](b)
+	return protorecord.BuildPayload[ModulesWithOverridesView](b)
 }
 
 // ModulesWithOverrides_KeyBuilder constructs message bonanza.model.analysis.ModulesWithOverrides.Key.
@@ -13740,7 +13740,7 @@ func (b *ModulesWithOverrides_KeyBuilder) Build() protorecord.Built[ModulesWithO
 	if b == nil {
 		return protorecord.Built[ModulesWithOverrides_KeyView]{}
 	}
-	return protorecord.NewBuilt[ModulesWithOverrides_KeyView](b)
+	return protorecord.BuildPayload[ModulesWithOverrides_KeyView](b)
 }
 
 // ModulesWithOverrides_ValueBuilder constructs message bonanza.model.analysis.ModulesWithOverrides.Value.
@@ -13811,7 +13811,7 @@ func (b *ModulesWithOverrides_ValueBuilder) Build() protorecord.Built[ModulesWit
 		return protorecord.Built[ModulesWithOverrides_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModulesWithOverrides_ValueView](b)
+	return protorecord.BuildPayload[ModulesWithOverrides_ValueView](b)
 }
 
 // ModuleOverrideBuilder constructs message bonanza.model.analysis.ModuleOverride.
@@ -13907,7 +13907,7 @@ func (b *ModuleOverrideBuilder) Build() protorecord.Built[ModuleOverrideView] {
 		return protorecord.Built[ModuleOverrideView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleOverrideView](b)
+	return protorecord.BuildPayload[ModuleOverrideView](b)
 }
 
 // ModuleOverride_SingleVersionBuilder constructs message bonanza.model.analysis.ModuleOverride.SingleVersion.
@@ -14080,7 +14080,7 @@ func (b *ModuleOverride_SingleVersionBuilder) Build() protorecord.Built[ModuleOv
 		return protorecord.Built[ModuleOverride_SingleVersionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleOverride_SingleVersionView](b)
+	return protorecord.BuildPayload[ModuleOverride_SingleVersionView](b)
 }
 
 // ModuleOverride_MultipleVersionsBuilder constructs message bonanza.model.analysis.ModuleOverride.MultipleVersions.
@@ -14175,12 +14175,12 @@ func (b *ModuleOverride_MultipleVersionsBuilder) Build() protorecord.Built[Modul
 		return protorecord.Built[ModuleOverride_MultipleVersionsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleOverride_MultipleVersionsView](b)
+	return protorecord.BuildPayload[ModuleOverride_MultipleVersionsView](b)
 }
 
 // ModuleOverride_DefinitionBuilder constructs message bonanza.model.analysis.ModuleOverride.Definition.
 type ModuleOverride_DefinitionBuilder struct {
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -14190,7 +14190,7 @@ var _ protorecord.PayloadBuilder = (*ModuleOverride_DefinitionBuilder)(nil)
 func (b *ModuleOverride_DefinitionBuilder) SetSingleVersion(value protorecord.Built[ModuleOverride_SingleVersionView]) *ModuleOverride_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x4
 	} else {
 		b.state &^= 0x4
@@ -14202,7 +14202,7 @@ func (b *ModuleOverride_DefinitionBuilder) SetSingleVersion(value protorecord.Bu
 func (b *ModuleOverride_DefinitionBuilder) SetMultipleVersions(value protorecord.Built[ModuleOverride_MultipleVersionsView]) *ModuleOverride_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x8
 	} else {
 		b.state &^= 0x8
@@ -14214,7 +14214,7 @@ func (b *ModuleOverride_DefinitionBuilder) SetMultipleVersions(value protorecord
 func (b *ModuleOverride_DefinitionBuilder) SetRepositoryRule(value protorecord.Built[starlark.Repo_DefinitionView]) *ModuleOverride_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x10
 	} else {
 		b.state &^= 0x10
@@ -14293,7 +14293,7 @@ func (b *ModuleOverride_DefinitionBuilder) Build() protorecord.Built[ModuleOverr
 		return protorecord.Built[ModuleOverride_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleOverride_DefinitionView](b)
+	return protorecord.BuildPayload[ModuleOverride_DefinitionView](b)
 }
 
 // ModulesWithRemoteOverridesBuilder constructs message bonanza.model.analysis.ModulesWithRemoteOverrides.
@@ -14325,7 +14325,7 @@ func (b *ModulesWithRemoteOverridesBuilder) Build() protorecord.Built[ModulesWit
 	if b == nil {
 		return protorecord.Built[ModulesWithRemoteOverridesView]{}
 	}
-	return protorecord.NewBuilt[ModulesWithRemoteOverridesView](b)
+	return protorecord.BuildPayload[ModulesWithRemoteOverridesView](b)
 }
 
 // ModulesWithRemoteOverrides_KeyBuilder constructs message bonanza.model.analysis.ModulesWithRemoteOverrides.Key.
@@ -14357,7 +14357,7 @@ func (b *ModulesWithRemoteOverrides_KeyBuilder) Build() protorecord.Built[Module
 	if b == nil {
 		return protorecord.Built[ModulesWithRemoteOverrides_KeyView]{}
 	}
-	return protorecord.NewBuilt[ModulesWithRemoteOverrides_KeyView](b)
+	return protorecord.BuildPayload[ModulesWithRemoteOverrides_KeyView](b)
 }
 
 // ModulesWithRemoteOverrides_ValueBuilder constructs message bonanza.model.analysis.ModulesWithRemoteOverrides.Value.
@@ -14428,7 +14428,7 @@ func (b *ModulesWithRemoteOverrides_ValueBuilder) Build() protorecord.Built[Modu
 		return protorecord.Built[ModulesWithRemoteOverrides_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModulesWithRemoteOverrides_ValueView](b)
+	return protorecord.BuildPayload[ModulesWithRemoteOverrides_ValueView](b)
 }
 
 // ModuleOverrideDefinitionBuilder constructs message bonanza.model.analysis.ModuleOverrideDefinition.
@@ -14460,7 +14460,7 @@ func (b *ModuleOverrideDefinitionBuilder) Build() protorecord.Built[ModuleOverri
 	if b == nil {
 		return protorecord.Built[ModuleOverrideDefinitionView]{}
 	}
-	return protorecord.NewBuilt[ModuleOverrideDefinitionView](b)
+	return protorecord.BuildPayload[ModuleOverrideDefinitionView](b)
 }
 
 // ModuleOverrideDefinition_KeyBuilder constructs message bonanza.model.analysis.ModuleOverrideDefinition.Key.
@@ -14527,7 +14527,7 @@ func (b *ModuleOverrideDefinition_KeyBuilder) Build() protorecord.Built[ModuleOv
 		return protorecord.Built[ModuleOverrideDefinition_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleOverrideDefinition_KeyView](b)
+	return protorecord.BuildPayload[ModuleOverrideDefinition_KeyView](b)
 }
 
 // ModuleOverrideDefinition_ValueBuilder constructs message bonanza.model.analysis.ModuleOverrideDefinition.Value.
@@ -14598,7 +14598,7 @@ func (b *ModuleOverrideDefinition_ValueBuilder) Build() protorecord.Built[Module
 		return protorecord.Built[ModuleOverrideDefinition_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleOverrideDefinition_ValueView](b)
+	return protorecord.BuildPayload[ModuleOverrideDefinition_ValueView](b)
 }
 
 // TargetListSummaryBuilder constructs message bonanza.model.analysis.TargetListSummary.
@@ -14690,7 +14690,7 @@ func (b *TargetListSummaryBuilder) Build() protorecord.Built[TargetListSummaryVi
 		return protorecord.Built[TargetListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetListSummaryView](b)
+	return protorecord.BuildPayload[TargetListSummaryView](b)
 }
 
 // PackageBuilder constructs message bonanza.model.analysis.Package.
@@ -14722,7 +14722,7 @@ func (b *PackageBuilder) Build() protorecord.Built[PackageView] {
 	if b == nil {
 		return protorecord.Built[PackageView]{}
 	}
-	return protorecord.NewBuilt[PackageView](b)
+	return protorecord.BuildPayload[PackageView](b)
 }
 
 // Package_KeyBuilder constructs message bonanza.model.analysis.Package.Key.
@@ -14817,7 +14817,7 @@ func (b *Package_KeyBuilder) Build() protorecord.Built[Package_KeyView] {
 		return protorecord.Built[Package_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Package_KeyView](b)
+	return protorecord.BuildPayload[Package_KeyView](b)
 }
 
 // Package_ValueBuilder constructs message bonanza.model.analysis.Package.Value.
@@ -14917,7 +14917,7 @@ func (b *Package_ValueBuilder) Build() protorecord.Built[Package_ValueView] {
 		return protorecord.Built[Package_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Package_ValueView](b)
+	return protorecord.BuildPayload[Package_ValueView](b)
 }
 
 // PackageGroupContainsBuilder constructs message bonanza.model.analysis.PackageGroupContains.
@@ -14949,7 +14949,7 @@ func (b *PackageGroupContainsBuilder) Build() protorecord.Built[PackageGroupCont
 	if b == nil {
 		return protorecord.Built[PackageGroupContainsView]{}
 	}
-	return protorecord.NewBuilt[PackageGroupContainsView](b)
+	return protorecord.BuildPayload[PackageGroupContainsView](b)
 }
 
 // PackageGroupContains_KeyBuilder constructs message bonanza.model.analysis.PackageGroupContains.Key.
@@ -15041,7 +15041,7 @@ func (b *PackageGroupContains_KeyBuilder) Build() protorecord.Built[PackageGroup
 		return protorecord.Built[PackageGroupContains_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackageGroupContains_KeyView](b)
+	return protorecord.BuildPayload[PackageGroupContains_KeyView](b)
 }
 
 // PackageGroupContains_ValueBuilder constructs message bonanza.model.analysis.PackageGroupContains.Value.
@@ -15111,7 +15111,7 @@ func (b *PackageGroupContains_ValueBuilder) Build() protorecord.Built[PackageGro
 		return protorecord.Built[PackageGroupContains_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackageGroupContains_ValueView](b)
+	return protorecord.BuildPayload[PackageGroupContains_ValueView](b)
 }
 
 // PackageTargetsBuilder constructs message bonanza.model.analysis.PackageTargets.
@@ -15143,7 +15143,7 @@ func (b *PackageTargetsBuilder) Build() protorecord.Built[PackageTargetsView] {
 	if b == nil {
 		return protorecord.Built[PackageTargetsView]{}
 	}
-	return protorecord.NewBuilt[PackageTargetsView](b)
+	return protorecord.BuildPayload[PackageTargetsView](b)
 }
 
 // PackageTargets_KeyBuilder constructs message bonanza.model.analysis.PackageTargets.Key.
@@ -15266,7 +15266,7 @@ func (b *PackageTargets_KeyBuilder) Build() protorecord.Built[PackageTargets_Key
 		return protorecord.Built[PackageTargets_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackageTargets_KeyView](b)
+	return protorecord.BuildPayload[PackageTargets_KeyView](b)
 }
 
 // PackageTargets_ValueBuilder constructs message bonanza.model.analysis.PackageTargets.Value.
@@ -15337,7 +15337,7 @@ func (b *PackageTargets_ValueBuilder) Build() protorecord.Built[PackageTargets_V
 		return protorecord.Built[PackageTargets_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackageTargets_ValueView](b)
+	return protorecord.BuildPayload[PackageTargets_ValueView](b)
 }
 
 // PackagesAtAndBelowBuilder constructs message bonanza.model.analysis.PackagesAtAndBelow.
@@ -15369,7 +15369,7 @@ func (b *PackagesAtAndBelowBuilder) Build() protorecord.Built[PackagesAtAndBelow
 	if b == nil {
 		return protorecord.Built[PackagesAtAndBelowView]{}
 	}
-	return protorecord.NewBuilt[PackagesAtAndBelowView](b)
+	return protorecord.BuildPayload[PackagesAtAndBelowView](b)
 }
 
 // PackagesAtAndBelow_KeyBuilder constructs message bonanza.model.analysis.PackagesAtAndBelow.Key.
@@ -15461,7 +15461,7 @@ func (b *PackagesAtAndBelow_KeyBuilder) Build() protorecord.Built[PackagesAtAndB
 		return protorecord.Built[PackagesAtAndBelow_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackagesAtAndBelow_KeyView](b)
+	return protorecord.BuildPayload[PackagesAtAndBelow_KeyView](b)
 }
 
 // PackagesAtAndBelow_ValueBuilder constructs message bonanza.model.analysis.PackagesAtAndBelow.Value.
@@ -15559,7 +15559,7 @@ func (b *PackagesAtAndBelow_ValueBuilder) Build() protorecord.Built[PackagesAtAn
 		return protorecord.Built[PackagesAtAndBelow_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackagesAtAndBelow_ValueView](b)
+	return protorecord.BuildPayload[PackagesAtAndBelow_ValueView](b)
 }
 
 // QueryExpansionBuilder constructs message bonanza.model.analysis.QueryExpansion.
@@ -15591,7 +15591,7 @@ func (b *QueryExpansionBuilder) Build() protorecord.Built[QueryExpansionView] {
 	if b == nil {
 		return protorecord.Built[QueryExpansionView]{}
 	}
-	return protorecord.NewBuilt[QueryExpansionView](b)
+	return protorecord.BuildPayload[QueryExpansionView](b)
 }
 
 // QueryExpansion_KeyBuilder constructs message bonanza.model.analysis.QueryExpansion.Key.
@@ -15686,7 +15686,7 @@ func (b *QueryExpansion_KeyBuilder) Build() protorecord.Built[QueryExpansion_Key
 		return protorecord.Built[QueryExpansion_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[QueryExpansion_KeyView](b)
+	return protorecord.BuildPayload[QueryExpansion_KeyView](b)
 }
 
 // QueryExpansion_ValueBuilder constructs message bonanza.model.analysis.QueryExpansion.Value.
@@ -15757,7 +15757,7 @@ func (b *QueryExpansion_ValueBuilder) Build() protorecord.Built[QueryExpansion_V
 		return protorecord.Built[QueryExpansion_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[QueryExpansion_ValueView](b)
+	return protorecord.BuildPayload[QueryExpansion_ValueView](b)
 }
 
 // QueryResultBuilder constructs message bonanza.model.analysis.QueryResult.
@@ -15789,7 +15789,7 @@ func (b *QueryResultBuilder) Build() protorecord.Built[QueryResultView] {
 	if b == nil {
 		return protorecord.Built[QueryResultView]{}
 	}
-	return protorecord.NewBuilt[QueryResultView](b)
+	return protorecord.BuildPayload[QueryResultView](b)
 }
 
 // QueryResult_KeyBuilder constructs message bonanza.model.analysis.QueryResult.Key.
@@ -15909,7 +15909,7 @@ func (b *QueryResult_KeyBuilder) Build() protorecord.Built[QueryResult_KeyView] 
 		return protorecord.Built[QueryResult_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[QueryResult_KeyView](b)
+	return protorecord.BuildPayload[QueryResult_KeyView](b)
 }
 
 // QueryResult_ValueBuilder constructs message bonanza.model.analysis.QueryResult.Value.
@@ -15980,7 +15980,7 @@ func (b *QueryResult_ValueBuilder) Build() protorecord.Built[QueryResult_ValueVi
 		return protorecord.Built[QueryResult_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[QueryResult_ValueView](b)
+	return protorecord.BuildPayload[QueryResult_ValueView](b)
 }
 
 // QueryTargetBuilder constructs message bonanza.model.analysis.QueryTarget.
@@ -16104,7 +16104,7 @@ func (b *QueryTargetBuilder) Build() protorecord.Built[QueryTargetView] {
 		return protorecord.Built[QueryTargetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[QueryTargetView](b)
+	return protorecord.BuildPayload[QueryTargetView](b)
 }
 
 // QueryTargetsBuilder constructs message bonanza.model.analysis.QueryTargets.
@@ -16136,7 +16136,7 @@ func (b *QueryTargetsBuilder) Build() protorecord.Built[QueryTargetsView] {
 	if b == nil {
 		return protorecord.Built[QueryTargetsView]{}
 	}
-	return protorecord.NewBuilt[QueryTargetsView](b)
+	return protorecord.BuildPayload[QueryTargetsView](b)
 }
 
 // QueryTargets_KeyBuilder constructs message bonanza.model.analysis.QueryTargets.Key.
@@ -16232,7 +16232,7 @@ func (b *QueryTargets_KeyBuilder) Build() protorecord.Built[QueryTargets_KeyView
 		return protorecord.Built[QueryTargets_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[QueryTargets_KeyView](b)
+	return protorecord.BuildPayload[QueryTargets_KeyView](b)
 }
 
 // QueryTargets_ValueBuilder constructs message bonanza.model.analysis.QueryTargets.Value.
@@ -16303,7 +16303,7 @@ func (b *QueryTargets_ValueBuilder) Build() protorecord.Built[QueryTargets_Value
 		return protorecord.Built[QueryTargets_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[QueryTargets_ValueView](b)
+	return protorecord.BuildPayload[QueryTargets_ValueView](b)
 }
 
 // RawActionResultBuilder constructs message bonanza.model.analysis.RawActionResult.
@@ -16335,7 +16335,7 @@ func (b *RawActionResultBuilder) Build() protorecord.Built[RawActionResultView] 
 	if b == nil {
 		return protorecord.Built[RawActionResultView]{}
 	}
-	return protorecord.NewBuilt[RawActionResultView](b)
+	return protorecord.BuildPayload[RawActionResultView](b)
 }
 
 // RawActionResult_KeyBuilder constructs message bonanza.model.analysis.RawActionResult.Key.
@@ -16406,7 +16406,7 @@ func (b *RawActionResult_KeyBuilder) Build() protorecord.Built[RawActionResult_K
 		return protorecord.Built[RawActionResult_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RawActionResult_KeyView](b)
+	return protorecord.BuildPayload[RawActionResult_KeyView](b)
 }
 
 // RawActionResult_ProgressBuilder constructs message bonanza.model.analysis.RawActionResult.Progress.
@@ -16473,7 +16473,7 @@ func (b *RawActionResult_ProgressBuilder) Build() protorecord.Built[RawActionRes
 		return protorecord.Built[RawActionResult_ProgressView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RawActionResult_ProgressView](b)
+	return protorecord.BuildPayload[RawActionResult_ProgressView](b)
 }
 
 // RawActionResult_ValueBuilder constructs message bonanza.model.analysis.RawActionResult.Value.
@@ -16544,7 +16544,7 @@ func (b *RawActionResult_ValueBuilder) Build() protorecord.Built[RawActionResult
 		return protorecord.Built[RawActionResult_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RawActionResult_ValueView](b)
+	return protorecord.BuildPayload[RawActionResult_ValueView](b)
 }
 
 // ConstraintBuilder constructs message bonanza.model.analysis.Constraint.
@@ -16636,7 +16636,7 @@ func (b *ConstraintBuilder) Build() protorecord.Built[ConstraintView] {
 		return protorecord.Built[ConstraintView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ConstraintView](b)
+	return protorecord.BuildPayload[ConstraintView](b)
 }
 
 // ExecutionPlatformBuilder constructs message bonanza.model.analysis.ExecutionPlatform.
@@ -16757,7 +16757,7 @@ func (b *ExecutionPlatformBuilder) Build() protorecord.Built[ExecutionPlatformVi
 		return protorecord.Built[ExecutionPlatformView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ExecutionPlatformView](b)
+	return protorecord.BuildPayload[ExecutionPlatformView](b)
 }
 
 // RegisteredExecutionPlatformsBuilder constructs message bonanza.model.analysis.RegisteredExecutionPlatforms.
@@ -16789,7 +16789,7 @@ func (b *RegisteredExecutionPlatformsBuilder) Build() protorecord.Built[Register
 	if b == nil {
 		return protorecord.Built[RegisteredExecutionPlatformsView]{}
 	}
-	return protorecord.NewBuilt[RegisteredExecutionPlatformsView](b)
+	return protorecord.BuildPayload[RegisteredExecutionPlatformsView](b)
 }
 
 // RegisteredExecutionPlatforms_KeyBuilder constructs message bonanza.model.analysis.RegisteredExecutionPlatforms.Key.
@@ -16821,7 +16821,7 @@ func (b *RegisteredExecutionPlatforms_KeyBuilder) Build() protorecord.Built[Regi
 	if b == nil {
 		return protorecord.Built[RegisteredExecutionPlatforms_KeyView]{}
 	}
-	return protorecord.NewBuilt[RegisteredExecutionPlatforms_KeyView](b)
+	return protorecord.BuildPayload[RegisteredExecutionPlatforms_KeyView](b)
 }
 
 // RegisteredExecutionPlatforms_ValueBuilder constructs message bonanza.model.analysis.RegisteredExecutionPlatforms.Value.
@@ -16892,7 +16892,7 @@ func (b *RegisteredExecutionPlatforms_ValueBuilder) Build() protorecord.Built[Re
 		return protorecord.Built[RegisteredExecutionPlatforms_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredExecutionPlatforms_ValueView](b)
+	return protorecord.BuildPayload[RegisteredExecutionPlatforms_ValueView](b)
 }
 
 // RegisteredFetchPlatformBuilder constructs message bonanza.model.analysis.RegisteredFetchPlatform.
@@ -16924,7 +16924,7 @@ func (b *RegisteredFetchPlatformBuilder) Build() protorecord.Built[RegisteredFet
 	if b == nil {
 		return protorecord.Built[RegisteredFetchPlatformView]{}
 	}
-	return protorecord.NewBuilt[RegisteredFetchPlatformView](b)
+	return protorecord.BuildPayload[RegisteredFetchPlatformView](b)
 }
 
 // RegisteredFetchPlatform_KeyBuilder constructs message bonanza.model.analysis.RegisteredFetchPlatform.Key.
@@ -16956,7 +16956,7 @@ func (b *RegisteredFetchPlatform_KeyBuilder) Build() protorecord.Built[Registere
 	if b == nil {
 		return protorecord.Built[RegisteredFetchPlatform_KeyView]{}
 	}
-	return protorecord.NewBuilt[RegisteredFetchPlatform_KeyView](b)
+	return protorecord.BuildPayload[RegisteredFetchPlatform_KeyView](b)
 }
 
 // RegisteredFetchPlatform_ValueBuilder constructs message bonanza.model.analysis.RegisteredFetchPlatform.Value.
@@ -17023,7 +17023,7 @@ func (b *RegisteredFetchPlatform_ValueBuilder) Build() protorecord.Built[Registe
 		return protorecord.Built[RegisteredFetchPlatform_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredFetchPlatform_ValueView](b)
+	return protorecord.BuildPayload[RegisteredFetchPlatform_ValueView](b)
 }
 
 // RegisteredRepoPlatformBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.
@@ -17055,7 +17055,7 @@ func (b *RegisteredRepoPlatformBuilder) Build() protorecord.Built[RegisteredRepo
 	if b == nil {
 		return protorecord.Built[RegisteredRepoPlatformView]{}
 	}
-	return protorecord.NewBuilt[RegisteredRepoPlatformView](b)
+	return protorecord.BuildPayload[RegisteredRepoPlatformView](b)
 }
 
 // RegisteredRepoPlatform_KeyBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.Key.
@@ -17087,7 +17087,7 @@ func (b *RegisteredRepoPlatform_KeyBuilder) Build() protorecord.Built[Registered
 	if b == nil {
 		return protorecord.Built[RegisteredRepoPlatform_KeyView]{}
 	}
-	return protorecord.NewBuilt[RegisteredRepoPlatform_KeyView](b)
+	return protorecord.BuildPayload[RegisteredRepoPlatform_KeyView](b)
 }
 
 // RegisteredRepoPlatform_ValueBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.Value.
@@ -17233,7 +17233,7 @@ func (b *RegisteredRepoPlatform_ValueBuilder) Build() protorecord.Built[Register
 		return protorecord.Built[RegisteredRepoPlatform_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredRepoPlatform_ValueView](b)
+	return protorecord.BuildPayload[RegisteredRepoPlatform_ValueView](b)
 }
 
 // RegisteredRepoPlatform_Value_EnvironmentVariableBuilder constructs message bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable.
@@ -17325,7 +17325,7 @@ func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) Build() protor
 		return protorecord.Built[RegisteredRepoPlatform_Value_EnvironmentVariableView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredRepoPlatform_Value_EnvironmentVariableView](b)
+	return protorecord.BuildPayload[RegisteredRepoPlatform_Value_EnvironmentVariableView](b)
 }
 
 // RegisteredToolchainBuilder constructs message bonanza.model.analysis.RegisteredToolchain.
@@ -17449,7 +17449,7 @@ func (b *RegisteredToolchainBuilder) Build() protorecord.Built[RegisteredToolcha
 		return protorecord.Built[RegisteredToolchainView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredToolchainView](b)
+	return protorecord.BuildPayload[RegisteredToolchainView](b)
 }
 
 // RegisteredToolchain_CompatibleWithBuilder constructs message bonanza.model.analysis.RegisteredToolchain.CompatibleWith.
@@ -17549,7 +17549,7 @@ func (b *RegisteredToolchain_CompatibleWithBuilder) Build() protorecord.Built[Re
 		return protorecord.Built[RegisteredToolchain_CompatibleWithView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredToolchain_CompatibleWithView](b)
+	return protorecord.BuildPayload[RegisteredToolchain_CompatibleWithView](b)
 }
 
 // RegisteredToolchainsBuilder constructs message bonanza.model.analysis.RegisteredToolchains.
@@ -17581,7 +17581,7 @@ func (b *RegisteredToolchainsBuilder) Build() protorecord.Built[RegisteredToolch
 	if b == nil {
 		return protorecord.Built[RegisteredToolchainsView]{}
 	}
-	return protorecord.NewBuilt[RegisteredToolchainsView](b)
+	return protorecord.BuildPayload[RegisteredToolchainsView](b)
 }
 
 // RegisteredToolchains_KeyBuilder constructs message bonanza.model.analysis.RegisteredToolchains.Key.
@@ -17613,7 +17613,7 @@ func (b *RegisteredToolchains_KeyBuilder) Build() protorecord.Built[RegisteredTo
 	if b == nil {
 		return protorecord.Built[RegisteredToolchains_KeyView]{}
 	}
-	return protorecord.NewBuilt[RegisteredToolchains_KeyView](b)
+	return protorecord.BuildPayload[RegisteredToolchains_KeyView](b)
 }
 
 // RegisteredToolchains_ValueBuilder constructs message bonanza.model.analysis.RegisteredToolchains.Value.
@@ -17684,7 +17684,7 @@ func (b *RegisteredToolchains_ValueBuilder) Build() protorecord.Built[Registered
 		return protorecord.Built[RegisteredToolchains_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredToolchains_ValueView](b)
+	return protorecord.BuildPayload[RegisteredToolchains_ValueView](b)
 }
 
 // RegisteredToolchains_Value_RegisteredToolchainTypeBuilder constructs message bonanza.model.analysis.RegisteredToolchains.Value.RegisteredToolchainType.
@@ -17780,7 +17780,7 @@ func (b *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder) Build() prot
 		return protorecord.Built[RegisteredToolchains_Value_RegisteredToolchainTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredToolchains_Value_RegisteredToolchainTypeView](b)
+	return protorecord.BuildPayload[RegisteredToolchains_Value_RegisteredToolchainTypeView](b)
 }
 
 // RegisteredToolchainsForTypeBuilder constructs message bonanza.model.analysis.RegisteredToolchainsForType.
@@ -17812,7 +17812,7 @@ func (b *RegisteredToolchainsForTypeBuilder) Build() protorecord.Built[Registere
 	if b == nil {
 		return protorecord.Built[RegisteredToolchainsForTypeView]{}
 	}
-	return protorecord.NewBuilt[RegisteredToolchainsForTypeView](b)
+	return protorecord.BuildPayload[RegisteredToolchainsForTypeView](b)
 }
 
 // RegisteredToolchainsForType_KeyBuilder constructs message bonanza.model.analysis.RegisteredToolchainsForType.Key.
@@ -17879,7 +17879,7 @@ func (b *RegisteredToolchainsForType_KeyBuilder) Build() protorecord.Built[Regis
 		return protorecord.Built[RegisteredToolchainsForType_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredToolchainsForType_KeyView](b)
+	return protorecord.BuildPayload[RegisteredToolchainsForType_KeyView](b)
 }
 
 // RegisteredToolchainsForType_ValueBuilder constructs message bonanza.model.analysis.RegisteredToolchainsForType.Value.
@@ -17950,7 +17950,7 @@ func (b *RegisteredToolchainsForType_ValueBuilder) Build() protorecord.Built[Reg
 		return protorecord.Built[RegisteredToolchainsForType_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RegisteredToolchainsForType_ValueView](b)
+	return protorecord.BuildPayload[RegisteredToolchainsForType_ValueView](b)
 }
 
 // RepoBuilder constructs message bonanza.model.analysis.Repo.
@@ -17982,7 +17982,7 @@ func (b *RepoBuilder) Build() protorecord.Built[RepoView] {
 	if b == nil {
 		return protorecord.Built[RepoView]{}
 	}
-	return protorecord.NewBuilt[RepoView](b)
+	return protorecord.BuildPayload[RepoView](b)
 }
 
 // Repo_KeyBuilder constructs message bonanza.model.analysis.Repo.Key.
@@ -18049,7 +18049,7 @@ func (b *Repo_KeyBuilder) Build() protorecord.Built[Repo_KeyView] {
 		return protorecord.Built[Repo_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Repo_KeyView](b)
+	return protorecord.BuildPayload[Repo_KeyView](b)
 }
 
 // Repo_ValueBuilder constructs message bonanza.model.analysis.Repo.Value.
@@ -18120,7 +18120,7 @@ func (b *Repo_ValueBuilder) Build() protorecord.Built[Repo_ValueView] {
 		return protorecord.Built[Repo_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Repo_ValueView](b)
+	return protorecord.BuildPayload[Repo_ValueView](b)
 }
 
 // RepoMappingBuilder constructs message bonanza.model.analysis.RepoMapping.
@@ -18212,7 +18212,7 @@ func (b *RepoMappingBuilder) Build() protorecord.Built[RepoMappingView] {
 		return protorecord.Built[RepoMappingView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepoMappingView](b)
+	return protorecord.BuildPayload[RepoMappingView](b)
 }
 
 // RepoDefaultAttrsBuilder constructs message bonanza.model.analysis.RepoDefaultAttrs.
@@ -18244,7 +18244,7 @@ func (b *RepoDefaultAttrsBuilder) Build() protorecord.Built[RepoDefaultAttrsView
 	if b == nil {
 		return protorecord.Built[RepoDefaultAttrsView]{}
 	}
-	return protorecord.NewBuilt[RepoDefaultAttrsView](b)
+	return protorecord.BuildPayload[RepoDefaultAttrsView](b)
 }
 
 // RepoDefaultAttrs_KeyBuilder constructs message bonanza.model.analysis.RepoDefaultAttrs.Key.
@@ -18311,7 +18311,7 @@ func (b *RepoDefaultAttrs_KeyBuilder) Build() protorecord.Built[RepoDefaultAttrs
 		return protorecord.Built[RepoDefaultAttrs_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepoDefaultAttrs_KeyView](b)
+	return protorecord.BuildPayload[RepoDefaultAttrs_KeyView](b)
 }
 
 // RepoDefaultAttrs_ValueBuilder constructs message bonanza.model.analysis.RepoDefaultAttrs.Value.
@@ -18382,7 +18382,7 @@ func (b *RepoDefaultAttrs_ValueBuilder) Build() protorecord.Built[RepoDefaultAtt
 		return protorecord.Built[RepoDefaultAttrs_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepoDefaultAttrs_ValueView](b)
+	return protorecord.BuildPayload[RepoDefaultAttrs_ValueView](b)
 }
 
 // RepoPlatformHostPathBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.
@@ -18414,7 +18414,7 @@ func (b *RepoPlatformHostPathBuilder) Build() protorecord.Built[RepoPlatformHost
 	if b == nil {
 		return protorecord.Built[RepoPlatformHostPathView]{}
 	}
-	return protorecord.NewBuilt[RepoPlatformHostPathView](b)
+	return protorecord.BuildPayload[RepoPlatformHostPathView](b)
 }
 
 // RepoPlatformHostPath_KeyBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.Key.
@@ -18481,12 +18481,12 @@ func (b *RepoPlatformHostPath_KeyBuilder) Build() protorecord.Built[RepoPlatform
 		return protorecord.Built[RepoPlatformHostPath_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepoPlatformHostPath_KeyView](b)
+	return protorecord.BuildPayload[RepoPlatformHostPath_KeyView](b)
 }
 
 // RepoPlatformHostPath_ValueBuilder constructs message bonanza.model.analysis.RepoPlatformHostPath.Value.
 type RepoPlatformHostPath_ValueBuilder struct {
-	oneofCapturedPathPayload protorecord.BuiltPayload
+	oneofCapturedPathPayload protorecord.Built[[]byte]
 	state                    uint8
 }
 
@@ -18496,7 +18496,7 @@ var _ protorecord.PayloadBuilder = (*RepoPlatformHostPath_ValueBuilder)(nil)
 func (b *RepoPlatformHostPath_ValueBuilder) SetFile(value protorecord.Built[filesystem.FilePropertiesView]) *RepoPlatformHostPath_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofCapturedPathPayload = value.BuiltPayload
+		b.oneofCapturedPathPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -18508,7 +18508,7 @@ func (b *RepoPlatformHostPath_ValueBuilder) SetFile(value protorecord.Built[file
 func (b *RepoPlatformHostPath_ValueBuilder) SetDirectory(value protorecord.Built[list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]) *RepoPlatformHostPath_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofCapturedPathPayload = value.BuiltPayload
+		b.oneofCapturedPathPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -18582,7 +18582,7 @@ func (b *RepoPlatformHostPath_ValueBuilder) Build() protorecord.Built[RepoPlatfo
 		return protorecord.Built[RepoPlatformHostPath_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepoPlatformHostPath_ValueView](b)
+	return protorecord.BuildPayload[RepoPlatformHostPath_ValueView](b)
 }
 
 // RepoPlatformLabelBuilder constructs message bonanza.model.analysis.RepoPlatformLabel.
@@ -18614,7 +18614,7 @@ func (b *RepoPlatformLabelBuilder) Build() protorecord.Built[RepoPlatformLabelVi
 	if b == nil {
 		return protorecord.Built[RepoPlatformLabelView]{}
 	}
-	return protorecord.NewBuilt[RepoPlatformLabelView](b)
+	return protorecord.BuildPayload[RepoPlatformLabelView](b)
 }
 
 // RepoPlatformLabel_KeyBuilder constructs message bonanza.model.analysis.RepoPlatformLabel.Key.
@@ -18646,7 +18646,7 @@ func (b *RepoPlatformLabel_KeyBuilder) Build() protorecord.Built[RepoPlatformLab
 	if b == nil {
 		return protorecord.Built[RepoPlatformLabel_KeyView]{}
 	}
-	return protorecord.NewBuilt[RepoPlatformLabel_KeyView](b)
+	return protorecord.BuildPayload[RepoPlatformLabel_KeyView](b)
 }
 
 // RepoPlatformLabel_ValueBuilder constructs message bonanza.model.analysis.RepoPlatformLabel.Value.
@@ -18713,7 +18713,7 @@ func (b *RepoPlatformLabel_ValueBuilder) Build() protorecord.Built[RepoPlatformL
 		return protorecord.Built[RepoPlatformLabel_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepoPlatformLabel_ValueView](b)
+	return protorecord.BuildPayload[RepoPlatformLabel_ValueView](b)
 }
 
 // ResolvedToolchainsBuilder constructs message bonanza.model.analysis.ResolvedToolchains.
@@ -18745,7 +18745,7 @@ func (b *ResolvedToolchainsBuilder) Build() protorecord.Built[ResolvedToolchains
 	if b == nil {
 		return protorecord.Built[ResolvedToolchainsView]{}
 	}
-	return protorecord.NewBuilt[ResolvedToolchainsView](b)
+	return protorecord.BuildPayload[ResolvedToolchainsView](b)
 }
 
 // ResolvedToolchains_KeyBuilder constructs message bonanza.model.analysis.ResolvedToolchains.Key.
@@ -18874,7 +18874,7 @@ func (b *ResolvedToolchains_KeyBuilder) Build() protorecord.Built[ResolvedToolch
 		return protorecord.Built[ResolvedToolchains_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ResolvedToolchains_KeyView](b)
+	return protorecord.BuildPayload[ResolvedToolchains_KeyView](b)
 }
 
 // ResolvedToolchains_ValueBuilder constructs message bonanza.model.analysis.ResolvedToolchains.Value.
@@ -18994,7 +18994,7 @@ func (b *ResolvedToolchains_ValueBuilder) Build() protorecord.Built[ResolvedTool
 		return protorecord.Built[ResolvedToolchains_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ResolvedToolchains_ValueView](b)
+	return protorecord.BuildPayload[ResolvedToolchains_ValueView](b)
 }
 
 // RootModuleBuilder constructs message bonanza.model.analysis.RootModule.
@@ -19026,7 +19026,7 @@ func (b *RootModuleBuilder) Build() protorecord.Built[RootModuleView] {
 	if b == nil {
 		return protorecord.Built[RootModuleView]{}
 	}
-	return protorecord.NewBuilt[RootModuleView](b)
+	return protorecord.BuildPayload[RootModuleView](b)
 }
 
 // RootModule_KeyBuilder constructs message bonanza.model.analysis.RootModule.Key.
@@ -19058,7 +19058,7 @@ func (b *RootModule_KeyBuilder) Build() protorecord.Built[RootModule_KeyView] {
 	if b == nil {
 		return protorecord.Built[RootModule_KeyView]{}
 	}
-	return protorecord.NewBuilt[RootModule_KeyView](b)
+	return protorecord.BuildPayload[RootModule_KeyView](b)
 }
 
 // RootModule_ValueBuilder constructs message bonanza.model.analysis.RootModule.Value.
@@ -19153,7 +19153,7 @@ func (b *RootModule_ValueBuilder) Build() protorecord.Built[RootModule_ValueView
 		return protorecord.Built[RootModule_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RootModule_ValueView](b)
+	return protorecord.BuildPayload[RootModule_ValueView](b)
 }
 
 // RuleImplementationWrappersBuilder constructs message bonanza.model.analysis.RuleImplementationWrappers.
@@ -19185,7 +19185,7 @@ func (b *RuleImplementationWrappersBuilder) Build() protorecord.Built[RuleImplem
 	if b == nil {
 		return protorecord.Built[RuleImplementationWrappersView]{}
 	}
-	return protorecord.NewBuilt[RuleImplementationWrappersView](b)
+	return protorecord.BuildPayload[RuleImplementationWrappersView](b)
 }
 
 // RuleImplementationWrappers_KeyBuilder constructs message bonanza.model.analysis.RuleImplementationWrappers.Key.
@@ -19217,7 +19217,7 @@ func (b *RuleImplementationWrappers_KeyBuilder) Build() protorecord.Built[RuleIm
 	if b == nil {
 		return protorecord.Built[RuleImplementationWrappers_KeyView]{}
 	}
-	return protorecord.NewBuilt[RuleImplementationWrappers_KeyView](b)
+	return protorecord.BuildPayload[RuleImplementationWrappers_KeyView](b)
 }
 
 // RuleImplementationWrappers_ValueBuilder constructs message bonanza.model.analysis.RuleImplementationWrappers.Value.
@@ -19346,7 +19346,7 @@ func (b *RuleImplementationWrappers_ValueBuilder) Build() protorecord.Built[Rule
 		return protorecord.Built[RuleImplementationWrappers_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RuleImplementationWrappers_ValueView](b)
+	return protorecord.BuildPayload[RuleImplementationWrappers_ValueView](b)
 }
 
 // RuleImplementationWrappersIdentifiersBuilder constructs message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.
@@ -19378,7 +19378,7 @@ func (b *RuleImplementationWrappersIdentifiersBuilder) Build() protorecord.Built
 	if b == nil {
 		return protorecord.Built[RuleImplementationWrappersIdentifiersView]{}
 	}
-	return protorecord.NewBuilt[RuleImplementationWrappersIdentifiersView](b)
+	return protorecord.BuildPayload[RuleImplementationWrappersIdentifiersView](b)
 }
 
 // RuleImplementationWrappersIdentifiers_KeyBuilder constructs message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.Key.
@@ -19410,7 +19410,7 @@ func (b *RuleImplementationWrappersIdentifiers_KeyBuilder) Build() protorecord.B
 	if b == nil {
 		return protorecord.Built[RuleImplementationWrappersIdentifiers_KeyView]{}
 	}
-	return protorecord.NewBuilt[RuleImplementationWrappersIdentifiers_KeyView](b)
+	return protorecord.BuildPayload[RuleImplementationWrappersIdentifiers_KeyView](b)
 }
 
 // RuleImplementationWrappersIdentifiers_ValueBuilder constructs message bonanza.model.analysis.RuleImplementationWrappersIdentifiers.Value.
@@ -19527,7 +19527,7 @@ func (b *RuleImplementationWrappersIdentifiers_ValueBuilder) Build() protorecord
 		return protorecord.Built[RuleImplementationWrappersIdentifiers_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RuleImplementationWrappersIdentifiers_ValueView](b)
+	return protorecord.BuildPayload[RuleImplementationWrappersIdentifiers_ValueView](b)
 }
 
 // SelectBuilder constructs message bonanza.model.analysis.Select.
@@ -19559,7 +19559,7 @@ func (b *SelectBuilder) Build() protorecord.Built[SelectView] {
 	if b == nil {
 		return protorecord.Built[SelectView]{}
 	}
-	return protorecord.NewBuilt[SelectView](b)
+	return protorecord.BuildPayload[SelectView](b)
 }
 
 // Select_KeyBuilder constructs message bonanza.model.analysis.Select.Key.
@@ -19683,7 +19683,7 @@ func (b *Select_KeyBuilder) Build() protorecord.Built[Select_KeyView] {
 		return protorecord.Built[Select_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Select_KeyView](b)
+	return protorecord.BuildPayload[Select_KeyView](b)
 }
 
 // Select_ValueBuilder constructs message bonanza.model.analysis.Select.Value.
@@ -19779,7 +19779,7 @@ func (b *Select_ValueBuilder) Build() protorecord.Built[Select_ValueView] {
 		return protorecord.Built[Select_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Select_ValueView](b)
+	return protorecord.BuildPayload[Select_ValueView](b)
 }
 
 // StableInputRootPathBuilder constructs message bonanza.model.analysis.StableInputRootPath.
@@ -19811,7 +19811,7 @@ func (b *StableInputRootPathBuilder) Build() protorecord.Built[StableInputRootPa
 	if b == nil {
 		return protorecord.Built[StableInputRootPathView]{}
 	}
-	return protorecord.NewBuilt[StableInputRootPathView](b)
+	return protorecord.BuildPayload[StableInputRootPathView](b)
 }
 
 // StableInputRootPath_KeyBuilder constructs message bonanza.model.analysis.StableInputRootPath.Key.
@@ -19843,7 +19843,7 @@ func (b *StableInputRootPath_KeyBuilder) Build() protorecord.Built[StableInputRo
 	if b == nil {
 		return protorecord.Built[StableInputRootPath_KeyView]{}
 	}
-	return protorecord.NewBuilt[StableInputRootPath_KeyView](b)
+	return protorecord.BuildPayload[StableInputRootPath_KeyView](b)
 }
 
 // StableInputRootPath_ValueBuilder constructs message bonanza.model.analysis.StableInputRootPath.Value.
@@ -19910,7 +19910,7 @@ func (b *StableInputRootPath_ValueBuilder) Build() protorecord.Built[StableInput
 		return protorecord.Built[StableInputRootPath_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[StableInputRootPath_ValueView](b)
+	return protorecord.BuildPayload[StableInputRootPath_ValueView](b)
 }
 
 // StarlarkValueEncodersBuilder constructs message bonanza.model.analysis.StarlarkValueEncoders.
@@ -19942,7 +19942,7 @@ func (b *StarlarkValueEncodersBuilder) Build() protorecord.Built[StarlarkValueEn
 	if b == nil {
 		return protorecord.Built[StarlarkValueEncodersView]{}
 	}
-	return protorecord.NewBuilt[StarlarkValueEncodersView](b)
+	return protorecord.BuildPayload[StarlarkValueEncodersView](b)
 }
 
 // StarlarkValueEncoders_KeyBuilder constructs message bonanza.model.analysis.StarlarkValueEncoders.Key.
@@ -19974,7 +19974,7 @@ func (b *StarlarkValueEncoders_KeyBuilder) Build() protorecord.Built[StarlarkVal
 	if b == nil {
 		return protorecord.Built[StarlarkValueEncoders_KeyView]{}
 	}
-	return protorecord.NewBuilt[StarlarkValueEncoders_KeyView](b)
+	return protorecord.BuildPayload[StarlarkValueEncoders_KeyView](b)
 }
 
 // StarlarkValueEncoders_ValueBuilder constructs message bonanza.model.analysis.StarlarkValueEncoders.Value.
@@ -20074,7 +20074,7 @@ func (b *StarlarkValueEncoders_ValueBuilder) Build() protorecord.Built[StarlarkV
 		return protorecord.Built[StarlarkValueEncoders_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[StarlarkValueEncoders_ValueView](b)
+	return protorecord.BuildPayload[StarlarkValueEncoders_ValueView](b)
 }
 
 // SuccessfulActionResultBuilder constructs message bonanza.model.analysis.SuccessfulActionResult.
@@ -20106,7 +20106,7 @@ func (b *SuccessfulActionResultBuilder) Build() protorecord.Built[SuccessfulActi
 	if b == nil {
 		return protorecord.Built[SuccessfulActionResultView]{}
 	}
-	return protorecord.NewBuilt[SuccessfulActionResultView](b)
+	return protorecord.BuildPayload[SuccessfulActionResultView](b)
 }
 
 // SuccessfulActionResult_KeyBuilder constructs message bonanza.model.analysis.SuccessfulActionResult.Key.
@@ -20177,7 +20177,7 @@ func (b *SuccessfulActionResult_KeyBuilder) Build() protorecord.Built[Successful
 		return protorecord.Built[SuccessfulActionResult_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SuccessfulActionResult_KeyView](b)
+	return protorecord.BuildPayload[SuccessfulActionResult_KeyView](b)
 }
 
 // SuccessfulActionResult_ValueBuilder constructs message bonanza.model.analysis.SuccessfulActionResult.Value.
@@ -20248,7 +20248,7 @@ func (b *SuccessfulActionResult_ValueBuilder) Build() protorecord.Built[Successf
 		return protorecord.Built[SuccessfulActionResult_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SuccessfulActionResult_ValueView](b)
+	return protorecord.BuildPayload[SuccessfulActionResult_ValueView](b)
 }
 
 // TargetBuilder constructs message bonanza.model.analysis.Target.
@@ -20280,7 +20280,7 @@ func (b *TargetBuilder) Build() protorecord.Built[TargetView] {
 	if b == nil {
 		return protorecord.Built[TargetView]{}
 	}
-	return protorecord.NewBuilt[TargetView](b)
+	return protorecord.BuildPayload[TargetView](b)
 }
 
 // Target_KeyBuilder constructs message bonanza.model.analysis.Target.Key.
@@ -20347,7 +20347,7 @@ func (b *Target_KeyBuilder) Build() protorecord.Built[Target_KeyView] {
 		return protorecord.Built[Target_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Target_KeyView](b)
+	return protorecord.BuildPayload[Target_KeyView](b)
 }
 
 // Target_ValueBuilder constructs message bonanza.model.analysis.Target.Value.
@@ -20418,7 +20418,7 @@ func (b *Target_ValueBuilder) Build() protorecord.Built[Target_ValueView] {
 		return protorecord.Built[Target_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Target_ValueView](b)
+	return protorecord.BuildPayload[Target_ValueView](b)
 }
 
 // TargetActionIdBuilder constructs message bonanza.model.analysis.TargetActionId.
@@ -20539,7 +20539,7 @@ func (b *TargetActionIdBuilder) Build() protorecord.Built[TargetActionIdView] {
 		return protorecord.Built[TargetActionIdView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetActionIdView](b)
+	return protorecord.BuildPayload[TargetActionIdView](b)
 }
 
 // TargetActionBuilder constructs message bonanza.model.analysis.TargetAction.
@@ -20571,7 +20571,7 @@ func (b *TargetActionBuilder) Build() protorecord.Built[TargetActionView] {
 	if b == nil {
 		return protorecord.Built[TargetActionView]{}
 	}
-	return protorecord.NewBuilt[TargetActionView](b)
+	return protorecord.BuildPayload[TargetActionView](b)
 }
 
 // TargetAction_KeyBuilder constructs message bonanza.model.analysis.TargetAction.Key.
@@ -20642,7 +20642,7 @@ func (b *TargetAction_KeyBuilder) Build() protorecord.Built[TargetAction_KeyView
 		return protorecord.Built[TargetAction_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetAction_KeyView](b)
+	return protorecord.BuildPayload[TargetAction_KeyView](b)
 }
 
 // TargetAction_ValueBuilder constructs message bonanza.model.analysis.TargetAction.Value.
@@ -20713,7 +20713,7 @@ func (b *TargetAction_ValueBuilder) Build() protorecord.Built[TargetAction_Value
 		return protorecord.Built[TargetAction_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetAction_ValueView](b)
+	return protorecord.BuildPayload[TargetAction_ValueView](b)
 }
 
 // TargetActionCommandBuilder constructs message bonanza.model.analysis.TargetActionCommand.
@@ -20745,7 +20745,7 @@ func (b *TargetActionCommandBuilder) Build() protorecord.Built[TargetActionComma
 	if b == nil {
 		return protorecord.Built[TargetActionCommandView]{}
 	}
-	return protorecord.NewBuilt[TargetActionCommandView](b)
+	return protorecord.BuildPayload[TargetActionCommandView](b)
 }
 
 // TargetActionCommand_KeyBuilder constructs message bonanza.model.analysis.TargetActionCommand.Key.
@@ -20816,7 +20816,7 @@ func (b *TargetActionCommand_KeyBuilder) Build() protorecord.Built[TargetActionC
 		return protorecord.Built[TargetActionCommand_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetActionCommand_KeyView](b)
+	return protorecord.BuildPayload[TargetActionCommand_KeyView](b)
 }
 
 // TargetActionCommand_ValueBuilder constructs message bonanza.model.analysis.TargetActionCommand.Value.
@@ -20887,7 +20887,7 @@ func (b *TargetActionCommand_ValueBuilder) Build() protorecord.Built[TargetActio
 		return protorecord.Built[TargetActionCommand_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetActionCommand_ValueView](b)
+	return protorecord.BuildPayload[TargetActionCommand_ValueView](b)
 }
 
 // TargetActionInputRootBuilder constructs message bonanza.model.analysis.TargetActionInputRoot.
@@ -20919,7 +20919,7 @@ func (b *TargetActionInputRootBuilder) Build() protorecord.Built[TargetActionInp
 	if b == nil {
 		return protorecord.Built[TargetActionInputRootView]{}
 	}
-	return protorecord.NewBuilt[TargetActionInputRootView](b)
+	return protorecord.BuildPayload[TargetActionInputRootView](b)
 }
 
 // TargetActionInputRoot_KeyBuilder constructs message bonanza.model.analysis.TargetActionInputRoot.Key.
@@ -20990,7 +20990,7 @@ func (b *TargetActionInputRoot_KeyBuilder) Build() protorecord.Built[TargetActio
 		return protorecord.Built[TargetActionInputRoot_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetActionInputRoot_KeyView](b)
+	return protorecord.BuildPayload[TargetActionInputRoot_KeyView](b)
 }
 
 // TargetActionInputRoot_ValueBuilder constructs message bonanza.model.analysis.TargetActionInputRoot.Value.
@@ -21061,7 +21061,7 @@ func (b *TargetActionInputRoot_ValueBuilder) Build() protorecord.Built[TargetAct
 		return protorecord.Built[TargetActionInputRoot_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetActionInputRoot_ValueView](b)
+	return protorecord.BuildPayload[TargetActionInputRoot_ValueView](b)
 }
 
 // TargetActionResultBuilder constructs message bonanza.model.analysis.TargetActionResult.
@@ -21093,7 +21093,7 @@ func (b *TargetActionResultBuilder) Build() protorecord.Built[TargetActionResult
 	if b == nil {
 		return protorecord.Built[TargetActionResultView]{}
 	}
-	return protorecord.NewBuilt[TargetActionResultView](b)
+	return protorecord.BuildPayload[TargetActionResultView](b)
 }
 
 // TargetActionResult_KeyBuilder constructs message bonanza.model.analysis.TargetActionResult.Key.
@@ -21164,7 +21164,7 @@ func (b *TargetActionResult_KeyBuilder) Build() protorecord.Built[TargetActionRe
 		return protorecord.Built[TargetActionResult_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetActionResult_KeyView](b)
+	return protorecord.BuildPayload[TargetActionResult_KeyView](b)
 }
 
 // TargetActionResult_ValueBuilder constructs message bonanza.model.analysis.TargetActionResult.Value.
@@ -21235,7 +21235,7 @@ func (b *TargetActionResult_ValueBuilder) Build() protorecord.Built[TargetAction
 		return protorecord.Built[TargetActionResult_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetActionResult_ValueView](b)
+	return protorecord.BuildPayload[TargetActionResult_ValueView](b)
 }
 
 // TargetCompletionBuilder constructs message bonanza.model.analysis.TargetCompletion.
@@ -21267,7 +21267,7 @@ func (b *TargetCompletionBuilder) Build() protorecord.Built[TargetCompletionView
 	if b == nil {
 		return protorecord.Built[TargetCompletionView]{}
 	}
-	return protorecord.NewBuilt[TargetCompletionView](b)
+	return protorecord.BuildPayload[TargetCompletionView](b)
 }
 
 // TargetCompletion_KeyBuilder constructs message bonanza.model.analysis.TargetCompletion.Key.
@@ -21392,7 +21392,7 @@ func (b *TargetCompletion_KeyBuilder) Build() protorecord.Built[TargetCompletion
 		return protorecord.Built[TargetCompletion_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetCompletion_KeyView](b)
+	return protorecord.BuildPayload[TargetCompletion_KeyView](b)
 }
 
 // TargetCompletion_ValueBuilder constructs message bonanza.model.analysis.TargetCompletion.Value.
@@ -21462,7 +21462,7 @@ func (b *TargetCompletion_ValueBuilder) Build() protorecord.Built[TargetCompleti
 		return protorecord.Built[TargetCompletion_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetCompletion_ValueView](b)
+	return protorecord.BuildPayload[TargetCompletion_ValueView](b)
 }
 
 // TargetDirectDependenciesBuilder constructs message bonanza.model.analysis.TargetDirectDependencies.
@@ -21494,7 +21494,7 @@ func (b *TargetDirectDependenciesBuilder) Build() protorecord.Built[TargetDirect
 	if b == nil {
 		return protorecord.Built[TargetDirectDependenciesView]{}
 	}
-	return protorecord.NewBuilt[TargetDirectDependenciesView](b)
+	return protorecord.BuildPayload[TargetDirectDependenciesView](b)
 }
 
 // TargetDirectDependencies_KeyBuilder constructs message bonanza.model.analysis.TargetDirectDependencies.Key.
@@ -21589,7 +21589,7 @@ func (b *TargetDirectDependencies_KeyBuilder) Build() protorecord.Built[TargetDi
 		return protorecord.Built[TargetDirectDependencies_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetDirectDependencies_KeyView](b)
+	return protorecord.BuildPayload[TargetDirectDependencies_KeyView](b)
 }
 
 // TargetDirectDependencies_ValueBuilder constructs message bonanza.model.analysis.TargetDirectDependencies.Value.
@@ -21660,7 +21660,7 @@ func (b *TargetDirectDependencies_ValueBuilder) Build() protorecord.Built[Target
 		return protorecord.Built[TargetDirectDependencies_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetDirectDependencies_ValueView](b)
+	return protorecord.BuildPayload[TargetDirectDependencies_ValueView](b)
 }
 
 // TargetLabelListSummaryBuilder constructs message bonanza.model.analysis.TargetLabelListSummary.
@@ -21752,7 +21752,7 @@ func (b *TargetLabelListSummaryBuilder) Build() protorecord.Built[TargetLabelLis
 		return protorecord.Built[TargetLabelListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetLabelListSummaryView](b)
+	return protorecord.BuildPayload[TargetLabelListSummaryView](b)
 }
 
 // TargetProviderBuilder constructs message bonanza.model.analysis.TargetProvider.
@@ -21784,7 +21784,7 @@ func (b *TargetProviderBuilder) Build() protorecord.Built[TargetProviderView] {
 	if b == nil {
 		return protorecord.Built[TargetProviderView]{}
 	}
-	return protorecord.NewBuilt[TargetProviderView](b)
+	return protorecord.BuildPayload[TargetProviderView](b)
 }
 
 // TargetProvider_KeyBuilder constructs message bonanza.model.analysis.TargetProvider.Key.
@@ -21905,7 +21905,7 @@ func (b *TargetProvider_KeyBuilder) Build() protorecord.Built[TargetProvider_Key
 		return protorecord.Built[TargetProvider_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetProvider_KeyView](b)
+	return protorecord.BuildPayload[TargetProvider_KeyView](b)
 }
 
 // TargetProvider_ValueBuilder constructs message bonanza.model.analysis.TargetProvider.Value.
@@ -21976,7 +21976,7 @@ func (b *TargetProvider_ValueBuilder) Build() protorecord.Built[TargetProvider_V
 		return protorecord.Built[TargetProvider_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetProvider_ValueView](b)
+	return protorecord.BuildPayload[TargetProvider_ValueView](b)
 }
 
 // TargetProvidersBuilder constructs message bonanza.model.analysis.TargetProviders.
@@ -22008,7 +22008,7 @@ func (b *TargetProvidersBuilder) Build() protorecord.Built[TargetProvidersView] 
 	if b == nil {
 		return protorecord.Built[TargetProvidersView]{}
 	}
-	return protorecord.NewBuilt[TargetProvidersView](b)
+	return protorecord.BuildPayload[TargetProvidersView](b)
 }
 
 // TargetProviders_KeyBuilder constructs message bonanza.model.analysis.TargetProviders.Key.
@@ -22104,7 +22104,7 @@ func (b *TargetProviders_KeyBuilder) Build() protorecord.Built[TargetProviders_K
 		return protorecord.Built[TargetProviders_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetProviders_KeyView](b)
+	return protorecord.BuildPayload[TargetProviders_KeyView](b)
 }
 
 // TargetProviders_ValueBuilder constructs message bonanza.model.analysis.TargetProviders.Value.
@@ -22203,7 +22203,7 @@ func (b *TargetProviders_ValueBuilder) Build() protorecord.Built[TargetProviders
 		return protorecord.Built[TargetProviders_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetProviders_ValueView](b)
+	return protorecord.BuildPayload[TargetProviders_ValueView](b)
 }
 
 // TestSuiteTestsBuilder constructs message bonanza.model.analysis.TestSuiteTests.
@@ -22235,7 +22235,7 @@ func (b *TestSuiteTestsBuilder) Build() protorecord.Built[TestSuiteTestsView] {
 	if b == nil {
 		return protorecord.Built[TestSuiteTestsView]{}
 	}
-	return protorecord.NewBuilt[TestSuiteTestsView](b)
+	return protorecord.BuildPayload[TestSuiteTestsView](b)
 }
 
 // TestSuiteTests_KeyBuilder constructs message bonanza.model.analysis.TestSuiteTests.Key.
@@ -22302,7 +22302,7 @@ func (b *TestSuiteTests_KeyBuilder) Build() protorecord.Built[TestSuiteTests_Key
 		return protorecord.Built[TestSuiteTests_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TestSuiteTests_KeyView](b)
+	return protorecord.BuildPayload[TestSuiteTests_KeyView](b)
 }
 
 // TestSuiteTests_ValueBuilder constructs message bonanza.model.analysis.TestSuiteTests.Value.
@@ -22373,7 +22373,7 @@ func (b *TestSuiteTests_ValueBuilder) Build() protorecord.Built[TestSuiteTests_V
 		return protorecord.Built[TestSuiteTests_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TestSuiteTests_ValueView](b)
+	return protorecord.BuildPayload[TestSuiteTests_ValueView](b)
 }
 
 // ModuleExtensionBuilder constructs message bonanza.model.analysis.ModuleExtension.
@@ -22497,7 +22497,7 @@ func (b *ModuleExtensionBuilder) Build() protorecord.Built[ModuleExtensionView] 
 		return protorecord.Built[ModuleExtensionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionView](b)
+	return protorecord.BuildPayload[ModuleExtensionView](b)
 }
 
 // ModuleExtension_UserBuilder constructs message bonanza.model.analysis.ModuleExtension.User.
@@ -22621,7 +22621,7 @@ func (b *ModuleExtension_UserBuilder) Build() protorecord.Built[ModuleExtension_
 		return protorecord.Built[ModuleExtension_UserView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtension_UserView](b)
+	return protorecord.BuildPayload[ModuleExtension_UserView](b)
 }
 
 // ModuleExtension_TagClassBuilder constructs message bonanza.model.analysis.ModuleExtension.TagClass.
@@ -22717,7 +22717,7 @@ func (b *ModuleExtension_TagClassBuilder) Build() protorecord.Built[ModuleExtens
 		return protorecord.Built[ModuleExtension_TagClassView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtension_TagClassView](b)
+	return protorecord.BuildPayload[ModuleExtension_TagClassView](b)
 }
 
 // ModuleExtension_TagBuilder constructs message bonanza.model.analysis.ModuleExtension.Tag.
@@ -22816,7 +22816,7 @@ func (b *ModuleExtension_TagBuilder) Build() protorecord.Built[ModuleExtension_T
 		return protorecord.Built[ModuleExtension_TagView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtension_TagView](b)
+	return protorecord.BuildPayload[ModuleExtension_TagView](b)
 }
 
 // UsedModuleExtensionBuilder constructs message bonanza.model.analysis.UsedModuleExtension.
@@ -22848,7 +22848,7 @@ func (b *UsedModuleExtensionBuilder) Build() protorecord.Built[UsedModuleExtensi
 	if b == nil {
 		return protorecord.Built[UsedModuleExtensionView]{}
 	}
-	return protorecord.NewBuilt[UsedModuleExtensionView](b)
+	return protorecord.BuildPayload[UsedModuleExtensionView](b)
 }
 
 // UsedModuleExtension_KeyBuilder constructs message bonanza.model.analysis.UsedModuleExtension.Key.
@@ -22915,7 +22915,7 @@ func (b *UsedModuleExtension_KeyBuilder) Build() protorecord.Built[UsedModuleExt
 		return protorecord.Built[UsedModuleExtension_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UsedModuleExtension_KeyView](b)
+	return protorecord.BuildPayload[UsedModuleExtension_KeyView](b)
 }
 
 // UsedModuleExtension_ValueBuilder constructs message bonanza.model.analysis.UsedModuleExtension.Value.
@@ -22986,7 +22986,7 @@ func (b *UsedModuleExtension_ValueBuilder) Build() protorecord.Built[UsedModuleE
 		return protorecord.Built[UsedModuleExtension_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UsedModuleExtension_ValueView](b)
+	return protorecord.BuildPayload[UsedModuleExtension_ValueView](b)
 }
 
 // UsedModuleExtensionsBuilder constructs message bonanza.model.analysis.UsedModuleExtensions.
@@ -23018,7 +23018,7 @@ func (b *UsedModuleExtensionsBuilder) Build() protorecord.Built[UsedModuleExtens
 	if b == nil {
 		return protorecord.Built[UsedModuleExtensionsView]{}
 	}
-	return protorecord.NewBuilt[UsedModuleExtensionsView](b)
+	return protorecord.BuildPayload[UsedModuleExtensionsView](b)
 }
 
 // UsedModuleExtensions_KeyBuilder constructs message bonanza.model.analysis.UsedModuleExtensions.Key.
@@ -23050,7 +23050,7 @@ func (b *UsedModuleExtensions_KeyBuilder) Build() protorecord.Built[UsedModuleEx
 	if b == nil {
 		return protorecord.Built[UsedModuleExtensions_KeyView]{}
 	}
-	return protorecord.NewBuilt[UsedModuleExtensions_KeyView](b)
+	return protorecord.BuildPayload[UsedModuleExtensions_KeyView](b)
 }
 
 // UsedModuleExtensions_ValueBuilder constructs message bonanza.model.analysis.UsedModuleExtensions.Value.
@@ -23121,7 +23121,7 @@ func (b *UsedModuleExtensions_ValueBuilder) Build() protorecord.Built[UsedModule
 		return protorecord.Built[UsedModuleExtensions_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UsedModuleExtensions_ValueView](b)
+	return protorecord.BuildPayload[UsedModuleExtensions_ValueView](b)
 }
 
 // UserDefinedTransitionBuilder constructs message bonanza.model.analysis.UserDefinedTransition.
@@ -23153,7 +23153,7 @@ func (b *UserDefinedTransitionBuilder) Build() protorecord.Built[UserDefinedTran
 	if b == nil {
 		return protorecord.Built[UserDefinedTransitionView]{}
 	}
-	return protorecord.NewBuilt[UserDefinedTransitionView](b)
+	return protorecord.BuildPayload[UserDefinedTransitionView](b)
 }
 
 // UserDefinedTransition_KeyBuilder constructs message bonanza.model.analysis.UserDefinedTransition.Key.
@@ -23249,12 +23249,12 @@ func (b *UserDefinedTransition_KeyBuilder) Build() protorecord.Built[UserDefined
 		return protorecord.Built[UserDefinedTransition_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UserDefinedTransition_KeyView](b)
+	return protorecord.BuildPayload[UserDefinedTransition_KeyView](b)
 }
 
 // UserDefinedTransition_ValueBuilder constructs message bonanza.model.analysis.UserDefinedTransition.Value.
 type UserDefinedTransition_ValueBuilder struct {
-	oneofResultPayload protorecord.BuiltPayload
+	oneofResultPayload protorecord.Built[[]byte]
 	state              uint8
 }
 
@@ -23264,7 +23264,7 @@ var _ protorecord.PayloadBuilder = (*UserDefinedTransition_ValueBuilder)(nil)
 func (b *UserDefinedTransition_ValueBuilder) SetTransitionDependsOnAttrs(value protorecord.Built[wellknown.EmptyView]) *UserDefinedTransition_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofResultPayload = value.BuiltPayload
+		b.oneofResultPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -23276,7 +23276,7 @@ func (b *UserDefinedTransition_ValueBuilder) SetTransitionDependsOnAttrs(value p
 func (b *UserDefinedTransition_ValueBuilder) SetSuccess(value protorecord.Built[UserDefinedTransition_Value_SuccessView]) *UserDefinedTransition_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofResultPayload = value.BuiltPayload
+		b.oneofResultPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -23350,7 +23350,7 @@ func (b *UserDefinedTransition_ValueBuilder) Build() protorecord.Built[UserDefin
 		return protorecord.Built[UserDefinedTransition_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UserDefinedTransition_ValueView](b)
+	return protorecord.BuildPayload[UserDefinedTransition_ValueView](b)
 }
 
 // UserDefinedTransition_Value_SuccessBuilder constructs message bonanza.model.analysis.UserDefinedTransition.Value.Success.
@@ -23421,7 +23421,7 @@ func (b *UserDefinedTransition_Value_SuccessBuilder) Build() protorecord.Built[U
 		return protorecord.Built[UserDefinedTransition_Value_SuccessView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UserDefinedTransition_Value_SuccessView](b)
+	return protorecord.BuildPayload[UserDefinedTransition_Value_SuccessView](b)
 }
 
 // UserDefinedTransition_Value_Success_EntryBuilder constructs message bonanza.model.analysis.UserDefinedTransition.Value.Success.Entry.
@@ -23517,7 +23517,7 @@ func (b *UserDefinedTransition_Value_Success_EntryBuilder) Build() protorecord.B
 		return protorecord.Built[UserDefinedTransition_Value_Success_EntryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UserDefinedTransition_Value_Success_EntryView](b)
+	return protorecord.BuildPayload[UserDefinedTransition_Value_Success_EntryView](b)
 }
 
 // VisibleTargetBuilder constructs message bonanza.model.analysis.VisibleTarget.
@@ -23549,7 +23549,7 @@ func (b *VisibleTargetBuilder) Build() protorecord.Built[VisibleTargetView] {
 	if b == nil {
 		return protorecord.Built[VisibleTargetView]{}
 	}
-	return protorecord.NewBuilt[VisibleTargetView](b)
+	return protorecord.BuildPayload[VisibleTargetView](b)
 }
 
 // VisibleTarget_KeyBuilder constructs message bonanza.model.analysis.VisibleTarget.Key.
@@ -23726,7 +23726,7 @@ func (b *VisibleTarget_KeyBuilder) Build() protorecord.Built[VisibleTarget_KeyVi
 		return protorecord.Built[VisibleTarget_KeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[VisibleTarget_KeyView](b)
+	return protorecord.BuildPayload[VisibleTarget_KeyView](b)
 }
 
 // VisibleTarget_ValueBuilder constructs message bonanza.model.analysis.VisibleTarget.Value.
@@ -23793,7 +23793,7 @@ func (b *VisibleTarget_ValueBuilder) Build() protorecord.Built[VisibleTarget_Val
 		return protorecord.Built[VisibleTarget_ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[VisibleTarget_ValueView](b)
+	return protorecord.BuildPayload[VisibleTarget_ValueView](b)
 }
 
 // TargetListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.Target,bonanza.model.analysis.TargetListSummary>.

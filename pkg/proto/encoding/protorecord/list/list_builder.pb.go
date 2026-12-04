@@ -74,5 +74,5 @@ func (b *ListBuilder[T]) Build() protorecord.Built[ListView[T]] {
 		return protorecord.Built[ListView[T]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ListView[T]](b)
+	return protorecord.BuildPayload[ListView[T]](b)
 }

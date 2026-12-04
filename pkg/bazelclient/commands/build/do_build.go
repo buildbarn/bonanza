@@ -789,7 +789,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		}
 
 		buildSpecificationValue := model_core.MarshalOpaque(
-			model_core.NewPatchedMessage(buildSpecification.Build().BuiltPayload, buildSpecificationPatcher),
+			model_core.NewPatchedMessage(buildSpecification.Build().Untyped(), buildSpecificationPatcher),
 		)
 
 		override := (&model_evaluation_pb.EvaluationsBuilder{}).

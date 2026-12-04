@@ -56,7 +56,7 @@ func (b *ReferenceBuilder) Build() protorecord.Built[ReferenceView] {
 		return protorecord.Built[ReferenceView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ReferenceView](b)
+	return protorecord.BuildPayload[ReferenceView](b)
 }
 
 // DecodableReferenceBuilder constructs message bonanza.model.core.DecodableReference.
@@ -152,7 +152,7 @@ func (b *DecodableReferenceBuilder) Build() protorecord.Built[DecodableReference
 		return protorecord.Built[DecodableReferenceView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DecodableReferenceView](b)
+	return protorecord.BuildPayload[DecodableReferenceView](b)
 }
 
 // WeakDecodableReferenceBuilder constructs message bonanza.model.core.WeakDecodableReference.
@@ -244,7 +244,7 @@ func (b *WeakDecodableReferenceBuilder) Build() protorecord.Built[WeakDecodableR
 		return protorecord.Built[WeakDecodableReferenceView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[WeakDecodableReferenceView](b)
+	return protorecord.BuildPayload[WeakDecodableReferenceView](b)
 }
 
 // ReferenceSetBuilder constructs message bonanza.model.core.ReferenceSet.
@@ -300,13 +300,13 @@ func (b *ReferenceSetBuilder) Build() protorecord.Built[ReferenceSetView] {
 		return protorecord.Built[ReferenceSetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ReferenceSetView](b)
+	return protorecord.BuildPayload[ReferenceSetView](b)
 }
 
 // TopLevelAnyBuilder constructs message bonanza.model.core.TopLevelAny.
 type TopLevelAnyBuilder struct {
 	f1    protorecord.Built[format.FormatView]
-	f2    protorecord.BuiltPayload
+	f2    protorecord.Built[[]byte]
 	state uint8
 }
 
@@ -319,20 +319,13 @@ func (b *TopLevelAnyBuilder) SetFormat(value protorecord.Built[format.FormatView
 	return b
 }
 
-// SetValue sets field value to a payload that has
-// already been marshaled.
-func (b *TopLevelAnyBuilder) SetValue(value []byte) *TopLevelAnyBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = protorecord.BuildBytes(value)
-	return b
-}
-
-// SetValueDeferred sets field value to a payload that
-// has been built, but not marshaled yet. The payload is marshaled
-// when the enclosing message is marshaled, meaning that indices of
-// links contained in it may still be assigned afterwards. Links
-// contained in the payload are not flagged.
-func (b *TopLevelAnyBuilder) SetValueDeferred(value protorecord.BuiltPayload) *TopLevelAnyBuilder {
+// SetValue sets field value to a payload. Payloads
+// that have already been marshaled can be provided using BuildBytes(),
+// while payloads that have been built can be provided using Untyped().
+// The payload is marshaled when the enclosing message is marshaled,
+// meaning that indices of links contained in it may still be assigned
+// afterwards. Links contained in the payload are not flagged.
+func (b *TopLevelAnyBuilder) SetValue(value protorecord.Built[[]byte]) *TopLevelAnyBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
@@ -403,7 +396,7 @@ func (b *TopLevelAnyBuilder) Build() protorecord.Built[TopLevelAnyView] {
 		return protorecord.Built[TopLevelAnyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TopLevelAnyView](b)
+	return protorecord.BuildPayload[TopLevelAnyView](b)
 }
 
 // AnyBuilder constructs message bonanza.model.core.Any.
@@ -501,7 +494,7 @@ func (b *AnyBuilder) Build() protorecord.Built[AnyView] {
 		return protorecord.Built[AnyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AnyView](b)
+	return protorecord.BuildPayload[AnyView](b)
 }
 
 // OpaqueBuilder constructs message bonanza.model.core.Opaque.
@@ -595,5 +588,5 @@ func (b *OpaqueBuilder) Build() protorecord.Built[OpaqueView] {
 		return protorecord.Built[OpaqueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[OpaqueView](b)
+	return protorecord.BuildPayload[OpaqueView](b)
 }

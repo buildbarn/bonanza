@@ -127,7 +127,7 @@ func (b *ProgressCounterBuilder) Build() protorecord.Built[ProgressCounterView] 
 		return protorecord.Built[ProgressCounterView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ProgressCounterView](b)
+	return protorecord.BuildPayload[ProgressCounterView](b)
 }
 
 // EvaluationBuilder constructs message bonanza.model.evaluation.Evaluation.
@@ -227,7 +227,7 @@ func (b *EvaluationBuilder) Build() protorecord.Built[EvaluationView] {
 		return protorecord.Built[EvaluationView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EvaluationView](b)
+	return protorecord.BuildPayload[EvaluationView](b)
 }
 
 // GraphletBuilder constructs message bonanza.model.evaluation.Graphlet.
@@ -327,7 +327,7 @@ func (b *GraphletBuilder) Build() protorecord.Built[GraphletView] {
 		return protorecord.Built[GraphletView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[GraphletView](b)
+	return protorecord.BuildPayload[GraphletView](b)
 }
 
 // EvaluationsSummaryBuilder constructs message bonanza.model.evaluation.EvaluationsSummary.
@@ -394,7 +394,7 @@ func (b *EvaluationsSummaryBuilder) Build() protorecord.Built[EvaluationsSummary
 		return protorecord.Built[EvaluationsSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EvaluationsSummaryView](b)
+	return protorecord.BuildPayload[EvaluationsSummaryView](b)
 }
 
 // EvaluatedKeyBuilder constructs message bonanza.model.evaluation.EvaluatedKey.
@@ -490,7 +490,7 @@ func (b *EvaluatedKeyBuilder) Build() protorecord.Built[EvaluatedKeyView] {
 		return protorecord.Built[EvaluatedKeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EvaluatedKeyView](b)
+	return protorecord.BuildPayload[EvaluatedKeyView](b)
 }
 
 // ActionBuilder constructs message bonanza.model.evaluation.Action.
@@ -619,7 +619,7 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 		return protorecord.Built[ActionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ActionView](b)
+	return protorecord.BuildPayload[ActionView](b)
 }
 
 // ProgressBuilder constructs message bonanza.model.evaluation.Progress.
@@ -840,7 +840,7 @@ func (b *ProgressBuilder) Build() protorecord.Built[ProgressView] {
 		return protorecord.Built[ProgressView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ProgressView](b)
+	return protorecord.BuildPayload[ProgressView](b)
 }
 
 // Progress_EvaluatingKeyBuilder constructs message bonanza.model.evaluation.Progress.EvaluatingKey.
@@ -1020,7 +1020,7 @@ func (b *Progress_EvaluatingKeyBuilder) Build() protorecord.Built[Progress_Evalu
 		return protorecord.Built[Progress_EvaluatingKeyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Progress_EvaluatingKeyView](b)
+	return protorecord.BuildPayload[Progress_EvaluatingKeyView](b)
 }
 
 // ResultBuilder constructs message bonanza.model.evaluation.Result.
@@ -1120,7 +1120,7 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 		return protorecord.Built[ResultView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ResultView](b)
+	return protorecord.BuildPayload[ResultView](b)
 }
 
 // Result_FailureBuilder constructs message bonanza.model.evaluation.Result.Failure.
@@ -1220,7 +1220,7 @@ func (b *Result_FailureBuilder) Build() protorecord.Built[Result_FailureView] {
 		return protorecord.Built[Result_FailureView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Result_FailureView](b)
+	return protorecord.BuildPayload[Result_FailureView](b)
 }
 
 // KeysBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.core.Any,google.protobuf.Empty>.

@@ -140,7 +140,7 @@ func WrapTopLevelOpaque[TReference any](message TopLevelMessage[[]byte, TReferen
 }
 
 // MarshalOpaque encodes a payload and creates a builder for its envelope.
-func MarshalOpaque[TMetadata ReferenceMetadata](message PatchedMessage[protorecord.BuiltPayload, TMetadata]) PatchedMessage[*model_core_pb.OpaqueBuilder, TMetadata] {
+func MarshalOpaque[TMetadata ReferenceMetadata](message PatchedMessage[protorecord.Built[[]byte], TMetadata]) PatchedMessage[*model_core_pb.OpaqueBuilder, TMetadata] {
 	topLevel, metadata := SortAndSetPayloadReferences(message)
 	indices, patcher := newReferenceSetIndicesPatcher(topLevel.OutgoingReferences, metadata, message.Patcher.height)
 	return NewPatchedMessage(
@@ -165,7 +165,7 @@ func PackAny(messageType protorecord.Built[messagetype_pb.TypeView], builder pro
 func NewTopLevelAny(messageType protorecord.Built[messagetype_pb.TypeView], builder protorecord.PayloadBuilder) protorecord.Built[model_core_pb.TopLevelAnyView] {
 	return (&model_core_pb.TopLevelAnyBuilder{}).
 		SetFormat((&model_format_pb.FormatBuilder{}).SetProto(messageType).Build()).
-		SetValueDeferred(protorecord.BuildPayload(builder)).
+		SetValue(protorecord.BuildPayload[[]byte](builder)).
 		Build()
 }
 

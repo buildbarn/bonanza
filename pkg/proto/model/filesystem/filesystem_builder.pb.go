@@ -110,7 +110,7 @@ func (b *FilePropertiesBuilder) Build() protorecord.Built[FilePropertiesView] {
 		return protorecord.Built[FilePropertiesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FilePropertiesView](b)
+	return protorecord.BuildPayload[FilePropertiesView](b)
 }
 
 // SymlinkPropertiesBuilder constructs message bonanza.model.filesystem.SymlinkProperties.
@@ -177,7 +177,7 @@ func (b *SymlinkPropertiesBuilder) Build() protorecord.Built[SymlinkPropertiesVi
 		return protorecord.Built[SymlinkPropertiesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SymlinkPropertiesView](b)
+	return protorecord.BuildPayload[SymlinkPropertiesView](b)
 }
 
 // DirectoryPropertiesBuilder constructs message bonanza.model.filesystem.DirectoryProperties.
@@ -244,12 +244,12 @@ func (b *DirectoryPropertiesBuilder) Build() protorecord.Built[DirectoryProperti
 		return protorecord.Built[DirectoryPropertiesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryPropertiesView](b)
+	return protorecord.BuildPayload[DirectoryPropertiesView](b)
 }
 
 // DirectoryLeafBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.
 type DirectoryLeafBuilder struct {
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -259,7 +259,7 @@ var _ protorecord.PayloadBuilder = (*DirectoryLeafBuilder)(nil)
 func (b *DirectoryLeafBuilder) SetDirectoryContents(value protorecord.Built[list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]]) *DirectoryLeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -271,7 +271,7 @@ func (b *DirectoryLeafBuilder) SetDirectoryContents(value protorecord.Built[list
 func (b *DirectoryLeafBuilder) SetNode(value protorecord.Built[DirectoryLeaf_NodeView]) *DirectoryLeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -345,13 +345,13 @@ func (b *DirectoryLeafBuilder) Build() protorecord.Built[DirectoryLeafView] {
 		return protorecord.Built[DirectoryLeafView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryLeafView](b)
+	return protorecord.BuildPayload[DirectoryLeafView](b)
 }
 
 // DirectoryLeaf_NodeBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.Node.
 type DirectoryLeaf_NodeBuilder struct {
 	f1               string
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -368,7 +368,7 @@ func (b *DirectoryLeaf_NodeBuilder) SetName(value string) *DirectoryLeaf_NodeBui
 func (b *DirectoryLeaf_NodeBuilder) SetFile(value protorecord.Built[FilePropertiesView]) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x38 | 0x8
 	} else {
 		b.state &^= 0x8
@@ -380,7 +380,7 @@ func (b *DirectoryLeaf_NodeBuilder) SetFile(value protorecord.Built[FileProperti
 func (b *DirectoryLeaf_NodeBuilder) SetSymlink(value protorecord.Built[SymlinkPropertiesView]) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x38 | 0x10
 	} else {
 		b.state &^= 0x10
@@ -392,7 +392,7 @@ func (b *DirectoryLeaf_NodeBuilder) SetSymlink(value protorecord.Built[SymlinkPr
 func (b *DirectoryLeaf_NodeBuilder) SetDirectory(value protorecord.Built[DirectoryPropertiesView]) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x38 | 0x20
 	} else {
 		b.state &^= 0x20
@@ -488,7 +488,7 @@ func (b *DirectoryLeaf_NodeBuilder) Build() protorecord.Built[DirectoryLeaf_Node
 		return protorecord.Built[DirectoryLeaf_NodeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryLeaf_NodeView](b)
+	return protorecord.BuildPayload[DirectoryLeaf_NodeView](b)
 }
 
 // DirectorySummaryBuilder constructs message bonanza.model.filesystem.DirectorySummary.
@@ -656,7 +656,7 @@ func (b *DirectorySummaryBuilder) Build() protorecord.Built[DirectorySummaryView
 		return protorecord.Built[DirectorySummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectorySummaryView](b)
+	return protorecord.BuildPayload[DirectorySummaryView](b)
 }
 
 // DirectoryReferenceBuilder constructs message bonanza.model.filesystem.DirectoryReference.
@@ -778,7 +778,7 @@ func (b *DirectoryReferenceBuilder) Build() protorecord.Built[DirectoryReference
 		return protorecord.Built[DirectoryReferenceView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryReferenceView](b)
+	return protorecord.BuildPayload[DirectoryReferenceView](b)
 }
 
 // FileContentsStatsBuilder constructs message bonanza.model.filesystem.FileContentsStats.
@@ -870,13 +870,13 @@ func (b *FileContentsStatsBuilder) Build() protorecord.Built[FileContentsStatsVi
 		return protorecord.Built[FileContentsStatsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileContentsStatsView](b)
+	return protorecord.BuildPayload[FileContentsStatsView](b)
 }
 
 // FilePartBuilder constructs message bonanza.model.filesystem.FilePart.
 type FilePartBuilder struct {
 	f3               protorecord.Built[FileContentsStatsView]
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -886,7 +886,7 @@ var _ protorecord.PayloadBuilder = (*FilePartBuilder)(nil)
 func (b *FilePartBuilder) SetChunkReference(value protorecord.Built[core.DecodableReferenceView]) *FilePartBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -898,7 +898,7 @@ func (b *FilePartBuilder) SetChunkReference(value protorecord.Built[core.Decodab
 func (b *FilePartBuilder) SetHole(value protorecord.Built[wellknown.EmptyView]) *FilePartBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -1000,7 +1000,7 @@ func (b *FilePartBuilder) Build() protorecord.Built[FilePartView] {
 		return protorecord.Built[FilePartView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FilePartView](b)
+	return protorecord.BuildPayload[FilePartView](b)
 }
 
 // FileSummaryBuilder constructs message bonanza.model.filesystem.FileSummary.
@@ -1099,13 +1099,13 @@ func (b *FileSummaryBuilder) Build() protorecord.Built[FileSummaryView] {
 		return protorecord.Built[FileSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileSummaryView](b)
+	return protorecord.BuildPayload[FileSummaryView](b)
 }
 
 // MaybeInlineFileContentsBuilder constructs message bonanza.model.filesystem.MaybeInlineFileContents.
 type MaybeInlineFileContentsBuilder struct {
 	oneofLevelBytes   []byte
-	oneofLevelPayload protorecord.BuiltPayload
+	oneofLevelPayload protorecord.Built[[]byte]
 	state             uint8
 }
 
@@ -1123,7 +1123,7 @@ func (b *MaybeInlineFileContentsBuilder) SetContentsInline(value []byte) *MaybeI
 func (b *MaybeInlineFileContentsBuilder) SetContentsExternal(value protorecord.Built[btree.NodeView[FilePartView, FileSummaryView]]) *MaybeInlineFileContentsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
+		b.oneofLevelPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -1213,7 +1213,7 @@ func (b *MaybeInlineFileContentsBuilder) Build() protorecord.Built[MaybeInlineFi
 		return protorecord.Built[MaybeInlineFileContentsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MaybeInlineFileContentsView](b)
+	return protorecord.BuildPayload[MaybeInlineFileContentsView](b)
 }
 
 // DirectoryAccessParametersBuilder constructs message bonanza.model.filesystem.DirectoryAccessParameters.
@@ -1284,7 +1284,7 @@ func (b *DirectoryAccessParametersBuilder) Build() protorecord.Built[DirectoryAc
 		return protorecord.Built[DirectoryAccessParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryAccessParametersView](b)
+	return protorecord.BuildPayload[DirectoryAccessParametersView](b)
 }
 
 // DirectoryCreationParametersBuilder constructs message bonanza.model.filesystem.DirectoryCreationParameters.
@@ -1384,7 +1384,7 @@ func (b *DirectoryCreationParametersBuilder) Build() protorecord.Built[Directory
 		return protorecord.Built[DirectoryCreationParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryCreationParametersView](b)
+	return protorecord.BuildPayload[DirectoryCreationParametersView](b)
 }
 
 // FileAccessParametersBuilder constructs message bonanza.model.filesystem.FileAccessParameters.
@@ -1484,7 +1484,7 @@ func (b *FileAccessParametersBuilder) Build() protorecord.Built[FileAccessParame
 		return protorecord.Built[FileAccessParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileAccessParametersView](b)
+	return protorecord.BuildPayload[FileAccessParametersView](b)
 }
 
 // FileCreationParametersBuilder constructs message bonanza.model.filesystem.FileCreationParameters.
@@ -1638,7 +1638,7 @@ func (b *FileCreationParametersBuilder) Build() protorecord.Built[FileCreationPa
 		return protorecord.Built[FileCreationParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileCreationParametersView](b)
+	return protorecord.BuildPayload[FileCreationParametersView](b)
 }
 
 // DirectoryEntryBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.DirectoryLeaf,bonanza.model.filesystem.DirectorySummary>.

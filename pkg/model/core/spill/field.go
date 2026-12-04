@@ -15,7 +15,7 @@ import (
 // values are stored inline or spilled. Instances can be created using
 // NewField() and NewListField().
 type Field[TBuilderPtr any, TOuterView any, TMetadata model_core.ReferenceMetadata] interface {
-	getValue() protorecord.BuiltPayload
+	getValue() protorecord.Built[[]byte]
 	getPatcher() *model_core.ReferenceMessagePatcher[TMetadata]
 	getFieldNumber() protorecord.Number
 	getInlineSizeBytes() int
@@ -107,8 +107,8 @@ func NewListField[
 	}
 }
 
-func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getValue() protorecord.BuiltPayload {
-	return f.value.Message.BuiltPayload
+func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getValue() protorecord.Built[[]byte] {
+	return f.value.Message.Untyped()
 }
 
 func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getPatcher() *model_core.ReferenceMessagePatcher[TMetadata] {
@@ -146,8 +146,8 @@ func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) newInl
 // value. As their values are not set, Build() leaves them unset.
 type noField[TBuilderPtr any, TOuterView any, TMetadata model_core.ReferenceMetadata] struct{}
 
-func (noField[TBuilderPtr, TOuterView, TMetadata]) getValue() protorecord.BuiltPayload {
-	return protorecord.BuiltPayload{}
+func (noField[TBuilderPtr, TOuterView, TMetadata]) getValue() protorecord.Built[[]byte] {
+	return protorecord.Built[[]byte]{}
 }
 
 func (noField[TBuilderPtr, TOuterView, TMetadata]) getPatcher() *model_core.ReferenceMessagePatcher[TMetadata] {

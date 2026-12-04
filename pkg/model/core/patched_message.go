@@ -128,7 +128,7 @@ func SortAndSetReferences[TView protorecord.ViewConstructor[TView], TMetadata Re
 // SortAndSetPayloadReferences is identical to SortAndSetReferences(),
 // except that it can be applied to payloads whose type is not known
 // statically. The payload is returned in marshaled form.
-func SortAndSetPayloadReferences[TMetadata ReferenceMetadata](m PatchedMessage[protorecord.BuiltPayload, TMetadata]) (TopLevelMessage[[]byte, object.LocalReference], []TMetadata) {
+func SortAndSetPayloadReferences[TMetadata ReferenceMetadata](m PatchedMessage[protorecord.Built[[]byte], TMetadata]) (TopLevelMessage[[]byte, object.LocalReference], []TMetadata) {
 	references, metadata := m.Patcher.SortAndSetReferences()
 	return NewTopLevelMessage(protorecord.Marshal(m.Message), references), metadata
 }
@@ -153,7 +153,7 @@ func PatchedMessagesEqual[
 // The buffer has enough capacity to encode the message in place,
 // meaning that a single buffer is used for the entire object.
 func marshalIntoObjectBuffer(m protorecord.PayloadBuilder, referencesSizeBytes int, encoder model_encoding.BinaryEncoder) []byte {
-	built := protorecord.BuildPayload(m)
+	built := protorecord.BuildPayload[[]byte](m)
 	sizeBytes := built.SizeBytes()
 	return built.AppendTo(make([]byte, referencesSizeBytes, referencesSizeBytes+max(sizeBytes, encoder.GetEncodingCapacityBytes(sizeBytes))))
 }

@@ -725,7 +725,7 @@ is an alias of `protorecord.Key[model_format_pb.FormatView]`. A key holds the
 marshaled form of a message as a string. As the encoding of messages is
 canonical, keys are equal if and only if the messages are. Only messages
 without links and without fields unknown to the schema can be converted
-to keys: `BuiltPayload` tracks this using a flag that propagates from
+to keys: `protorecord.Built` tracks this using a flag that propagates from
 fields to the messages containing them, and views provide
 `HasUnknownFields()`. This means that no separate canonical string form
 of type expressions is needed to compare formats. Such a form is only

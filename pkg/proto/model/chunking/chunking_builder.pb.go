@@ -96,5 +96,5 @@ func (b *ParametersBuilder) Build() protorecord.Built[ParametersView] {
 		return protorecord.Built[ParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ParametersView](b)
+	return protorecord.BuildPayload[ParametersView](b)
 }

@@ -13,7 +13,7 @@ import (
 
 // SpillableBuilder constructs message bonanza.model.core.spill.Spillable.
 type SpillableBuilder[TOuter messagetype.MessageView[TOuter], TInner messagetype.MessageView[TInner]] struct {
-	oneofLocationPayload protorecord.BuiltPayload
+	oneofLocationPayload protorecord.Built[[]byte]
 	state                uint8
 }
 
@@ -21,7 +21,7 @@ type SpillableBuilder[TOuter messagetype.MessageView[TOuter], TInner messagetype
 func (b *SpillableBuilder[TOuter, TInner]) SetInline(value protorecord.Built[TInner]) *SpillableBuilder[TOuter, TInner] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLocationPayload = value.BuiltPayload
+		b.oneofLocationPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -33,7 +33,7 @@ func (b *SpillableBuilder[TOuter, TInner]) SetInline(value protorecord.Built[TIn
 func (b *SpillableBuilder[TOuter, TInner]) SetSpilled(value protorecord.Built[core.DecodableReferenceView]) *SpillableBuilder[TOuter, TInner] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLocationPayload = value.BuiltPayload
+		b.oneofLocationPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -107,7 +107,7 @@ func (b *SpillableBuilder[TOuter, TInner]) Build() protorecord.Built[SpillableVi
 		return protorecord.Built[SpillableView[TOuter, TInner]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SpillableView[TOuter, TInner]](b)
+	return protorecord.BuildPayload[SpillableView[TOuter, TInner]](b)
 }
 
 // SpillableListBuilder is an alias of bonanza.model.core.spill.Spillable<TOuter,bonanza.encoding.protorecord.list.List<TElement>>.

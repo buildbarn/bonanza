@@ -71,5 +71,5 @@ func (b *MessageDescriptionBuilder) Build() protorecord.Built[MessageDescription
 		return protorecord.Built[MessageDescriptionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MessageDescriptionView](b)
+	return protorecord.BuildPayload[MessageDescriptionView](b)
 }

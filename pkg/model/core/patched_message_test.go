@@ -136,7 +136,7 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 			metadataCreator.Call,
 		)
 
-		m2 := model_core.MarshalOpaque(model_core.NewPatchedMessage(embedded.BuiltPayload, patcher))
+		m2 := model_core.MarshalOpaque(model_core.NewPatchedMessage(embedded.Untyped(), patcher))
 
 		// The resulting Opaque should only reference the
 		// single object that is referenced by the message.

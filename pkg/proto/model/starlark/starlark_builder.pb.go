@@ -107,7 +107,7 @@ func (b *CompiledProgramFunctionListSummaryBuilder) Build() protorecord.Built[Co
 		return protorecord.Built[CompiledProgramFunctionListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledProgramFunctionListSummaryView](b)
+	return protorecord.BuildPayload[CompiledProgramFunctionListSummaryView](b)
 }
 
 // CompiledProgramBuilder constructs message bonanza.model.starlark.CompiledProgram.
@@ -261,7 +261,7 @@ func (b *CompiledProgramBuilder) Build() protorecord.Built[CompiledProgramView] 
 		return protorecord.Built[CompiledProgramView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledProgramView](b)
+	return protorecord.BuildPayload[CompiledProgramView](b)
 }
 
 // CompiledProgram_FunctionEntryBuilder constructs message bonanza.model.starlark.CompiledProgram.FunctionEntry.
@@ -361,12 +361,12 @@ func (b *CompiledProgram_FunctionEntryBuilder) Build() protorecord.Built[Compile
 		return protorecord.Built[CompiledProgram_FunctionEntryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CompiledProgram_FunctionEntryView](b)
+	return protorecord.BuildPayload[CompiledProgram_FunctionEntryView](b)
 }
 
 // ValueBuilder constructs message bonanza.model.starlark.Value.
 type ValueBuilder struct {
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	oneofKindString  string
 	oneofKindBytes   []byte
 	state            uint32
@@ -379,7 +379,7 @@ var _ protorecord.PayloadBuilder = (*ValueBuilder)(nil)
 func (b *ValueBuilder) SetAspect(value protorecord.Built[AspectView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -391,7 +391,7 @@ func (b *ValueBuilder) SetAspect(value protorecord.Built[AspectView]) *ValueBuil
 func (b *ValueBuilder) SetAttr(value protorecord.Built[AttrView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -423,7 +423,7 @@ func (b *ValueBuilder) SetBuiltin(value string) *ValueBuilder {
 func (b *ValueBuilder) SetBytes(value protorecord.Built[filesystem.MaybeInlineFileContentsView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x40
 	} else {
 		b.state &^= 0x40
@@ -435,7 +435,7 @@ func (b *ValueBuilder) SetBytes(value protorecord.Built[filesystem.MaybeInlineFi
 func (b *ValueBuilder) SetDepset(value protorecord.Built[DepsetView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x80
 	} else {
 		b.state &^= 0x80
@@ -447,7 +447,7 @@ func (b *ValueBuilder) SetDepset(value protorecord.Built[DepsetView]) *ValueBuil
 func (b *ValueBuilder) SetDict(value protorecord.Built[DictView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x100
 	} else {
 		b.state &^= 0x100
@@ -459,7 +459,7 @@ func (b *ValueBuilder) SetDict(value protorecord.Built[DictView]) *ValueBuilder 
 func (b *ValueBuilder) SetExecGroup(value protorecord.Built[ExecGroupView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x200
 	} else {
 		b.state &^= 0x200
@@ -471,7 +471,7 @@ func (b *ValueBuilder) SetExecGroup(value protorecord.Built[ExecGroupView]) *Val
 func (b *ValueBuilder) SetFile(value protorecord.Built[FileView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x400
 	} else {
 		b.state &^= 0x400
@@ -483,7 +483,7 @@ func (b *ValueBuilder) SetFile(value protorecord.Built[FileView]) *ValueBuilder 
 func (b *ValueBuilder) SetFunction(value protorecord.Built[FunctionView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x800
 	} else {
 		b.state &^= 0x800
@@ -511,7 +511,7 @@ func (b *ValueBuilder) SetLabel(value string) *ValueBuilder {
 func (b *ValueBuilder) SetList(value protorecord.Built[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x4000
 	} else {
 		b.state &^= 0x4000
@@ -523,7 +523,7 @@ func (b *ValueBuilder) SetList(value protorecord.Built[list.ListView[btree.NodeV
 func (b *ValueBuilder) SetMacro(value protorecord.Built[MacroView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x80000000
 	} else {
 		b.state &^= 0x80000000
@@ -535,7 +535,7 @@ func (b *ValueBuilder) SetMacro(value protorecord.Built[MacroView]) *ValueBuilde
 func (b *ValueBuilder) SetModuleExtension(value protorecord.Built[ModuleExtensionView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x8000
 	} else {
 		b.state &^= 0x8000
@@ -547,7 +547,7 @@ func (b *ValueBuilder) SetModuleExtension(value protorecord.Built[ModuleExtensio
 func (b *ValueBuilder) SetNone(value protorecord.Built[wellknown.EmptyView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x10000
 	} else {
 		b.state &^= 0x10000
@@ -559,7 +559,7 @@ func (b *ValueBuilder) SetNone(value protorecord.Built[wellknown.EmptyView]) *Va
 func (b *ValueBuilder) SetProvider(value protorecord.Built[ProviderView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x20000
 	} else {
 		b.state &^= 0x20000
@@ -571,7 +571,7 @@ func (b *ValueBuilder) SetProvider(value protorecord.Built[ProviderView]) *Value
 func (b *ValueBuilder) SetRepositoryRule(value protorecord.Built[RepositoryRuleView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x40000
 	} else {
 		b.state &^= 0x40000
@@ -583,7 +583,7 @@ func (b *ValueBuilder) SetRepositoryRule(value protorecord.Built[RepositoryRuleV
 func (b *ValueBuilder) SetRule(value protorecord.Built[RuleView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x80000
 	} else {
 		b.state &^= 0x80000
@@ -595,7 +595,7 @@ func (b *ValueBuilder) SetRule(value protorecord.Built[RuleView]) *ValueBuilder 
 func (b *ValueBuilder) SetSelect(value protorecord.Built[SelectView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x200000
 	} else {
 		b.state &^= 0x200000
@@ -607,7 +607,7 @@ func (b *ValueBuilder) SetSelect(value protorecord.Built[SelectView]) *ValueBuil
 func (b *ValueBuilder) SetSet(value protorecord.Built[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x400000
 	} else {
 		b.state &^= 0x400000
@@ -619,7 +619,7 @@ func (b *ValueBuilder) SetSet(value protorecord.Built[list.ListView[btree.NodeVi
 func (b *ValueBuilder) SetStr(value protorecord.Built[filesystem.MaybeInlineFileContentsView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x800000
 	} else {
 		b.state &^= 0x800000
@@ -631,7 +631,7 @@ func (b *ValueBuilder) SetStr(value protorecord.Built[filesystem.MaybeInlineFile
 func (b *ValueBuilder) SetStruct(value protorecord.Built[StructView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x1000000
 	} else {
 		b.state &^= 0x1000000
@@ -643,7 +643,7 @@ func (b *ValueBuilder) SetStruct(value protorecord.Built[StructView]) *ValueBuil
 func (b *ValueBuilder) SetSubrule(value protorecord.Built[SubruleView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x2000000
 	} else {
 		b.state &^= 0x2000000
@@ -655,7 +655,7 @@ func (b *ValueBuilder) SetSubrule(value protorecord.Built[SubruleView]) *ValueBu
 func (b *ValueBuilder) SetTagClass(value protorecord.Built[TagClassView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x4000000
 	} else {
 		b.state &^= 0x4000000
@@ -667,7 +667,7 @@ func (b *ValueBuilder) SetTagClass(value protorecord.Built[TagClassView]) *Value
 func (b *ValueBuilder) SetTargetReference(value protorecord.Built[TargetReferenceView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x8000000
 	} else {
 		b.state &^= 0x8000000
@@ -679,7 +679,7 @@ func (b *ValueBuilder) SetTargetReference(value protorecord.Built[TargetReferenc
 func (b *ValueBuilder) SetToolchainType(value protorecord.Built[ToolchainTypeView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x10000000
 	} else {
 		b.state &^= 0x10000000
@@ -691,7 +691,7 @@ func (b *ValueBuilder) SetToolchainType(value protorecord.Built[ToolchainTypeVie
 func (b *ValueBuilder) SetTransition(value protorecord.Built[TransitionView]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x20000000
 	} else {
 		b.state &^= 0x20000000
@@ -703,7 +703,7 @@ func (b *ValueBuilder) SetTransition(value protorecord.Built[TransitionView]) *V
 func (b *ValueBuilder) SetTuple(value protorecord.Built[list.ListView[btree.NodeView[ValueView, ValueListSummaryView]]]) *ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xffeffffc | 0x40000000
 	} else {
 		b.state &^= 0x40000000
@@ -964,7 +964,7 @@ func (b *ValueBuilder) Build() protorecord.Built[ValueView] {
 		return protorecord.Built[ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ValueView](b)
+	return protorecord.BuildPayload[ValueView](b)
 }
 
 // AliasBuilder constructs message bonanza.model.starlark.Alias.
@@ -1064,13 +1064,13 @@ func (b *AliasBuilder) Build() protorecord.Built[AliasView] {
 		return protorecord.Built[AliasView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AliasView](b)
+	return protorecord.BuildPayload[AliasView](b)
 }
 
 // AspectBuilder constructs message bonanza.model.starlark.Aspect.
 type AspectBuilder struct {
 	oneofKindString  string
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -1088,7 +1088,7 @@ func (b *AspectBuilder) SetReference(value string) *AspectBuilder {
 func (b *AspectBuilder) SetDefinition(value protorecord.Built[Aspect_DefinitionView]) *AspectBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -1178,12 +1178,12 @@ func (b *AspectBuilder) Build() protorecord.Built[AspectView] {
 		return protorecord.Built[AspectView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AspectView](b)
+	return protorecord.BuildPayload[AspectView](b)
 }
 
 // Aspect_PropagationEdgesBuilder constructs message bonanza.model.starlark.Aspect.PropagationEdges.
 type Aspect_PropagationEdgesBuilder struct {
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -1193,7 +1193,7 @@ var _ protorecord.PayloadBuilder = (*Aspect_PropagationEdgesBuilder)(nil)
 func (b *Aspect_PropagationEdgesBuilder) SetFixed(value protorecord.Built[Aspect_PropagationEdges_FixedView]) *Aspect_PropagationEdgesBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x4
 	} else {
 		b.state &^= 0x4
@@ -1205,7 +1205,7 @@ func (b *Aspect_PropagationEdgesBuilder) SetFixed(value protorecord.Built[Aspect
 func (b *Aspect_PropagationEdgesBuilder) SetAll(value protorecord.Built[wellknown.EmptyView]) *Aspect_PropagationEdgesBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x8
 	} else {
 		b.state &^= 0x8
@@ -1217,7 +1217,7 @@ func (b *Aspect_PropagationEdgesBuilder) SetAll(value protorecord.Built[wellknow
 func (b *Aspect_PropagationEdgesBuilder) SetFunction(value protorecord.Built[FunctionView]) *Aspect_PropagationEdgesBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x10
 	} else {
 		b.state &^= 0x10
@@ -1296,7 +1296,7 @@ func (b *Aspect_PropagationEdgesBuilder) Build() protorecord.Built[Aspect_Propag
 		return protorecord.Built[Aspect_PropagationEdgesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Aspect_PropagationEdgesView](b)
+	return protorecord.BuildPayload[Aspect_PropagationEdgesView](b)
 }
 
 // Aspect_PropagationEdges_FixedBuilder constructs message bonanza.model.starlark.Aspect.PropagationEdges.Fixed.
@@ -1366,7 +1366,7 @@ func (b *Aspect_PropagationEdges_FixedBuilder) Build() protorecord.Built[Aspect_
 		return protorecord.Built[Aspect_PropagationEdges_FixedView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Aspect_PropagationEdges_FixedView](b)
+	return protorecord.BuildPayload[Aspect_PropagationEdges_FixedView](b)
 }
 
 // Aspect_DefinitionBuilder constructs message bonanza.model.starlark.Aspect.Definition.
@@ -1752,7 +1752,7 @@ func (b *Aspect_DefinitionBuilder) Build() protorecord.Built[Aspect_DefinitionVi
 		return protorecord.Built[Aspect_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Aspect_DefinitionView](b)
+	return protorecord.BuildPayload[Aspect_DefinitionView](b)
 }
 
 // AppliedAspectBuilder constructs message bonanza.model.starlark.AppliedAspect.
@@ -1848,7 +1848,7 @@ func (b *AppliedAspectBuilder) Build() protorecord.Built[AppliedAspectView] {
 		return protorecord.Built[AppliedAspectView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AppliedAspectView](b)
+	return protorecord.BuildPayload[AppliedAspectView](b)
 }
 
 // BuildSettingOverrideBuilder constructs message bonanza.model.starlark.BuildSettingOverride.
@@ -1944,7 +1944,7 @@ func (b *BuildSettingOverrideBuilder) Build() protorecord.Built[BuildSettingOver
 		return protorecord.Built[BuildSettingOverrideView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSettingOverrideView](b)
+	return protorecord.BuildPayload[BuildSettingOverrideView](b)
 }
 
 // BuildSettingOverrideListSummaryBuilder constructs message bonanza.model.starlark.BuildSettingOverrideListSummary.
@@ -2011,7 +2011,7 @@ func (b *BuildSettingOverrideListSummaryBuilder) Build() protorecord.Built[Build
 		return protorecord.Built[BuildSettingOverrideListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSettingOverrideListSummaryView](b)
+	return protorecord.BuildPayload[BuildSettingOverrideListSummaryView](b)
 }
 
 // TargetVariantBuilder constructs message bonanza.model.starlark.TargetVariant.
@@ -2111,13 +2111,13 @@ func (b *TargetVariantBuilder) Build() protorecord.Built[TargetVariantView] {
 		return protorecord.Built[TargetVariantView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetVariantView](b)
+	return protorecord.BuildPayload[TargetVariantView](b)
 }
 
 // AttrBuilder constructs message bonanza.model.starlark.Attr.
 type AttrBuilder struct {
 	f1               protorecord.Built[ValueView]
-	oneofTypePayload protorecord.BuiltPayload
+	oneofTypePayload protorecord.Built[[]byte]
 	state            uint32
 }
 
@@ -2145,7 +2145,7 @@ func (b *AttrBuilder) SetConfigurable(value bool) *AttrBuilder {
 func (b *AttrBuilder) SetBool(value protorecord.Built[wellknown.EmptyView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x8
 	} else {
 		b.state &^= 0x8
@@ -2157,7 +2157,7 @@ func (b *AttrBuilder) SetBool(value protorecord.Built[wellknown.EmptyView]) *Att
 func (b *AttrBuilder) SetInt(value protorecord.Built[Attr_IntTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x10
 	} else {
 		b.state &^= 0x10
@@ -2169,7 +2169,7 @@ func (b *AttrBuilder) SetInt(value protorecord.Built[Attr_IntTypeView]) *AttrBui
 func (b *AttrBuilder) SetIntList(value protorecord.Built[Attr_IntListTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x20
 	} else {
 		b.state &^= 0x20
@@ -2181,7 +2181,7 @@ func (b *AttrBuilder) SetIntList(value protorecord.Built[Attr_IntListTypeView]) 
 func (b *AttrBuilder) SetLabel(value protorecord.Built[Attr_LabelTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x40
 	} else {
 		b.state &^= 0x40
@@ -2193,7 +2193,7 @@ func (b *AttrBuilder) SetLabel(value protorecord.Built[Attr_LabelTypeView]) *Att
 func (b *AttrBuilder) SetLabelKeyedStringDict(value protorecord.Built[Attr_LabelKeyedStringDictTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x80
 	} else {
 		b.state &^= 0x80
@@ -2205,7 +2205,7 @@ func (b *AttrBuilder) SetLabelKeyedStringDict(value protorecord.Built[Attr_Label
 func (b *AttrBuilder) SetLabelList(value protorecord.Built[Attr_LabelListTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x100
 	} else {
 		b.state &^= 0x100
@@ -2217,7 +2217,7 @@ func (b *AttrBuilder) SetLabelList(value protorecord.Built[Attr_LabelListTypeVie
 func (b *AttrBuilder) SetOutput(value protorecord.Built[Attr_OutputTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x200
 	} else {
 		b.state &^= 0x200
@@ -2229,7 +2229,7 @@ func (b *AttrBuilder) SetOutput(value protorecord.Built[Attr_OutputTypeView]) *A
 func (b *AttrBuilder) SetOutputList(value protorecord.Built[Attr_OutputListTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x400
 	} else {
 		b.state &^= 0x400
@@ -2241,7 +2241,7 @@ func (b *AttrBuilder) SetOutputList(value protorecord.Built[Attr_OutputListTypeV
 func (b *AttrBuilder) SetString_(value protorecord.Built[Attr_StringTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x800
 	} else {
 		b.state &^= 0x800
@@ -2253,7 +2253,7 @@ func (b *AttrBuilder) SetString_(value protorecord.Built[Attr_StringTypeView]) *
 func (b *AttrBuilder) SetStringDict(value protorecord.Built[Attr_StringDictTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x1000
 	} else {
 		b.state &^= 0x1000
@@ -2265,7 +2265,7 @@ func (b *AttrBuilder) SetStringDict(value protorecord.Built[Attr_StringDictTypeV
 func (b *AttrBuilder) SetStringList(value protorecord.Built[Attr_StringListTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x2000
 	} else {
 		b.state &^= 0x2000
@@ -2277,7 +2277,7 @@ func (b *AttrBuilder) SetStringList(value protorecord.Built[Attr_StringListTypeV
 func (b *AttrBuilder) SetStringKeyedLabelDict(value protorecord.Built[Attr_StringKeyedLabelDictTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x8000
 	} else {
 		b.state &^= 0x8000
@@ -2289,7 +2289,7 @@ func (b *AttrBuilder) SetStringKeyedLabelDict(value protorecord.Built[Attr_Strin
 func (b *AttrBuilder) SetStringListDict(value protorecord.Built[Attr_StringListDictTypeView]) *AttrBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xfff8 | 0x4000
 	} else {
 		b.state &^= 0x4000
@@ -2456,7 +2456,7 @@ func (b *AttrBuilder) Build() protorecord.Built[AttrView] {
 		return protorecord.Built[AttrView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AttrView](b)
+	return protorecord.BuildPayload[AttrView](b)
 }
 
 // Attr_AllowFilesBuilder constructs message bonanza.model.starlark.Attr.AllowFiles.
@@ -2523,7 +2523,7 @@ func (b *Attr_AllowFilesBuilder) Build() protorecord.Built[Attr_AllowFilesView] 
 		return protorecord.Built[Attr_AllowFilesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_AllowFilesView](b)
+	return protorecord.BuildPayload[Attr_AllowFilesView](b)
 }
 
 // Attr_LabelOptionsBuilder constructs message bonanza.model.starlark.Attr.LabelOptions.
@@ -2680,7 +2680,7 @@ func (b *Attr_LabelOptionsBuilder) Build() protorecord.Built[Attr_LabelOptionsVi
 		return protorecord.Built[Attr_LabelOptionsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_LabelOptionsView](b)
+	return protorecord.BuildPayload[Attr_LabelOptionsView](b)
 }
 
 // Attr_CompositeOptionsBuilder constructs message bonanza.model.starlark.Attr.CompositeOptions.
@@ -2750,7 +2750,7 @@ func (b *Attr_CompositeOptionsBuilder) Build() protorecord.Built[Attr_CompositeO
 		return protorecord.Built[Attr_CompositeOptionsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_CompositeOptionsView](b)
+	return protorecord.BuildPayload[Attr_CompositeOptionsView](b)
 }
 
 // Attr_IntTypeBuilder constructs message bonanza.model.starlark.Attr.IntType.
@@ -2846,7 +2846,7 @@ func (b *Attr_IntTypeBuilder) Build() protorecord.Built[Attr_IntTypeView] {
 		return protorecord.Built[Attr_IntTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_IntTypeView](b)
+	return protorecord.BuildPayload[Attr_IntTypeView](b)
 }
 
 // Attr_IntListTypeBuilder constructs message bonanza.model.starlark.Attr.IntListType.
@@ -2917,7 +2917,7 @@ func (b *Attr_IntListTypeBuilder) Build() protorecord.Built[Attr_IntListTypeView
 		return protorecord.Built[Attr_IntListTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_IntListTypeView](b)
+	return protorecord.BuildPayload[Attr_IntListTypeView](b)
 }
 
 // Attr_LabelTypeBuilder constructs message bonanza.model.starlark.Attr.LabelType.
@@ -3072,7 +3072,7 @@ func (b *Attr_LabelTypeBuilder) Build() protorecord.Built[Attr_LabelTypeView] {
 		return protorecord.Built[Attr_LabelTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_LabelTypeView](b)
+	return protorecord.BuildPayload[Attr_LabelTypeView](b)
 }
 
 // Attr_LabelKeyedStringDictTypeBuilder constructs message bonanza.model.starlark.Attr.LabelKeyedStringDictType.
@@ -3172,7 +3172,7 @@ func (b *Attr_LabelKeyedStringDictTypeBuilder) Build() protorecord.Built[Attr_La
 		return protorecord.Built[Attr_LabelKeyedStringDictTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_LabelKeyedStringDictTypeView](b)
+	return protorecord.BuildPayload[Attr_LabelKeyedStringDictTypeView](b)
 }
 
 // Attr_LabelListTypeBuilder constructs message bonanza.model.starlark.Attr.LabelListType.
@@ -3272,7 +3272,7 @@ func (b *Attr_LabelListTypeBuilder) Build() protorecord.Built[Attr_LabelListType
 		return protorecord.Built[Attr_LabelListTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_LabelListTypeView](b)
+	return protorecord.BuildPayload[Attr_LabelListTypeView](b)
 }
 
 // Attr_OutputTypeBuilder constructs message bonanza.model.starlark.Attr.OutputType.
@@ -3339,7 +3339,7 @@ func (b *Attr_OutputTypeBuilder) Build() protorecord.Built[Attr_OutputTypeView] 
 		return protorecord.Built[Attr_OutputTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_OutputTypeView](b)
+	return protorecord.BuildPayload[Attr_OutputTypeView](b)
 }
 
 // Attr_OutputListTypeBuilder constructs message bonanza.model.starlark.Attr.OutputListType.
@@ -3410,7 +3410,7 @@ func (b *Attr_OutputListTypeBuilder) Build() protorecord.Built[Attr_OutputListTy
 		return protorecord.Built[Attr_OutputListTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_OutputListTypeView](b)
+	return protorecord.BuildPayload[Attr_OutputListTypeView](b)
 }
 
 // Attr_StringTypeBuilder constructs message bonanza.model.starlark.Attr.StringType.
@@ -3480,7 +3480,7 @@ func (b *Attr_StringTypeBuilder) Build() protorecord.Built[Attr_StringTypeView] 
 		return protorecord.Built[Attr_StringTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_StringTypeView](b)
+	return protorecord.BuildPayload[Attr_StringTypeView](b)
 }
 
 // Attr_StringDictTypeBuilder constructs message bonanza.model.starlark.Attr.StringDictType.
@@ -3551,7 +3551,7 @@ func (b *Attr_StringDictTypeBuilder) Build() protorecord.Built[Attr_StringDictTy
 		return protorecord.Built[Attr_StringDictTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_StringDictTypeView](b)
+	return protorecord.BuildPayload[Attr_StringDictTypeView](b)
 }
 
 // Attr_StringListTypeBuilder constructs message bonanza.model.starlark.Attr.StringListType.
@@ -3622,7 +3622,7 @@ func (b *Attr_StringListTypeBuilder) Build() protorecord.Built[Attr_StringListTy
 		return protorecord.Built[Attr_StringListTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_StringListTypeView](b)
+	return protorecord.BuildPayload[Attr_StringListTypeView](b)
 }
 
 // Attr_StringKeyedLabelDictTypeBuilder constructs message bonanza.model.starlark.Attr.StringKeyedLabelDictType.
@@ -3722,7 +3722,7 @@ func (b *Attr_StringKeyedLabelDictTypeBuilder) Build() protorecord.Built[Attr_St
 		return protorecord.Built[Attr_StringKeyedLabelDictTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_StringKeyedLabelDictTypeView](b)
+	return protorecord.BuildPayload[Attr_StringKeyedLabelDictTypeView](b)
 }
 
 // Attr_StringListDictTypeBuilder constructs message bonanza.model.starlark.Attr.StringListDictType.
@@ -3793,12 +3793,12 @@ func (b *Attr_StringListDictTypeBuilder) Build() protorecord.Built[Attr_StringLi
 		return protorecord.Built[Attr_StringListDictTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Attr_StringListDictTypeView](b)
+	return protorecord.BuildPayload[Attr_StringListDictTypeView](b)
 }
 
 // BuildSettingBuilder constructs message bonanza.model.starlark.BuildSetting.
 type BuildSettingBuilder struct {
-	oneofTypePayload protorecord.BuiltPayload
+	oneofTypePayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -3819,7 +3819,7 @@ func (b *BuildSettingBuilder) SetFlag(value bool) *BuildSettingBuilder {
 func (b *BuildSettingBuilder) SetBool(value protorecord.Built[wellknown.EmptyView]) *BuildSettingBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xf8 | 0x8
 	} else {
 		b.state &^= 0x8
@@ -3831,7 +3831,7 @@ func (b *BuildSettingBuilder) SetBool(value protorecord.Built[wellknown.EmptyVie
 func (b *BuildSettingBuilder) SetInt(value protorecord.Built[wellknown.EmptyView]) *BuildSettingBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xf8 | 0x10
 	} else {
 		b.state &^= 0x10
@@ -3843,7 +3843,7 @@ func (b *BuildSettingBuilder) SetInt(value protorecord.Built[wellknown.EmptyView
 func (b *BuildSettingBuilder) SetLabelList(value protorecord.Built[BuildSetting_ListTypeView]) *BuildSettingBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xf8 | 0x20
 	} else {
 		b.state &^= 0x20
@@ -3855,7 +3855,7 @@ func (b *BuildSettingBuilder) SetLabelList(value protorecord.Built[BuildSetting_
 func (b *BuildSettingBuilder) SetString_(value protorecord.Built[wellknown.EmptyView]) *BuildSettingBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xf8 | 0x40
 	} else {
 		b.state &^= 0x40
@@ -3867,7 +3867,7 @@ func (b *BuildSettingBuilder) SetString_(value protorecord.Built[wellknown.Empty
 func (b *BuildSettingBuilder) SetStringList(value protorecord.Built[BuildSetting_ListTypeView]) *BuildSettingBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofTypePayload = value.BuiltPayload
+		b.oneofTypePayload = value.Untyped()
 		b.state = b.state&^0xf8 | 0x80
 	} else {
 		b.state &^= 0x80
@@ -3973,7 +3973,7 @@ func (b *BuildSettingBuilder) Build() protorecord.Built[BuildSettingView] {
 		return protorecord.Built[BuildSettingView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSettingView](b)
+	return protorecord.BuildPayload[BuildSettingView](b)
 }
 
 // BuildSetting_ListTypeBuilder constructs message bonanza.model.starlark.BuildSetting.ListType.
@@ -4043,7 +4043,7 @@ func (b *BuildSetting_ListTypeBuilder) Build() protorecord.Built[BuildSetting_Li
 		return protorecord.Built[BuildSetting_ListTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSetting_ListTypeView](b)
+	return protorecord.BuildPayload[BuildSetting_ListTypeView](b)
 }
 
 // DepsetBuilder constructs message bonanza.model.starlark.Depset.
@@ -4164,7 +4164,7 @@ func (b *DepsetBuilder) Build() protorecord.Built[DepsetView] {
 		return protorecord.Built[DepsetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DepsetView](b)
+	return protorecord.BuildPayload[DepsetView](b)
 }
 
 // DictBuilder constructs message bonanza.model.starlark.Dict.
@@ -4235,7 +4235,7 @@ func (b *DictBuilder) Build() protorecord.Built[DictView] {
 		return protorecord.Built[DictView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DictView](b)
+	return protorecord.BuildPayload[DictView](b)
 }
 
 // Dict_EntryBuilder constructs message bonanza.model.starlark.Dict.Entry.
@@ -4335,7 +4335,7 @@ func (b *Dict_EntryBuilder) Build() protorecord.Built[Dict_EntryView] {
 		return protorecord.Built[Dict_EntryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Dict_EntryView](b)
+	return protorecord.BuildPayload[Dict_EntryView](b)
 }
 
 // ExecGroupBuilder constructs message bonanza.model.starlark.ExecGroup.
@@ -4434,7 +4434,7 @@ func (b *ExecGroupBuilder) Build() protorecord.Built[ExecGroupView] {
 		return protorecord.Built[ExecGroupView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ExecGroupView](b)
+	return protorecord.BuildPayload[ExecGroupView](b)
 }
 
 // FileBuilder constructs message bonanza.model.starlark.File.
@@ -4530,7 +4530,7 @@ func (b *FileBuilder) Build() protorecord.Built[FileView] {
 		return protorecord.Built[FileView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileView](b)
+	return protorecord.BuildPayload[FileView](b)
 }
 
 // File_OwnerBuilder constructs message bonanza.model.starlark.File.Owner.
@@ -4651,7 +4651,7 @@ func (b *File_OwnerBuilder) Build() protorecord.Built[File_OwnerView] {
 		return protorecord.Built[File_OwnerView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[File_OwnerView](b)
+	return protorecord.BuildPayload[File_OwnerView](b)
 }
 
 // FunctionBuilder constructs message bonanza.model.starlark.Function.
@@ -4776,7 +4776,7 @@ func (b *FunctionBuilder) Build() protorecord.Built[FunctionView] {
 		return protorecord.Built[FunctionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FunctionView](b)
+	return protorecord.BuildPayload[FunctionView](b)
 }
 
 // Function_NameBuilder constructs message bonanza.model.starlark.Function.Name.
@@ -4868,7 +4868,7 @@ func (b *Function_NameBuilder) Build() protorecord.Built[Function_NameView] {
 		return protorecord.Built[Function_NameView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Function_NameView](b)
+	return protorecord.BuildPayload[Function_NameView](b)
 }
 
 // Function_ClosureBuilder constructs message bonanza.model.starlark.Function.Closure.
@@ -4968,7 +4968,7 @@ func (b *Function_ClosureBuilder) Build() protorecord.Built[Function_ClosureView
 		return protorecord.Built[Function_ClosureView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Function_ClosureView](b)
+	return protorecord.BuildPayload[Function_ClosureView](b)
 }
 
 // Function_Closure_DefaultParameterBuilder constructs message bonanza.model.starlark.Function.Closure.DefaultParameter.
@@ -5039,7 +5039,7 @@ func (b *Function_Closure_DefaultParameterBuilder) Build() protorecord.Built[Fun
 		return protorecord.Built[Function_Closure_DefaultParameterView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Function_Closure_DefaultParameterView](b)
+	return protorecord.BuildPayload[Function_Closure_DefaultParameterView](b)
 }
 
 // FuncodeBuilder constructs message bonanza.model.starlark.Funcode.
@@ -5592,7 +5592,7 @@ func (b *FuncodeBuilder) Build() protorecord.Built[FuncodeView] {
 		return protorecord.Built[FuncodeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FuncodeView](b)
+	return protorecord.BuildPayload[FuncodeView](b)
 }
 
 // Funcode_NestedFunctionBuilder constructs message bonanza.model.starlark.Funcode.NestedFunction.
@@ -5713,7 +5713,7 @@ func (b *Funcode_NestedFunctionBuilder) Build() protorecord.Built[Funcode_Nested
 		return protorecord.Built[Funcode_NestedFunctionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Funcode_NestedFunctionView](b)
+	return protorecord.BuildPayload[Funcode_NestedFunctionView](b)
 }
 
 // InheritableAttrsBuilder constructs message bonanza.model.starlark.InheritableAttrs.
@@ -5921,7 +5921,7 @@ func (b *InheritableAttrsBuilder) Build() protorecord.Built[InheritableAttrsView
 		return protorecord.Built[InheritableAttrsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[InheritableAttrsView](b)
+	return protorecord.BuildPayload[InheritableAttrsView](b)
 }
 
 // LabelSettingBuilder constructs message bonanza.model.starlark.LabelSetting.
@@ -6127,12 +6127,12 @@ func (b *LabelSettingBuilder) Build() protorecord.Built[LabelSettingView] {
 		return protorecord.Built[LabelSettingView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LabelSettingView](b)
+	return protorecord.BuildPayload[LabelSettingView](b)
 }
 
 // BuildSettingScopeBuilder constructs message bonanza.model.starlark.BuildSettingScope.
 type BuildSettingScopeBuilder struct {
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	oneofKindString  string
 	state            uint8
 }
@@ -6143,7 +6143,7 @@ var _ protorecord.PayloadBuilder = (*BuildSettingScopeBuilder)(nil)
 func (b *BuildSettingScopeBuilder) SetTarget(value protorecord.Built[wellknown.EmptyView]) *BuildSettingScopeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x3c | 0x4
 	} else {
 		b.state &^= 0x4
@@ -6155,7 +6155,7 @@ func (b *BuildSettingScopeBuilder) SetTarget(value protorecord.Built[wellknown.E
 func (b *BuildSettingScopeBuilder) SetProject(value protorecord.Built[wellknown.EmptyView]) *BuildSettingScopeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x3c | 0x8
 	} else {
 		b.state &^= 0x8
@@ -6167,7 +6167,7 @@ func (b *BuildSettingScopeBuilder) SetProject(value protorecord.Built[wellknown.
 func (b *BuildSettingScopeBuilder) SetUniversal(value protorecord.Built[wellknown.EmptyView]) *BuildSettingScopeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x3c | 0x10
 	} else {
 		b.state &^= 0x10
@@ -6275,7 +6275,7 @@ func (b *BuildSettingScopeBuilder) Build() protorecord.Built[BuildSettingScopeVi
 		return protorecord.Built[BuildSettingScopeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BuildSettingScopeView](b)
+	return protorecord.BuildPayload[BuildSettingScopeView](b)
 }
 
 // ValueListSummaryBuilder constructs message bonanza.model.starlark.ValueListSummary.
@@ -6342,13 +6342,13 @@ func (b *ValueListSummaryBuilder) Build() protorecord.Built[ValueListSummaryView
 		return protorecord.Built[ValueListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ValueListSummaryView](b)
+	return protorecord.BuildPayload[ValueListSummaryView](b)
 }
 
 // MacroBuilder constructs message bonanza.model.starlark.Macro.
 type MacroBuilder struct {
 	oneofKindString  string
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -6366,7 +6366,7 @@ func (b *MacroBuilder) SetReference(value string) *MacroBuilder {
 func (b *MacroBuilder) SetDefinition(value protorecord.Built[Macro_DefinitionView]) *MacroBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -6456,7 +6456,7 @@ func (b *MacroBuilder) Build() protorecord.Built[MacroView] {
 		return protorecord.Built[MacroView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MacroView](b)
+	return protorecord.BuildPayload[MacroView](b)
 }
 
 // Macro_DefinitionBuilder constructs message bonanza.model.starlark.Macro.Definition.
@@ -6584,7 +6584,7 @@ func (b *Macro_DefinitionBuilder) Build() protorecord.Built[Macro_DefinitionView
 		return protorecord.Built[Macro_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Macro_DefinitionView](b)
+	return protorecord.BuildPayload[Macro_DefinitionView](b)
 }
 
 // MacroExpansionContextBuilder constructs message bonanza.model.starlark.MacroExpansionContext.
@@ -6680,7 +6680,7 @@ func (b *MacroExpansionContextBuilder) Build() protorecord.Built[MacroExpansionC
 		return protorecord.Built[MacroExpansionContextView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MacroExpansionContextView](b)
+	return protorecord.BuildPayload[MacroExpansionContextView](b)
 }
 
 // MacroExpansionContext_DefinitionBuilder constructs message bonanza.model.starlark.MacroExpansionContext.Definition.
@@ -6836,7 +6836,7 @@ func (b *MacroExpansionContext_DefinitionBuilder) Build() protorecord.Built[Macr
 		return protorecord.Built[MacroExpansionContext_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MacroExpansionContext_DefinitionView](b)
+	return protorecord.BuildPayload[MacroExpansionContext_DefinitionView](b)
 }
 
 // MacroExpansionContextListSummaryBuilder constructs message bonanza.model.starlark.MacroExpansionContextListSummary.
@@ -6903,7 +6903,7 @@ func (b *MacroExpansionContextListSummaryBuilder) Build() protorecord.Built[Macr
 		return protorecord.Built[MacroExpansionContextListSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MacroExpansionContextListSummaryView](b)
+	return protorecord.BuildPayload[MacroExpansionContextListSummaryView](b)
 }
 
 // MacroInstanceBuilder constructs message bonanza.model.starlark.MacroInstance.
@@ -6999,7 +6999,7 @@ func (b *MacroInstanceBuilder) Build() protorecord.Built[MacroInstanceView] {
 		return protorecord.Built[MacroInstanceView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MacroInstanceView](b)
+	return protorecord.BuildPayload[MacroInstanceView](b)
 }
 
 // MacroInstance_DefinitionBuilder constructs message bonanza.model.starlark.MacroInstance.Definition.
@@ -7149,7 +7149,7 @@ func (b *MacroInstance_DefinitionBuilder) Build() protorecord.Built[MacroInstanc
 		return protorecord.Built[MacroInstance_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MacroInstance_DefinitionView](b)
+	return protorecord.BuildPayload[MacroInstance_DefinitionView](b)
 }
 
 // ModuleExtensionBuilder constructs message bonanza.model.starlark.ModuleExtension.
@@ -7249,7 +7249,7 @@ func (b *ModuleExtensionBuilder) Build() protorecord.Built[ModuleExtensionView] 
 		return protorecord.Built[ModuleExtensionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtensionView](b)
+	return protorecord.BuildPayload[ModuleExtensionView](b)
 }
 
 // ModuleExtension_NamedTagClassBuilder constructs message bonanza.model.starlark.ModuleExtension.NamedTagClass.
@@ -7345,7 +7345,7 @@ func (b *ModuleExtension_NamedTagClassBuilder) Build() protorecord.Built[ModuleE
 		return protorecord.Built[ModuleExtension_NamedTagClassView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ModuleExtension_NamedTagClassView](b)
+	return protorecord.BuildPayload[ModuleExtension_NamedTagClassView](b)
 }
 
 // PredeclaredOutputFileTargetBuilder constructs message bonanza.model.starlark.PredeclaredOutputFileTarget.
@@ -7412,7 +7412,7 @@ func (b *PredeclaredOutputFileTargetBuilder) Build() protorecord.Built[Predeclar
 		return protorecord.Built[PredeclaredOutputFileTargetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PredeclaredOutputFileTargetView](b)
+	return protorecord.BuildPayload[PredeclaredOutputFileTargetView](b)
 }
 
 // PackageGroupPackageNodeSummaryBuilder constructs message bonanza.model.starlark.PackageGroupPackageNodeSummary.
@@ -7479,7 +7479,7 @@ func (b *PackageGroupPackageNodeSummaryBuilder) Build() protorecord.Built[Packag
 		return protorecord.Built[PackageGroupPackageNodeSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackageGroupPackageNodeSummaryView](b)
+	return protorecord.BuildPayload[PackageGroupPackageNodeSummaryView](b)
 }
 
 // PackageGroupBuilder constructs message bonanza.model.starlark.PackageGroup.
@@ -7578,7 +7578,7 @@ func (b *PackageGroupBuilder) Build() protorecord.Built[PackageGroupView] {
 		return protorecord.Built[PackageGroupView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackageGroupView](b)
+	return protorecord.BuildPayload[PackageGroupView](b)
 }
 
 // PackageGroup_PackageBuilder constructs message bonanza.model.starlark.PackageGroup.Package.
@@ -7702,7 +7702,7 @@ func (b *PackageGroup_PackageBuilder) Build() protorecord.Built[PackageGroup_Pac
 		return protorecord.Built[PackageGroup_PackageView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackageGroup_PackageView](b)
+	return protorecord.BuildPayload[PackageGroup_PackageView](b)
 }
 
 // PackageGroup_SubpackagesBuilder constructs message bonanza.model.starlark.PackageGroup.Subpackages.
@@ -7801,7 +7801,7 @@ func (b *PackageGroup_SubpackagesBuilder) Build() protorecord.Built[PackageGroup
 		return protorecord.Built[PackageGroup_SubpackagesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PackageGroup_SubpackagesView](b)
+	return protorecord.BuildPayload[PackageGroup_SubpackagesView](b)
 }
 
 // ProviderBuilder constructs message bonanza.model.starlark.Provider.
@@ -7929,7 +7929,7 @@ func (b *ProviderBuilder) Build() protorecord.Built[ProviderView] {
 		return protorecord.Built[ProviderView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ProviderView](b)
+	return protorecord.BuildPayload[ProviderView](b)
 }
 
 // Provider_InstancePropertiesBuilder constructs message bonanza.model.starlark.Provider.InstanceProperties.
@@ -8078,7 +8078,7 @@ func (b *Provider_InstancePropertiesBuilder) Build() protorecord.Built[Provider_
 		return protorecord.Built[Provider_InstancePropertiesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Provider_InstancePropertiesView](b)
+	return protorecord.BuildPayload[Provider_InstancePropertiesView](b)
 }
 
 // Provider_InstanceProperties_ComputedFieldBuilder constructs message bonanza.model.starlark.Provider.InstanceProperties.ComputedField.
@@ -8174,7 +8174,7 @@ func (b *Provider_InstanceProperties_ComputedFieldBuilder) Build() protorecord.B
 		return protorecord.Built[Provider_InstanceProperties_ComputedFieldView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Provider_InstanceProperties_ComputedFieldView](b)
+	return protorecord.BuildPayload[Provider_InstanceProperties_ComputedFieldView](b)
 }
 
 // StructBuilder constructs message bonanza.model.starlark.Struct.
@@ -8274,7 +8274,7 @@ func (b *StructBuilder) Build() protorecord.Built[StructView] {
 		return protorecord.Built[StructView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[StructView](b)
+	return protorecord.BuildPayload[StructView](b)
 }
 
 // Struct_FieldsBuilder constructs message bonanza.model.starlark.Struct.Fields.
@@ -8373,7 +8373,7 @@ func (b *Struct_FieldsBuilder) Build() protorecord.Built[Struct_FieldsView] {
 		return protorecord.Built[Struct_FieldsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Struct_FieldsView](b)
+	return protorecord.BuildPayload[Struct_FieldsView](b)
 }
 
 // TagClassBuilder constructs message bonanza.model.starlark.TagClass.
@@ -8444,7 +8444,7 @@ func (b *TagClassBuilder) Build() protorecord.Built[TagClassView] {
 		return protorecord.Built[TagClassView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TagClassView](b)
+	return protorecord.BuildPayload[TagClassView](b)
 }
 
 // TargetReferenceBuilder constructs message bonanza.model.starlark.TargetReference.
@@ -8540,7 +8540,7 @@ func (b *TargetReferenceBuilder) Build() protorecord.Built[TargetReferenceView] 
 		return protorecord.Built[TargetReferenceView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetReferenceView](b)
+	return protorecord.BuildPayload[TargetReferenceView](b)
 }
 
 // TargetReference_ConfiguredBuilder constructs message bonanza.model.starlark.TargetReference.Configured.
@@ -8636,7 +8636,7 @@ func (b *TargetReference_ConfiguredBuilder) Build() protorecord.Built[TargetRefe
 		return protorecord.Built[TargetReference_ConfiguredView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetReference_ConfiguredView](b)
+	return protorecord.BuildPayload[TargetReference_ConfiguredView](b)
 }
 
 // ProviderSetBuilder constructs message bonanza.model.starlark.ProviderSet.
@@ -8706,7 +8706,7 @@ func (b *ProviderSetBuilder) Build() protorecord.Built[ProviderSetView] {
 		return protorecord.Built[ProviderSetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ProviderSetView](b)
+	return protorecord.BuildPayload[ProviderSetView](b)
 }
 
 // ToolchainTypeBuilder constructs message bonanza.model.starlark.ToolchainType.
@@ -8801,7 +8801,7 @@ func (b *ToolchainTypeBuilder) Build() protorecord.Built[ToolchainTypeView] {
 		return protorecord.Built[ToolchainTypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ToolchainTypeView](b)
+	return protorecord.BuildPayload[ToolchainTypeView](b)
 }
 
 // NamedAttrBuilder constructs message bonanza.model.starlark.NamedAttr.
@@ -8897,7 +8897,7 @@ func (b *NamedAttrBuilder) Build() protorecord.Built[NamedAttrView] {
 		return protorecord.Built[NamedAttrView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[NamedAttrView](b)
+	return protorecord.BuildPayload[NamedAttrView](b)
 }
 
 // NamedExecGroupBuilder constructs message bonanza.model.starlark.NamedExecGroup.
@@ -8993,7 +8993,7 @@ func (b *NamedExecGroupBuilder) Build() protorecord.Built[NamedExecGroupView] {
 		return protorecord.Built[NamedExecGroupView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[NamedExecGroupView](b)
+	return protorecord.BuildPayload[NamedExecGroupView](b)
 }
 
 // RepoBuilder constructs message bonanza.model.starlark.Repo.
@@ -9089,7 +9089,7 @@ func (b *RepoBuilder) Build() protorecord.Built[RepoView] {
 		return protorecord.Built[RepoView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepoView](b)
+	return protorecord.BuildPayload[RepoView](b)
 }
 
 // Repo_DefinitionBuilder constructs message bonanza.model.starlark.Repo.Definition.
@@ -9185,13 +9185,13 @@ func (b *Repo_DefinitionBuilder) Build() protorecord.Built[Repo_DefinitionView] 
 		return protorecord.Built[Repo_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Repo_DefinitionView](b)
+	return protorecord.BuildPayload[Repo_DefinitionView](b)
 }
 
 // RepositoryRuleBuilder constructs message bonanza.model.starlark.RepositoryRule.
 type RepositoryRuleBuilder struct {
 	oneofKindString  string
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -9209,7 +9209,7 @@ func (b *RepositoryRuleBuilder) SetReference(value string) *RepositoryRuleBuilde
 func (b *RepositoryRuleBuilder) SetDefinition(value protorecord.Built[RepositoryRule_DefinitionView]) *RepositoryRuleBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -9299,7 +9299,7 @@ func (b *RepositoryRuleBuilder) Build() protorecord.Built[RepositoryRuleView] {
 		return protorecord.Built[RepositoryRuleView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepositoryRuleView](b)
+	return protorecord.BuildPayload[RepositoryRuleView](b)
 }
 
 // RepositoryRule_DefinitionBuilder constructs message bonanza.model.starlark.RepositoryRule.Definition.
@@ -9399,13 +9399,13 @@ func (b *RepositoryRule_DefinitionBuilder) Build() protorecord.Built[RepositoryR
 		return protorecord.Built[RepositoryRule_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepositoryRule_DefinitionView](b)
+	return protorecord.BuildPayload[RepositoryRule_DefinitionView](b)
 }
 
 // RuleBuilder constructs message bonanza.model.starlark.Rule.
 type RuleBuilder struct {
 	oneofKindString  string
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -9423,7 +9423,7 @@ func (b *RuleBuilder) SetReference(value string) *RuleBuilder {
 func (b *RuleBuilder) SetDefinition(value protorecord.Built[Rule_DefinitionView]) *RuleBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -9513,7 +9513,7 @@ func (b *RuleBuilder) Build() protorecord.Built[RuleView] {
 		return protorecord.Built[RuleView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RuleView](b)
+	return protorecord.BuildPayload[RuleView](b)
 }
 
 // Rule_DefinitionBuilder constructs message bonanza.model.starlark.Rule.Definition.
@@ -9810,7 +9810,7 @@ func (b *Rule_DefinitionBuilder) Build() protorecord.Built[Rule_DefinitionView] 
 		return protorecord.Built[Rule_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Rule_DefinitionView](b)
+	return protorecord.BuildPayload[Rule_DefinitionView](b)
 }
 
 // RuleTargetBuilder constructs message bonanza.model.starlark.RuleTarget.
@@ -10078,7 +10078,7 @@ func (b *RuleTargetBuilder) Build() protorecord.Built[RuleTargetView] {
 		return protorecord.Built[RuleTargetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RuleTargetView](b)
+	return protorecord.BuildPayload[RuleTargetView](b)
 }
 
 // RuleTarget_PublicAttrValueBuilder constructs message bonanza.model.starlark.RuleTarget.PublicAttrValue.
@@ -10149,7 +10149,7 @@ func (b *RuleTarget_PublicAttrValueBuilder) Build() protorecord.Built[RuleTarget
 		return protorecord.Built[RuleTarget_PublicAttrValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RuleTarget_PublicAttrValueView](b)
+	return protorecord.BuildPayload[RuleTarget_PublicAttrValueView](b)
 }
 
 // RuleTarget_BuildSettingBuilder constructs message bonanza.model.starlark.RuleTarget.BuildSetting.
@@ -10278,7 +10278,7 @@ func (b *RuleTarget_BuildSettingBuilder) Build() protorecord.Built[RuleTarget_Bu
 		return protorecord.Built[RuleTarget_BuildSettingView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RuleTarget_BuildSettingView](b)
+	return protorecord.BuildPayload[RuleTarget_BuildSettingView](b)
 }
 
 // RuleTarget_TestBuilder constructs message bonanza.model.starlark.RuleTarget.Test.
@@ -10484,7 +10484,7 @@ func (b *RuleTarget_TestBuilder) Build() protorecord.Built[RuleTarget_TestView] 
 		return protorecord.Built[RuleTarget_TestView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RuleTarget_TestView](b)
+	return protorecord.BuildPayload[RuleTarget_TestView](b)
 }
 
 // TestSuiteBuilder constructs message bonanza.model.starlark.TestSuite.
@@ -10722,7 +10722,7 @@ func (b *TestSuiteBuilder) Build() protorecord.Built[TestSuiteView] {
 		return protorecord.Built[TestSuiteView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TestSuiteView](b)
+	return protorecord.BuildPayload[TestSuiteView](b)
 }
 
 // SelectBuilder constructs message bonanza.model.starlark.Select.
@@ -10818,7 +10818,7 @@ func (b *SelectBuilder) Build() protorecord.Built[SelectView] {
 		return protorecord.Built[SelectView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SelectView](b)
+	return protorecord.BuildPayload[SelectView](b)
 }
 
 // Select_ConditionBuilder constructs message bonanza.model.starlark.Select.Condition.
@@ -10914,13 +10914,13 @@ func (b *Select_ConditionBuilder) Build() protorecord.Built[Select_ConditionView
 		return protorecord.Built[Select_ConditionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Select_ConditionView](b)
+	return protorecord.BuildPayload[Select_ConditionView](b)
 }
 
 // Select_GroupBuilder constructs message bonanza.model.starlark.Select.Group.
 type Select_GroupBuilder struct {
 	f1                  []protorecord.Built[Select_ConditionView]
-	oneofNoMatchPayload protorecord.BuiltPayload
+	oneofNoMatchPayload protorecord.Built[[]byte]
 	oneofNoMatchString  string
 	state               uint8
 }
@@ -10945,7 +10945,7 @@ func (b *Select_GroupBuilder) SetConditions(values []protorecord.Built[Select_Co
 func (b *Select_GroupBuilder) SetNoMatchValue(value protorecord.Built[ValueView]) *Select_GroupBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofNoMatchPayload = value.BuiltPayload
+		b.oneofNoMatchPayload = value.Untyped()
 		b.state = b.state&^0x18 | 0x8
 	} else {
 		b.state &^= 0x8
@@ -11057,7 +11057,7 @@ func (b *Select_GroupBuilder) Build() protorecord.Built[Select_GroupView] {
 		return protorecord.Built[Select_GroupView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Select_GroupView](b)
+	return protorecord.BuildPayload[Select_GroupView](b)
 }
 
 // SourceFileTargetBuilder constructs message bonanza.model.starlark.SourceFileTarget.
@@ -11128,13 +11128,13 @@ func (b *SourceFileTargetBuilder) Build() protorecord.Built[SourceFileTargetView
 		return protorecord.Built[SourceFileTargetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SourceFileTargetView](b)
+	return protorecord.BuildPayload[SourceFileTargetView](b)
 }
 
 // SubruleBuilder constructs message bonanza.model.starlark.Subrule.
 type SubruleBuilder struct {
 	oneofKindString  string
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -11152,7 +11152,7 @@ func (b *SubruleBuilder) SetReference(value string) *SubruleBuilder {
 func (b *SubruleBuilder) SetDefinition(value protorecord.Built[Subrule_DefinitionView]) *SubruleBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -11242,7 +11242,7 @@ func (b *SubruleBuilder) Build() protorecord.Built[SubruleView] {
 		return protorecord.Built[SubruleView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SubruleView](b)
+	return protorecord.BuildPayload[SubruleView](b)
 }
 
 // Subrule_DefinitionBuilder constructs message bonanza.model.starlark.Subrule.Definition.
@@ -11370,7 +11370,7 @@ func (b *Subrule_DefinitionBuilder) Build() protorecord.Built[Subrule_Definition
 		return protorecord.Built[Subrule_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Subrule_DefinitionView](b)
+	return protorecord.BuildPayload[Subrule_DefinitionView](b)
 }
 
 // TargetBuilder constructs message bonanza.model.starlark.Target.
@@ -11466,12 +11466,12 @@ func (b *TargetBuilder) Build() protorecord.Built[TargetView] {
 		return protorecord.Built[TargetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetView](b)
+	return protorecord.BuildPayload[TargetView](b)
 }
 
 // Target_DefinitionBuilder constructs message bonanza.model.starlark.Target.Definition.
 type Target_DefinitionBuilder struct {
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint16
 }
 
@@ -11481,7 +11481,7 @@ var _ protorecord.PayloadBuilder = (*Target_DefinitionBuilder)(nil)
 func (b *Target_DefinitionBuilder) SetAlias(value protorecord.Built[AliasView]) *Target_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1fc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -11493,7 +11493,7 @@ func (b *Target_DefinitionBuilder) SetAlias(value protorecord.Built[AliasView]) 
 func (b *Target_DefinitionBuilder) SetLabelSetting(value protorecord.Built[LabelSettingView]) *Target_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1fc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -11505,7 +11505,7 @@ func (b *Target_DefinitionBuilder) SetLabelSetting(value protorecord.Built[Label
 func (b *Target_DefinitionBuilder) SetPackageGroup(value protorecord.Built[PackageGroupView]) *Target_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1fc | 0x10
 	} else {
 		b.state &^= 0x10
@@ -11517,7 +11517,7 @@ func (b *Target_DefinitionBuilder) SetPackageGroup(value protorecord.Built[Packa
 func (b *Target_DefinitionBuilder) SetPredeclaredOutputFileTarget(value protorecord.Built[PredeclaredOutputFileTargetView]) *Target_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1fc | 0x20
 	} else {
 		b.state &^= 0x20
@@ -11529,7 +11529,7 @@ func (b *Target_DefinitionBuilder) SetPredeclaredOutputFileTarget(value protorec
 func (b *Target_DefinitionBuilder) SetRuleTarget(value protorecord.Built[RuleTargetView]) *Target_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1fc | 0x40
 	} else {
 		b.state &^= 0x40
@@ -11541,7 +11541,7 @@ func (b *Target_DefinitionBuilder) SetRuleTarget(value protorecord.Built[RuleTar
 func (b *Target_DefinitionBuilder) SetSourceFileTarget(value protorecord.Built[SourceFileTargetView]) *Target_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1fc | 0x80
 	} else {
 		b.state &^= 0x80
@@ -11553,7 +11553,7 @@ func (b *Target_DefinitionBuilder) SetSourceFileTarget(value protorecord.Built[S
 func (b *Target_DefinitionBuilder) SetTestSuite(value protorecord.Built[TestSuiteView]) *Target_DefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x1fc | 0x100
 	} else {
 		b.state &^= 0x100
@@ -11652,13 +11652,13 @@ func (b *Target_DefinitionBuilder) Build() protorecord.Built[Target_DefinitionVi
 		return protorecord.Built[Target_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Target_DefinitionView](b)
+	return protorecord.BuildPayload[Target_DefinitionView](b)
 }
 
 // TransitionBuilder constructs message bonanza.model.starlark.Transition.
 type TransitionBuilder struct {
 	oneofKindString  string
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -11676,7 +11676,7 @@ func (b *TransitionBuilder) SetExecGroup(value string) *TransitionBuilder {
 func (b *TransitionBuilder) SetNone(value protorecord.Built[wellknown.EmptyView]) *TransitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x7c | 0x8
 	} else {
 		b.state &^= 0x8
@@ -11688,7 +11688,7 @@ func (b *TransitionBuilder) SetNone(value protorecord.Built[wellknown.EmptyView]
 func (b *TransitionBuilder) SetTarget(value protorecord.Built[wellknown.EmptyView]) *TransitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x7c | 0x10
 	} else {
 		b.state &^= 0x10
@@ -11700,7 +11700,7 @@ func (b *TransitionBuilder) SetTarget(value protorecord.Built[wellknown.EmptyVie
 func (b *TransitionBuilder) SetUserDefined(value protorecord.Built[Transition_UserDefinedView]) *TransitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x7c | 0x20
 	} else {
 		b.state &^= 0x20
@@ -11712,7 +11712,7 @@ func (b *TransitionBuilder) SetUserDefined(value protorecord.Built[Transition_Us
 func (b *TransitionBuilder) SetUnconfigured(value protorecord.Built[wellknown.EmptyView]) *TransitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x7c | 0x40
 	} else {
 		b.state &^= 0x40
@@ -11817,13 +11817,13 @@ func (b *TransitionBuilder) Build() protorecord.Built[TransitionView] {
 		return protorecord.Built[TransitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TransitionView](b)
+	return protorecord.BuildPayload[TransitionView](b)
 }
 
 // Transition_UserDefinedBuilder constructs message bonanza.model.starlark.Transition.UserDefined.
 type Transition_UserDefinedBuilder struct {
 	oneofKindString  string
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
@@ -11841,7 +11841,7 @@ func (b *Transition_UserDefinedBuilder) SetIdentifier(value string) *Transition_
 func (b *Transition_UserDefinedBuilder) SetDefinition(value protorecord.Built[Transition_UserDefined_DefinitionView]) *Transition_UserDefinedBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -11931,7 +11931,7 @@ func (b *Transition_UserDefinedBuilder) Build() protorecord.Built[Transition_Use
 		return protorecord.Built[Transition_UserDefinedView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Transition_UserDefinedView](b)
+	return protorecord.BuildPayload[Transition_UserDefinedView](b)
 }
 
 // Transition_UserDefined_DefinitionBuilder constructs message bonanza.model.starlark.Transition.UserDefined.Definition.
@@ -12083,7 +12083,7 @@ func (b *Transition_UserDefined_DefinitionBuilder) Build() protorecord.Built[Tra
 		return protorecord.Built[Transition_UserDefined_DefinitionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Transition_UserDefined_DefinitionView](b)
+	return protorecord.BuildPayload[Transition_UserDefined_DefinitionView](b)
 }
 
 // BuildSettingOverrideListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.starlark.BuildSettingOverride,bonanza.model.starlark.BuildSettingOverrideListSummary>.

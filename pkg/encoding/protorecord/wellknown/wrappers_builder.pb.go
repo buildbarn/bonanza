@@ -72,7 +72,7 @@ func (b *DoubleValueBuilder) Build() protorecord.Built[DoubleValueView] {
 		return protorecord.Built[DoubleValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DoubleValueView](b)
+	return protorecord.BuildPayload[DoubleValueView](b)
 }
 
 // NewDoubleValueBuilderFromProto converts a regular message to a builder. If
@@ -150,7 +150,7 @@ func (b *FloatValueBuilder) Build() protorecord.Built[FloatValueView] {
 		return protorecord.Built[FloatValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FloatValueView](b)
+	return protorecord.BuildPayload[FloatValueView](b)
 }
 
 // NewFloatValueBuilderFromProto converts a regular message to a builder. If
@@ -228,7 +228,7 @@ func (b *Int64ValueBuilder) Build() protorecord.Built[Int64ValueView] {
 		return protorecord.Built[Int64ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Int64ValueView](b)
+	return protorecord.BuildPayload[Int64ValueView](b)
 }
 
 // NewInt64ValueBuilderFromProto converts a regular message to a builder. If
@@ -306,7 +306,7 @@ func (b *UInt64ValueBuilder) Build() protorecord.Built[UInt64ValueView] {
 		return protorecord.Built[UInt64ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UInt64ValueView](b)
+	return protorecord.BuildPayload[UInt64ValueView](b)
 }
 
 // NewUInt64ValueBuilderFromProto converts a regular message to a builder. If
@@ -384,7 +384,7 @@ func (b *Int32ValueBuilder) Build() protorecord.Built[Int32ValueView] {
 		return protorecord.Built[Int32ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Int32ValueView](b)
+	return protorecord.BuildPayload[Int32ValueView](b)
 }
 
 // NewInt32ValueBuilderFromProto converts a regular message to a builder. If
@@ -462,7 +462,7 @@ func (b *UInt32ValueBuilder) Build() protorecord.Built[UInt32ValueView] {
 		return protorecord.Built[UInt32ValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[UInt32ValueView](b)
+	return protorecord.BuildPayload[UInt32ValueView](b)
 }
 
 // NewUInt32ValueBuilderFromProto converts a regular message to a builder. If
@@ -543,7 +543,7 @@ func (b *BoolValueBuilder) Build() protorecord.Built[BoolValueView] {
 		return protorecord.Built[BoolValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BoolValueView](b)
+	return protorecord.BuildPayload[BoolValueView](b)
 }
 
 // NewBoolValueBuilderFromProto converts a regular message to a builder. If
@@ -621,7 +621,7 @@ func (b *StringValueBuilder) Build() protorecord.Built[StringValueView] {
 		return protorecord.Built[StringValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[StringValueView](b)
+	return protorecord.BuildPayload[StringValueView](b)
 }
 
 // NewStringValueBuilderFromProto converts a regular message to a builder. If
@@ -699,7 +699,7 @@ func (b *BytesValueBuilder) Build() protorecord.Built[BytesValueView] {
 		return protorecord.Built[BytesValueView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BytesValueView](b)
+	return protorecord.BuildPayload[BytesValueView](b)
 }
 
 // NewBytesValueBuilderFromProto converts a regular message to a builder. If

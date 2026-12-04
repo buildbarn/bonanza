@@ -73,7 +73,7 @@ func (b *AnnotationBuilder) Build() protorecord.Built[AnnotationView] {
 		return protorecord.Built[AnnotationView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AnnotationView](b)
+	return protorecord.BuildPayload[AnnotationView](b)
 }
 
 // NewAnnotationBuilderFromProto converts a regular message to a builder. If
@@ -134,7 +134,7 @@ func (b *LinkBuilder) Build() protorecord.Built[LinkView] {
 		return protorecord.Built[LinkView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LinkView](b)
+	return protorecord.BuildPayload[LinkView](b)
 }
 
 // NewLinkBuilderFromProto converts a regular message to a builder. If
@@ -200,7 +200,7 @@ func (b *LinkSetBuilder) Build() protorecord.Built[LinkSetView] {
 		return protorecord.Built[LinkSetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LinkSetView](b)
+	return protorecord.BuildPayload[LinkSetView](b)
 }
 
 // NewLinkSetBuilderFromProto converts a regular message to a builder. If
@@ -277,7 +277,7 @@ func (b *NotDirectlyEmbeddableBuilder) Build() protorecord.Built[NotDirectlyEmbe
 		return protorecord.Built[NotDirectlyEmbeddableView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[NotDirectlyEmbeddableView](b)
+	return protorecord.BuildPayload[NotDirectlyEmbeddableView](b)
 }
 
 // NewNotDirectlyEmbeddableBuilderFromProto converts a regular message to a builder. If
@@ -359,7 +359,7 @@ func (b *ContainsNotDirectlyEmbeddableBuilder) Build() protorecord.Built[Contain
 		return protorecord.Built[ContainsNotDirectlyEmbeddableView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ContainsNotDirectlyEmbeddableView](b)
+	return protorecord.BuildPayload[ContainsNotDirectlyEmbeddableView](b)
 }
 
 // NewContainsNotDirectlyEmbeddableBuilderFromProto converts a regular message to a builder. If
@@ -817,7 +817,7 @@ func (b *ScalarsBuilder) Build() protorecord.Built[ScalarsView] {
 		return protorecord.Built[ScalarsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ScalarsView](b)
+	return protorecord.BuildPayload[ScalarsView](b)
 }
 
 // NewScalarsBuilderFromProto converts a regular message to a builder. If
@@ -1071,7 +1071,7 @@ func (b *ExplicitPresenceBuilder) Build() protorecord.Built[ExplicitPresenceView
 		return protorecord.Built[ExplicitPresenceView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ExplicitPresenceView](b)
+	return protorecord.BuildPayload[ExplicitPresenceView](b)
 }
 
 // NewExplicitPresenceBuilderFromProto converts a regular message to a builder. If
@@ -1956,7 +1956,7 @@ func (b *RepeatedScalarsBuilder) Build() protorecord.Built[RepeatedScalarsView] 
 		return protorecord.Built[RepeatedScalarsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[RepeatedScalarsView](b)
+	return protorecord.BuildPayload[RepeatedScalarsView](b)
 }
 
 // NewRepeatedScalarsBuilderFromProto converts a regular message to a builder. If
@@ -1997,7 +1997,7 @@ type NestedBuilder struct {
 	f14                protorecord.Built[LinkSetView]
 	f15                string
 	oneofChoiceString  string
-	oneofChoicePayload protorecord.BuiltPayload
+	oneofChoicePayload protorecord.Built[[]byte]
 	state              uint16
 }
 
@@ -2057,7 +2057,7 @@ func (b *NestedBuilder) SetText(value string) *NestedBuilder {
 func (b *NestedBuilder) SetChoiceScalars(value protorecord.Built[ScalarsView]) *NestedBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofChoicePayload = value.BuiltPayload
+		b.oneofChoicePayload = value.Untyped()
 		b.state = b.state&^0x1c00 | 0x800
 	} else {
 		b.state &^= 0x800
@@ -2069,7 +2069,7 @@ func (b *NestedBuilder) SetChoiceScalars(value protorecord.Built[ScalarsView]) *
 func (b *NestedBuilder) SetChoiceLink(value protorecord.Built[LinkView]) *NestedBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofChoicePayload = value.BuiltPayload
+		b.oneofChoicePayload = value.Untyped()
 		b.state = b.state&^0x1c00 | 0x1000
 	} else {
 		b.state &^= 0x1000
@@ -2368,7 +2368,7 @@ func (b *NestedBuilder) Build() protorecord.Built[NestedView] {
 		return protorecord.Built[NestedView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[NestedView](b)
+	return protorecord.BuildPayload[NestedView](b)
 }
 
 // NewNestedBuilderFromProto converts a regular message to a builder. If

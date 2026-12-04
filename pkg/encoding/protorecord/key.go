@@ -59,7 +59,7 @@ func (k Key[TView]) View() TView {
 // Built returns the message in built form, so that it can be stored in
 // fields of messages under construction.
 func (k Key[TView]) Built() Built[TView] {
-	return NewBuilt[TView](keyBuilder(k.data))
+	return BuildPayload[TView](keyBuilder(k.data))
 }
 
 // keyBuilder is a PayloadBuilder for a message held by a key.

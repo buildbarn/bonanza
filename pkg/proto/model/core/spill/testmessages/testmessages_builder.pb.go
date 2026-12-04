@@ -160,7 +160,7 @@ func (b *OuterBuilder) Build() protorecord.Built[OuterView] {
 		return protorecord.Built[OuterView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[OuterView](b)
+	return protorecord.BuildPayload[OuterView](b)
 }
 
 // InnerBuilder constructs message bonanza.model.core.spill.testmessages.Inner.
@@ -256,5 +256,5 @@ func (b *InnerBuilder) Build() protorecord.Built[InnerView] {
 		return protorecord.Built[InnerView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[InnerView](b)
+	return protorecord.BuildPayload[InnerView](b)
 }

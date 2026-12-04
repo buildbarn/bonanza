@@ -126,7 +126,7 @@ func (b *StatusBuilder) Build() protorecord.Built[StatusView] {
 		return protorecord.Built[StatusView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[StatusView](b)
+	return protorecord.BuildPayload[StatusView](b)
 }
 
 // NewStatusBuilderFromProto converts a regular message to a builder. If

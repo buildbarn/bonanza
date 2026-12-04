@@ -127,5 +127,5 @@ func (b *CommonKeyDataBuilder) Build() protorecord.Built[CommonKeyDataView] {
 		return protorecord.Built[CommonKeyDataView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CommonKeyDataView](b)
+	return protorecord.BuildPayload[CommonKeyDataView](b)
 }

@@ -37,7 +37,7 @@ func (b *EmptyBuilder) Build() protorecord.Built[EmptyView] {
 	if b == nil {
 		return protorecord.Built[EmptyView]{}
 	}
-	return protorecord.NewBuilt[EmptyView](b)
+	return protorecord.BuildPayload[EmptyView](b)
 }
 
 // NewEmptyBuilderFromProto converts a regular message to a builder. If

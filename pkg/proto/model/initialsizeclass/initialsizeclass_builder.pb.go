@@ -12,7 +12,7 @@ import (
 
 // PreviousExecutionBuilder constructs message bonanza.model.initialsizeclass.PreviousExecution.
 type PreviousExecutionBuilder struct {
-	oneofOutcomePayload protorecord.BuiltPayload
+	oneofOutcomePayload protorecord.Built[[]byte]
 	state               uint8
 }
 
@@ -22,7 +22,7 @@ var _ protorecord.PayloadBuilder = (*PreviousExecutionBuilder)(nil)
 func (b *PreviousExecutionBuilder) SetFailed(value protorecord.Built[wellknown.EmptyView]) *PreviousExecutionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofOutcomePayload = value.BuiltPayload
+		b.oneofOutcomePayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x4
 	} else {
 		b.state &^= 0x4
@@ -34,7 +34,7 @@ func (b *PreviousExecutionBuilder) SetFailed(value protorecord.Built[wellknown.E
 func (b *PreviousExecutionBuilder) SetTimedOut(value protorecord.Built[wellknown.DurationView]) *PreviousExecutionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofOutcomePayload = value.BuiltPayload
+		b.oneofOutcomePayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x8
 	} else {
 		b.state &^= 0x8
@@ -46,7 +46,7 @@ func (b *PreviousExecutionBuilder) SetTimedOut(value protorecord.Built[wellknown
 func (b *PreviousExecutionBuilder) SetSucceeded(value protorecord.Built[wellknown.DurationView]) *PreviousExecutionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofOutcomePayload = value.BuiltPayload
+		b.oneofOutcomePayload = value.Untyped()
 		b.state = b.state&^0x1c | 0x10
 	} else {
 		b.state &^= 0x10
@@ -125,7 +125,7 @@ func (b *PreviousExecutionBuilder) Build() protorecord.Built[PreviousExecutionVi
 		return protorecord.Built[PreviousExecutionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PreviousExecutionView](b)
+	return protorecord.BuildPayload[PreviousExecutionView](b)
 }
 
 // PerSizeClassStatsBuilder constructs message bonanza.model.initialsizeclass.PerSizeClassStats.
@@ -246,7 +246,7 @@ func (b *PerSizeClassStatsBuilder) Build() protorecord.Built[PerSizeClassStatsVi
 		return protorecord.Built[PerSizeClassStatsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PerSizeClassStatsView](b)
+	return protorecord.BuildPayload[PerSizeClassStatsView](b)
 }
 
 // PreviousExecutionStatsBuilder constructs message bonanza.model.initialsizeclass.PreviousExecutionStats.
@@ -346,7 +346,7 @@ func (b *PreviousExecutionStatsBuilder) Build() protorecord.Built[PreviousExecut
 		return protorecord.Built[PreviousExecutionStatsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PreviousExecutionStatsView](b)
+	return protorecord.BuildPayload[PreviousExecutionStatsView](b)
 }
 
 // TagKeyDataBuilder constructs message bonanza.model.initialsizeclass.TagKeyData.
@@ -467,5 +467,5 @@ func (b *TagKeyDataBuilder) Build() protorecord.Built[TagKeyDataView] {
 		return protorecord.Built[TagKeyDataView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TagKeyDataView](b)
+	return protorecord.BuildPayload[TagKeyDataView](b)
 }

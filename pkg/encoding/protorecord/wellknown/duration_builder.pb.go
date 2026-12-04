@@ -97,7 +97,7 @@ func (b *DurationBuilder) Build() protorecord.Built[DurationView] {
 		return protorecord.Built[DurationView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DurationView](b)
+	return protorecord.BuildPayload[DurationView](b)
 }
 
 // NewDurationBuilderFromProto converts a regular message to a builder. If

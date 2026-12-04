@@ -24,7 +24,7 @@ func toTopLevelView[TView protorecord.ViewConstructor[TView], TBuilder protoreco
 		return model_core.TopLevelMessage[TView, object.LocalReference]{}, err
 	}
 	topLevel, metadata := model_core.SortAndSetReferences(model_core.NewPatchedMessage(
-		protorecord.CastBuilt[TView](protorecord.BuildPayload(m.Message)),
+		protorecord.BuildPayload[TView](m.Message),
 		m.Patcher,
 	))
 	for _, entry := range metadata {

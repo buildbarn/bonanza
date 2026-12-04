@@ -39,101 +39,97 @@ type PayloadBuilder interface {
 	AppendTo(dst []byte) []byte
 }
 
-// BuiltPayload is a payload whose contents are final, for which the
-// size of its marshaled form and its flags are known.
-// Payloads are typically messages, but may also be lists of messages
-// stored in the list layout (see BuildPayloadList), or data that has
-// already been marshaled (see BuildBytes). They can be stored in fields
-// of messages under construction, or be marshaled. The zero value does
-// not contain a payload, meaning that fields set to it are cleared.
+// Built is a payload whose contents are final, for which the size of
+// its marshaled form and its flags are known. Payloads are typically
+// messages, but may also be lists of messages stored in the list layout
+// (see BuildList), or data that has already been marshaled (see
+// BuildBytes). They can be stored in fields of messages under
+// construction, or be marshaled. The zero value does not contain a
+// payload, meaning that fields set to it are cleared.
+//
+// The type of the payload is identified by the type of its view (e.g.,
+// FooView for a message, or Repeated[FooView] for a list of messages),
+// which is only used to ensure that fields of messages under
+// construction can only be set to payloads of the right type. No views
+// are created. Payloads whose type is not known statically use
+// Built[[]byte], as any payload can be viewed as its marshaled form.
+// Untyped() converts payloads to this form, while BuildPayload()
+// converts them back.
 //
 // Messages are either built by calling Build() on a builder, or by
 // embedding a message in marshaled form (e.g., one obtained from a
 // view). In the latter case, indices of links contained in the message
 // may be rewritten when marshaling, as the message under construction
 // may have a different list of outgoing links.
-type BuiltPayload struct {
-	message   PayloadBuilder
+type Built[TView any] struct {
+	payload   PayloadBuilder
 	sizeBytes int
 	flags     PayloadFlags
 }
 
-var _ PayloadBuilder = BuiltPayload{}
+var _ PayloadBuilder = Built[[]byte]{}
 
-// BuildPayload computes the size of a payload under construction, and
-// whether it contains links, so that it can be stored in fields of
-// messages or be marshaled. The payload must not be modified afterwards
-// in ways that cause its size to change. Generic code that is not aware
-// of the type of a message can use this function, while other code
-// should call Build() on the builder instead.
-func BuildPayload(m PayloadBuilder) BuiltPayload {
-	switch v := m.(type) {
-	case BuiltPayload:
-		return v
-	case interface{ builtPayload() BuiltPayload }:
-		return v.builtPayload()
-	}
-	sizeBytes, flags := m.ComputeSize()
-	return BuiltPayload{
-		message:   m,
-		sizeBytes: sizeBytes,
-		flags:     flags,
-	}
-}
-
-// IsSet returns true if the BuiltPayload contains a payload.
-func (m BuiltPayload) IsSet() bool {
-	return m.message != nil
+// IsSet returns true if a payload is present.
+func (m Built[TView]) IsSet() bool {
+	return m.payload != nil
 }
 
 // SizeBytes returns the size of the marshaled payload.
-func (m BuiltPayload) SizeBytes() int {
+func (m Built[TView]) SizeBytes() int {
 	return m.sizeBytes
 }
 
 // ContainsLinks returns whether the payload contains any links.
-func (m BuiltPayload) ContainsLinks() bool {
+func (m Built[TView]) ContainsLinks() bool {
 	return m.flags&PayloadContainsLinks != 0
 }
 
 // Flags returns the flags of the payload, so that they can be
 // propagated to messages containing it.
-func (m BuiltPayload) Flags() PayloadFlags {
+func (m Built[TView]) Flags() PayloadFlags {
 	return m.flags
 }
 
 // ComputeSize returns the size of the marshaled payload, and its
 // flags. As these are known, it is constant time.
-func (m BuiltPayload) ComputeSize() (int, PayloadFlags) {
+func (m Built[TView]) ComputeSize() (int, PayloadFlags) {
 	return m.sizeBytes, m.flags
 }
 
 // AppendTo appends the marshaled payload to a buffer.
-func (m BuiltPayload) AppendTo(dst []byte) []byte {
-	if m.message == nil {
+func (m Built[TView]) AppendTo(dst []byte) []byte {
+	if m.payload == nil {
 		return dst
 	}
-	return m.message.AppendTo(dst)
+	return m.payload.AppendTo(dst)
 }
 
-// Built is a BuiltPayload that is known to be of a given type. The type
-// of the payload is identified by the type of its view (e.g., FooView
-// for a message, or Repeated[FooView] for a list of messages), which is
-// only used to ensure that fields of messages under construction can
-// only be set to messages of the right type. No views are created.
-type Built[TView any] struct {
-	BuiltPayload
+// Untyped converts a payload to a Built[[]byte], so that it can be
+// processed by code that is not aware of its type.
+func (m Built[TView]) Untyped() Built[[]byte] {
+	return Built[[]byte](m)
 }
 
-func (m Built[TView]) builtPayload() BuiltPayload {
-	return m.BuiltPayload
-}
-
-// NewBuilt computes the size of a message under construction, and its
-// flags. It is called by the Build() methods of
-// the builders generated by protoc-gen-go-builder.
-func NewBuilt[TView any](m PayloadBuilder) Built[TView] {
-	return Built[TView]{BuiltPayload: BuildPayload(m)}
+// BuildPayload computes the size of a payload under construction, and
+// its flags, so that it can be stored in fields of messages or be
+// marshaled. The payload must not be modified afterwards in ways that
+// cause its size to change. It is called by the Build() methods of the
+// builders generated by protoc-gen-go-builder. Generic code that is not
+// aware of the type of a payload can call BuildPayload[[]byte](). It
+// can also be used to convert a Built[[]byte] to a Built of a given
+// type, in which case it is the caller's responsibility to ensure that
+// the payload is of that type.
+func BuildPayload[TView any](m PayloadBuilder) Built[TView] {
+	if v, ok := m.(interface{ Untyped() Built[[]byte] }); ok {
+		// The payload has already been built.
+		return Built[TView](v.Untyped())
+	}
+	sizeBytes, flags := m.ComputeSize()
+	return Built[TView]{
+		payload:   m,
+		sizeBytes: sizeBytes,
+		flags:     flags,
+	}
 }
 
 // BuildAll calls Build() on each builder in a list, so that the
@@ -166,7 +162,7 @@ func FieldNumberForSetter[
 	TView any,
 ](setter func(TBuilderPtr, Built[TView]) TBuilderPtr) Number {
 	b := TBuilderPtr(new(TBuilder))
-	setter(b, Built[TView]{BuiltPayload: BuildPayload(emptyMessage{})})
+	setter(b, Built[TView](BuildPayload[[]byte](emptyMessage{})))
 	for fieldNumber := range RecordFieldNumbers(Marshal(b)) {
 		if fieldNumber == 0 {
 			panic("setter sets a field whose number exceeds MaximumRecordFieldNumber")
@@ -224,10 +220,10 @@ func (b bytesBuilder) AppendTo(dst []byte) []byte {
 }
 
 // BuildBytes converts a payload that has already been marshaled to a
-// BuiltPayload. It is used by generated code to store values of bytes
-// fields that have option deferred_payload set.
-func BuildBytes(b []byte) BuiltPayload {
-	return BuildPayload(bytesBuilder(b))
+// Built[[]byte]. It can be used to set bytes fields that have option
+// deferred_payload set.
+func BuildBytes(b []byte) Built[[]byte] {
+	return BuildPayload[[]byte](bytesBuilder(b))
 }
 
 // ListElement is the constraint for the elements of lists of messages
@@ -355,20 +351,13 @@ func AppendRepeatedBytesField[TElement ~string | ~[]byte](dst []byte, elements [
 // It can be marshaled and written to storage in the same way as
 // individual messages, and viewed using Repeated.
 func BuildList[TView RepeatedElement[TView]](elements []Built[TView]) Built[Repeated[TView]] {
-	return NewBuilt[Repeated[TView]](newListBuilder(elements))
+	return BuildPayload[Repeated[TView]](newListBuilder(elements))
 }
 
 // BuildPayloadList is identical to BuildList, except that it can be
 // used by generic code that is not aware of the types of the payloads.
-func BuildPayloadList(elements []BuiltPayload) BuiltPayload {
-	return BuildPayload(newListBuilder(elements))
-}
-
-// CastBuilt converts a payload that has been built, but whose type is
-// not known statically, to a Built of a given type. It is the caller's
-// responsibility to ensure that the payload is of that type.
-func CastBuilt[TView any](m BuiltPayload) Built[TView] {
-	return Built[TView]{BuiltPayload: m}
+func BuildPayloadList(elements []Built[[]byte]) Built[[]byte] {
+	return BuildPayload[[]byte](newListBuilder(elements))
 }
 
 // CheckMutable panics if a builder is modified after Build() has been
@@ -477,7 +466,7 @@ func NewEmbedded[TView Embeddable](view TView, slots []LinkSlot, getNewIndex fun
 			})
 		}
 	}
-	return NewBuilt[TView](e)
+	return BuildPayload[TView](e)
 }
 
 // VerbatimEmbeddable is implemented by views of messages that can be
@@ -499,7 +488,7 @@ func EmbedVerbatim[TView VerbatimEmbeddable](view TView) Built[TView] {
 	if !view.IsSet() {
 		return Built[TView]{}
 	}
-	return NewBuilt[TView](&verbatimMessage{
+	return BuildPayload[TView](&verbatimMessage{
 		data:  view.Raw(),
 		flags: viewFlags(view.ContainsLinks(), view),
 	})

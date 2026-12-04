@@ -49,7 +49,7 @@ func (c *protoClient[TAction, TEvent, TResult]) RunAction(ctx context.Context, p
 	actionData := protorecord.Marshal(
 		(&model_core_pb.TopLevelAnyBuilder{}).
 			SetFormat(model_format.NewProtoFormat(c.actionMessageType).Built()).
-			SetValue(protorecord.Marshal(action)),
+			SetValue(protorecord.BuildPayload[[]byte](action)),
 	)
 
 	var resultData []byte

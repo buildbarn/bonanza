@@ -97,7 +97,7 @@ func (b *TimestampBuilder) Build() protorecord.Built[TimestampView] {
 		return protorecord.Built[TimestampView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TimestampView](b)
+	return protorecord.BuildPayload[TimestampView](b)
 }
 
 // NewTimestampBuilderFromProto converts a regular message to a builder. If

@@ -73,7 +73,7 @@ func (b *EncryptingBinaryEncoderBuilder) Build() protorecord.Built[EncryptingBin
 		return protorecord.Built[EncryptingBinaryEncoderView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EncryptingBinaryEncoderView](b)
+	return protorecord.BuildPayload[EncryptingBinaryEncoderView](b)
 }
 
 // NewEncryptingBinaryEncoderBuilderFromProto converts a regular message to a builder. If
@@ -180,7 +180,7 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) Build() protorecord.
 		return protorecord.Built[EncryptingBinaryEncoderAdditionalDataInputView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EncryptingBinaryEncoderAdditionalDataInputView](b)
+	return protorecord.BuildPayload[EncryptingBinaryEncoderAdditionalDataInputView](b)
 }
 
 // NewEncryptingBinaryEncoderAdditionalDataInputBuilderFromProto converts a regular message to a builder. If
@@ -199,7 +199,7 @@ func NewEncryptingBinaryEncoderAdditionalDataInputBuilderFromProto(m *Encrypting
 
 // BinaryEncoderBuilder constructs message bonanza.model.encoding.BinaryEncoder.
 type BinaryEncoderBuilder struct {
-	oneofEncoderPayload protorecord.BuiltPayload
+	oneofEncoderPayload protorecord.Built[[]byte]
 	state               uint8
 }
 
@@ -209,7 +209,7 @@ var _ protorecord.PayloadBuilder = (*BinaryEncoderBuilder)(nil)
 func (b *BinaryEncoderBuilder) SetZstdCompressing(value protorecord.Built[wellknown.EmptyView]) *BinaryEncoderBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofEncoderPayload = value.BuiltPayload
+		b.oneofEncoderPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -221,7 +221,7 @@ func (b *BinaryEncoderBuilder) SetZstdCompressing(value protorecord.Built[wellkn
 func (b *BinaryEncoderBuilder) SetEncrypting(value protorecord.Built[EncryptingBinaryEncoderView]) *BinaryEncoderBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofEncoderPayload = value.BuiltPayload
+		b.oneofEncoderPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -295,7 +295,7 @@ func (b *BinaryEncoderBuilder) Build() protorecord.Built[BinaryEncoderView] {
 		return protorecord.Built[BinaryEncoderView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[BinaryEncoderView](b)
+	return protorecord.BuildPayload[BinaryEncoderView](b)
 }
 
 // NewBinaryEncoderBuilderFromProto converts a regular message to a builder. If

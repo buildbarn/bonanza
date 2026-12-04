@@ -139,7 +139,7 @@ func Unpatch[TView protorecord.ViewConstructor[TView], TReference any, TMetadata
 // is returned in marshaled form.
 func UnpatchPayload[TReference any, TMetadata ReferenceMetadata](
 	referencer ObjectReferencer[TReference, TMetadata],
-	m PatchedMessage[protorecord.BuiltPayload, TMetadata],
+	m PatchedMessage[protorecord.Built[[]byte], TMetadata],
 ) TopLevelMessage[[]byte, TReference] {
 	outgoingReferences := unpatchReferences(referencer, m.Patcher)
 	return NewTopLevelMessage(protorecord.Marshal(m.Message), outgoingReferences)

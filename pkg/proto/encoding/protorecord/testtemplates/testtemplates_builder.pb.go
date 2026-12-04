@@ -105,13 +105,13 @@ func (b *PairBuilder[TFirst, TSecond]) Build() protorecord.Built[PairView[TFirst
 		return protorecord.Built[PairView[TFirst, TSecond]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PairView[TFirst, TSecond]](b)
+	return protorecord.BuildPayload[PairView[TFirst, TSecond]](b)
 }
 
 // TreeBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.
 type TreeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
 	f4                []protorecord.Built[TLeaf]
-	oneofLevelPayload protorecord.BuiltPayload
+	oneofLevelPayload protorecord.Built[[]byte]
 	state             uint8
 }
 
@@ -119,7 +119,7 @@ type TreeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.Mess
 func (b *TreeBuilder[TLeaf, TSummary]) SetLeaf(value protorecord.Built[TLeaf]) *TreeBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
+		b.oneofLevelPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -131,7 +131,7 @@ func (b *TreeBuilder[TLeaf, TSummary]) SetLeaf(value protorecord.Built[TLeaf]) *
 func (b *TreeBuilder[TLeaf, TSummary]) SetParent(value protorecord.Built[Tree_ParentView[TLeaf, TSummary]]) *TreeBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
+		b.oneofLevelPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -233,7 +233,7 @@ func (b *TreeBuilder[TLeaf, TSummary]) Build() protorecord.Built[TreeView[TLeaf,
 		return protorecord.Built[TreeView[TLeaf, TSummary]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TreeView[TLeaf, TSummary]](b)
+	return protorecord.BuildPayload[TreeView[TLeaf, TSummary]](b)
 }
 
 // Tree_ParentBuilder constructs message bonanza.encoding.protorecord.testtemplates.Tree.Parent.
@@ -360,7 +360,7 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) Build() protorecord.Built[Tree_Par
 		return protorecord.Built[Tree_ParentView[TLeaf, TSummary]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Tree_ParentView[TLeaf, TSummary]](b)
+	return protorecord.BuildPayload[Tree_ParentView[TLeaf, TSummary]](b)
 }
 
 // ContainerBuilder constructs message bonanza.encoding.protorecord.testtemplates.Container.
@@ -547,7 +547,7 @@ func (b *ContainerBuilder) Build() protorecord.Built[ContainerView] {
 		return protorecord.Built[ContainerView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ContainerView](b)
+	return protorecord.BuildPayload[ContainerView](b)
 }
 
 // ScalarsTreeBuilder is an alias of bonanza.encoding.protorecord.testtemplates.Tree<bonanza.encoding.protorecord.testmessages.Scalars,bonanza.encoding.protorecord.testmessages.Annotation>.

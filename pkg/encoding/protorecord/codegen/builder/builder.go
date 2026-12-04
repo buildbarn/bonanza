@@ -102,7 +102,7 @@ func isRealOneof(field *schema.Field) bool {
 // single field, as opposed to having a field of their own. Accesses to
 // these fields are guarded by the number of the member that is set.
 // Messages share a single field regardless of their type, as they are
-// all stored as a BuiltPayload.
+// all stored as a Built[[]byte].
 func oneofSlotSuffix(field *schema.Field) string {
 	switch field.Kind {
 	case protoreflect.MessageKind:
@@ -333,7 +333,7 @@ func (gen *generator) scalarOf(field *schema.Field, enumType string) (scalar, er
 		if field.DeferredPayload {
 			// Payloads that may be provided before being
 			// marshaled are stored as built payloads.
-			return scalar{goType: gen.pv("BuiltPayload"), isZeroExpr: func(v string) string { return v + ".SizeBytes() == 0" }}, nil
+			return scalar{goType: gen.pv("Built") + "[[]byte]", isZeroExpr: func(v string) string { return v + ".SizeBytes() == 0" }}, nil
 		}
 		return scalar{goType: "[]byte", isZeroExpr: func(v string) string { return "len(" + v + ") == 0" }}, nil
 	default:
@@ -409,7 +409,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 					continue
 				}
 				declared[name] = struct{}{}
-				goType := gen.pv("BuiltPayload")
+				goType := gen.pv("Built") + "[[]byte]"
 				if oneofSlotSuffix(field) != "Payload" {
 					var err error
 					if goType, err = gen.storageType(field); err != nil {
@@ -461,7 +461,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	if hasState(message) {
 		g.P("b.state |= ", builtBit)
 	}
-	g.P("return ", gen.pv("NewBuilt"), "[", viewType, "](b)")
+	g.P("return ", gen.pv("BuildPayload"), "[", viewType, "](b)")
 	g.P("}")
 	g.P()
 	if !gen.packages.OmitRegularMessages() {
@@ -589,7 +589,7 @@ func (gen *generator) generateSetters(message *schema.Message, builderName strin
 					// cleared. Providing an unset value
 					// only clears this member.
 					g.P("if value.IsSet() {")
-					g.P("b.", name, " = value.BuiltPayload")
+					g.P("b.", name, " = value.Untyped()")
 					setOneof()
 					g.P("} else {")
 					g.P("b.state &^= ", codegen.RecordFieldBit(field))
@@ -622,21 +622,13 @@ func (gen *generator) generateSetters(message *schema.Message, builderName strin
 				g.P("}")
 				g.P()
 			} else if field.DeferredPayload {
-				g.P("// Set", field.GoName, " sets field ", field.Name, " to a payload that has")
-				g.P("// already been marshaled.")
-				g.P("func (b *", builderName, ") Set", field.GoName, "(value []byte) *", builderName, " {")
-				gen.checkMutable()
-				g.P("b.", name, " = ", gen.pv("BuildBytes"), "(value)")
-				setOneof()
-				g.P("return b")
-				g.P("}")
-				g.P()
-				g.P("// Set", field.GoName, "Deferred sets field ", field.Name, " to a payload that")
-				g.P("// has been built, but not marshaled yet. The payload is marshaled")
-				g.P("// when the enclosing message is marshaled, meaning that indices of")
-				g.P("// links contained in it may still be assigned afterwards. Links")
-				g.P("// contained in the payload are not flagged.")
-				g.P("func (b *", builderName, ") Set", field.GoName, "Deferred(value ", gen.pv("BuiltPayload"), ") *", builderName, " {")
+				g.P("// Set", field.GoName, " sets field ", field.Name, " to a payload. Payloads")
+				g.P("// that have already been marshaled can be provided using BuildBytes(),")
+				g.P("// while payloads that have been built can be provided using Untyped().")
+				g.P("// The payload is marshaled when the enclosing message is marshaled,")
+				g.P("// meaning that indices of links contained in it may still be assigned")
+				g.P("// afterwards. Links contained in the payload are not flagged.")
+				g.P("func (b *", builderName, ") Set", field.GoName, "(value ", gen.pv("Built"), "[[]byte]) *", builderName, " {")
 				gen.checkMutable()
 				g.P("b.", name, " = value")
 				setOneof()
@@ -746,7 +738,9 @@ func (gen *generator) generateFromProto(message *schema.Message, builderName str
 				g.P("b.Set", field.GoName, "(*", getter, ")")
 			}
 			g.P("}")
-		case field.DeferredPayload, isStateBool(field):
+		case field.DeferredPayload:
+			g.P("b.Set", field.GoName, "(", gen.pv("BuildBytes"), "(", getter, "))")
+		case isStateBool(field):
 			g.P("b.Set", field.GoName, "(", getter, ")")
 		default:
 			g.P("b.", fieldName(field), " = ", getter)
@@ -773,6 +767,8 @@ func (gen *generator) generateFromProto(message *schema.Message, builderName str
 				// A oneof member holding a nil message is
 				// marshaled as an empty message.
 				g.P("b.Set", field.GoName, "(", gen.pv("OrEmptyBuilder"), "(", g.QualifiedGoIdent(gen.fromProtoIdent(field.Message)), "(", value, ")).Build())")
+			} else if field.DeferredPayload {
+				g.P("b.Set", field.GoName, "(", gen.pv("BuildBytes"), "(", value, "))")
 			} else {
 				g.P("b.Set", field.GoName, "(", value, ")")
 			}

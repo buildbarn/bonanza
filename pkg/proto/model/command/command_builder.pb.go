@@ -275,7 +275,7 @@ func (b *CommandBuilder) Build() protorecord.Built[CommandView] {
 		return protorecord.Built[CommandView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CommandView](b)
+	return protorecord.BuildPayload[CommandView](b)
 }
 
 // PathPatternBuilder constructs message bonanza.model.command.PathPattern.
@@ -346,7 +346,7 @@ func (b *PathPatternBuilder) Build() protorecord.Built[PathPatternView] {
 		return protorecord.Built[PathPatternView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PathPatternView](b)
+	return protorecord.BuildPayload[PathPatternView](b)
 }
 
 // PathPattern_ChildBuilder constructs message bonanza.model.command.PathPattern.Child.
@@ -442,7 +442,7 @@ func (b *PathPattern_ChildBuilder) Build() protorecord.Built[PathPattern_ChildVi
 		return protorecord.Built[PathPattern_ChildView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[PathPattern_ChildView](b)
+	return protorecord.BuildPayload[PathPattern_ChildView](b)
 }
 
 // EnvironmentVariableBuilder constructs message bonanza.model.command.EnvironmentVariable.
@@ -534,7 +534,7 @@ func (b *EnvironmentVariableBuilder) Build() protorecord.Built[EnvironmentVariab
 		return protorecord.Built[EnvironmentVariableView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EnvironmentVariableView](b)
+	return protorecord.BuildPayload[EnvironmentVariableView](b)
 }
 
 // OutputsBuilder constructs message bonanza.model.command.Outputs.
@@ -634,7 +634,7 @@ func (b *OutputsBuilder) Build() protorecord.Built[OutputsView] {
 		return protorecord.Built[OutputsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[OutputsView](b)
+	return protorecord.BuildPayload[OutputsView](b)
 }
 
 // LogBuilder constructs message bonanza.model.command.Log.
@@ -730,7 +730,7 @@ func (b *LogBuilder) Build() protorecord.Built[LogView] {
 		return protorecord.Built[LogView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LogView](b)
+	return protorecord.BuildPayload[LogView](b)
 }
 
 // LogTimingBuilder constructs message bonanza.model.command.LogTiming.
@@ -884,7 +884,7 @@ func (b *LogTimingBuilder) Build() protorecord.Built[LogTimingView] {
 		return protorecord.Built[LogTimingView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[LogTimingView](b)
+	return protorecord.BuildPayload[LogTimingView](b)
 }
 
 // ActionBuilder constructs message bonanza.model.command.Action.
@@ -984,7 +984,7 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 		return protorecord.Built[ActionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ActionView](b)
+	return protorecord.BuildPayload[ActionView](b)
 }
 
 // WorkerIdPropertyBuilder constructs message bonanza.model.command.WorkerIdProperty.
@@ -1076,7 +1076,7 @@ func (b *WorkerIdPropertyBuilder) Build() protorecord.Built[WorkerIdPropertyView
 		return protorecord.Built[WorkerIdPropertyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[WorkerIdPropertyView](b)
+	return protorecord.BuildPayload[WorkerIdPropertyView](b)
 }
 
 // ResultBuilder constructs message bonanza.model.command.Result.
@@ -1288,7 +1288,7 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 		return protorecord.Built[ResultView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ResultView](b)
+	return protorecord.BuildPayload[ResultView](b)
 }
 
 // EnvironmentVariableListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.

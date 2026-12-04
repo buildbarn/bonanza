@@ -100,7 +100,7 @@ func (b *SubresourceIntegrityBuilder) Build() protorecord.Built[SubresourceInteg
 		return protorecord.Built[SubresourceIntegrityView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SubresourceIntegrityView](b)
+	return protorecord.BuildPayload[SubresourceIntegrityView](b)
 }
 
 // TargetBuilder constructs message bonanza.model.fetch.Target.
@@ -228,7 +228,7 @@ func (b *TargetBuilder) Build() protorecord.Built[TargetView] {
 		return protorecord.Built[TargetView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TargetView](b)
+	return protorecord.BuildPayload[TargetView](b)
 }
 
 // Target_HeaderBuilder constructs message bonanza.model.fetch.Target.Header.
@@ -320,7 +320,7 @@ func (b *Target_HeaderBuilder) Build() protorecord.Built[Target_HeaderView] {
 		return protorecord.Built[Target_HeaderView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Target_HeaderView](b)
+	return protorecord.BuildPayload[Target_HeaderView](b)
 }
 
 // ActionBuilder constructs message bonanza.model.fetch.Action.
@@ -420,7 +420,7 @@ func (b *ActionBuilder) Build() protorecord.Built[ActionView] {
 		return protorecord.Built[ActionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ActionView](b)
+	return protorecord.BuildPayload[ActionView](b)
 }
 
 // EventBuilder constructs message bonanza.model.fetch.Event.
@@ -537,12 +537,12 @@ func (b *EventBuilder) Build() protorecord.Built[EventView] {
 		return protorecord.Built[EventView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[EventView](b)
+	return protorecord.BuildPayload[EventView](b)
 }
 
 // ResultBuilder constructs message bonanza.model.fetch.Result.
 type ResultBuilder struct {
-	oneofOutcomePayload protorecord.BuiltPayload
+	oneofOutcomePayload protorecord.Built[[]byte]
 	state               uint8
 }
 
@@ -552,7 +552,7 @@ var _ protorecord.PayloadBuilder = (*ResultBuilder)(nil)
 func (b *ResultBuilder) SetFailure(value protorecord.Built[wellknown.StatusView]) *ResultBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofOutcomePayload = value.BuiltPayload
+		b.oneofOutcomePayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -564,7 +564,7 @@ func (b *ResultBuilder) SetFailure(value protorecord.Built[wellknown.StatusView]
 func (b *ResultBuilder) SetSuccess(value protorecord.Built[Result_SuccessView]) *ResultBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofOutcomePayload = value.BuiltPayload
+		b.oneofOutcomePayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -638,7 +638,7 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 		return protorecord.Built[ResultView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ResultView](b)
+	return protorecord.BuildPayload[ResultView](b)
 }
 
 // Result_SuccessBuilder constructs message bonanza.model.fetch.Result.Success.
@@ -734,5 +734,5 @@ func (b *Result_SuccessBuilder) Build() protorecord.Built[Result_SuccessView] {
 		return protorecord.Built[Result_SuccessView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Result_SuccessView](b)
+	return protorecord.BuildPayload[Result_SuccessView](b)
 }

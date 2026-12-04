@@ -46,7 +46,7 @@ func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGenerat
 	return c.newReferenceEqualIdentifierGenerator(model_core.NewSimpleTopLevelMessage[object.LocalReference](
 		protorecord.ToView((&model_core_pb.TopLevelAnyBuilder{}).
 			SetFormat((&model_format_pb.FormatBuilder{}).SetProto(keyType).Build()).
-			SetValue(data).
+			SetValue(protorecord.BuildBytes(data)).
 			Build()),
 	))
 }

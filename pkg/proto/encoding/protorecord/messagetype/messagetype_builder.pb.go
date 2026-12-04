@@ -100,7 +100,7 @@ func (b *TypeBuilder) Build() protorecord.Built[TypeView] {
 		return protorecord.Built[TypeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[TypeView](b)
+	return protorecord.BuildPayload[TypeView](b)
 }
 
 // Type_MessageBuilder constructs message bonanza.encoding.protorecord.messagetype.Type.Message.
@@ -196,5 +196,5 @@ func (b *Type_MessageBuilder) Build() protorecord.Built[Type_MessageView] {
 		return protorecord.Built[Type_MessageView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Type_MessageView](b)
+	return protorecord.BuildPayload[Type_MessageView](b)
 }

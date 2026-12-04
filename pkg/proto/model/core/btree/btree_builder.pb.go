@@ -12,7 +12,7 @@ import (
 
 // NodeBuilder constructs message bonanza.model.core.btree.Node.
 type NodeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
-	oneofLevelPayload protorecord.BuiltPayload
+	oneofLevelPayload protorecord.Built[[]byte]
 	state             uint8
 }
 
@@ -20,7 +20,7 @@ type NodeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.Mess
 func (b *NodeBuilder[TLeaf, TSummary]) SetLeaf(value protorecord.Built[TLeaf]) *NodeBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
+		b.oneofLevelPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -32,7 +32,7 @@ func (b *NodeBuilder[TLeaf, TSummary]) SetLeaf(value protorecord.Built[TLeaf]) *
 func (b *NodeBuilder[TLeaf, TSummary]) SetParent(value protorecord.Built[Node_ParentView[TLeaf, TSummary]]) *NodeBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
+		b.oneofLevelPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -106,7 +106,7 @@ func (b *NodeBuilder[TLeaf, TSummary]) Build() protorecord.Built[NodeView[TLeaf,
 		return protorecord.Built[NodeView[TLeaf, TSummary]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[NodeView[TLeaf, TSummary]](b)
+	return protorecord.BuildPayload[NodeView[TLeaf, TSummary]](b)
 }
 
 // Node_ParentBuilder constructs message bonanza.model.core.btree.Node.Parent.
@@ -204,5 +204,5 @@ func (b *Node_ParentBuilder[TLeaf, TSummary]) Build() protorecord.Built[Node_Par
 		return protorecord.Built[Node_ParentView[TLeaf, TSummary]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Node_ParentView[TLeaf, TSummary]](b)
+	return protorecord.BuildPayload[Node_ParentView[TLeaf, TSummary]](b)
 }
