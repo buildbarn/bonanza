@@ -146,7 +146,7 @@ func (c *prollyChunker[TNode, TMetadata]) PushSingle(node model_core.PatchedMess
 	// cuts are placed at the most optimal position, and the final
 	// object on this level respects the minimum number of objects
 	// and size.
-	messageSizeBytes := messageSizeBytes(node.Message)
+	messageSizeBytes, _ := node.Message.ComputeSize()
 	sizeBytes := node.Patcher.GetReferencesSizeBytes() + c.factory.elementOverheadBytes + messageSizeBytes
 	c.nodes = append(c.nodes, node)
 	c.cumulativeSizesBytes = append(c.cumulativeSizesBytes, c.cumulativeSizesBytes[len(c.cumulativeSizesBytes)-1]+sizeBytes)
@@ -313,10 +313,4 @@ func (c *prollyChunker[TNode, TMetadata]) PopMultiple(threshold PopThreshold) mo
 
 func (c *prollyChunker[TNode, TMetadata]) Discard() {
 	c.nodes.Discard()
-}
-
-// messageSizeBytes returns the size of the marshaled form of a node.
-func messageSizeBytes(m protorecord.PayloadBuilder) int {
-	sizeBytes, _ := m.ComputeSize()
-	return sizeBytes
 }
