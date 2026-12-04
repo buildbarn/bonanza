@@ -116,4 +116,11 @@ func TestReferenceMessagePatcher(t *testing.T) {
 		require.Empty(t, references)
 		require.Empty(t, metadata)
 	})
+
+	t.Run("MergeIntoItself", func(t *testing.T) {
+		// Merging a patcher into itself would cause the lists
+		// of references to contain cycles.
+		patcher := model_core.NewReferenceMessagePatcher[model_core.ReferenceMetadata]()
+		require.Panics(t, func() { patcher.Merge(patcher) })
+	})
 }

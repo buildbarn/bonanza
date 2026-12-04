@@ -31,18 +31,20 @@ func EmbedView[
 	view Message[TView, TReference],
 	createMetadata ReferenceMetadataCreator[TMetadata],
 ) protorecord.Built[TView] {
-	newIndices := map[int]*int{}
+	var newReferences map[int]*patchedReference
 	return protorecord.NewEmbedded(view.Message, func(oldIndex int) *int {
-		if newIndex, ok := newIndices[oldIndex]; ok {
-			return newIndex
+		if newReferences == nil {
+			newReferences = map[int]*patchedReference{}
+		} else if newReference, ok := newReferences[oldIndex]; ok {
+			return &newReference.link
 		}
-		newIndex := newUnassignedIndex()
-		patcher.addIndex(newIndex, MetadataEntry[TMetadata]{
+		newReference := newPatchedReference()
+		patcher.addPatchedReference(newReference, MetadataEntry[TMetadata]{
 			LocalReference: view.OutgoingReferences.GetOutgoingReference(oldIndex).GetLocalReference(),
 			Metadata:       createMetadata(oldIndex),
 		})
-		newIndices[oldIndex] = newIndex
-		return newIndex
+		newReferences[oldIndex] = newReference
+		return &newReference.link
 	})
 }
 

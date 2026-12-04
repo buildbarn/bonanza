@@ -31,28 +31,75 @@ type ReferenceMetadata interface {
 // outgoing reference to be created.
 type ReferenceMetadataCreator[T any] func(index int) T
 
-type referenceMessages[TMetadata ReferenceMetadata] struct {
-	metadata TMetadata
-	indices  []*int
+// patchedReference is a link contained in a message under
+// construction, whose index is assigned by SortAndSetReferences().
+// Links referring to the same outgoing reference form a singly linked
+// list, so that adding links does not require any allocations other
+// than that of the patchedReference itself.
+type patchedReference struct {
+	link int
+	next *patchedReference
 }
 
-// ReferenceMessagePatcher keeps track of all Reference messages that
-// are contained within a given Protobuf message. For each of these
-// Reference messages, it stores the actual object.LocalReference that
-// is associated with them.
+// unassignedLink is the value of links whose index has not been
+// assigned by SortAndSetReferences() yet. Attempting to marshal
+// messages containing them causes a panic.
+const unassignedLink = -1
+
+// newPatchedReference allocates a link whose index is assigned by
+// SortAndSetReferences().
+func newPatchedReference() *patchedReference {
+	return &patchedReference{link: unassignedLink}
+}
+
+// patchedReferences contains the metadata of an outgoing reference,
+// and the list of all links referring to it.
+type patchedReferences[TMetadata ReferenceMetadata] struct {
+	metadata       TMetadata
+	firstReference *patchedReference
+	// Pointer to the next field of the last link in the list, so
+	// that lists can be concatenated in constant time.
+	lastReference **patchedReference
+}
+
+// newPatchedReferences creates a list of links referring to an
+// outgoing reference, containing a single link.
+func newPatchedReferences[TMetadata ReferenceMetadata](metadata TMetadata, reference *patchedReference) patchedReferences[TMetadata] {
+	return patchedReferences[TMetadata]{
+		metadata:       metadata,
+		firstReference: reference,
+		lastReference:  &reference.next,
+	}
+}
+
+// append the links contained in another list to the current list.
+// Every link must be part of at most one list, as the list would
+// otherwise contain a cycle.
+func (l *patchedReferences[TMetadata]) append(other patchedReferences[TMetadata]) {
+	*l.lastReference = other.firstReference
+	l.lastReference = other.lastReference
+}
+
+// ReferenceMessagePatcher keeps track of all references that are
+// contained within a given message under construction. For each of
+// these references, it stores the actual object.LocalReference that is
+// associated with them.
 //
-// Once the Protobuf message has been fully constructed,
-// SortAndSetReferences() can be used to return a sorted, deduplicated
-// list of all outgoing references of the message, and to update the
-// indices in the Reference messages to refer to the correct outgoing
-// reference.
+// Once the message has been fully constructed, SortAndSetReferences()
+// can be used to return a sorted, deduplicated list of all outgoing
+// references of the message, and to assign the indices of the
+// references, so that they refer to the correct outgoing reference.
+//
+// Each reference is tracked by exactly one ReferenceMessagePatcher.
+// Merge() and MapReferenceMessagePatcherMetadata() therefore empty the
+// patcher whose references they take over.
 type ReferenceMessagePatcher[TMetadata ReferenceMetadata] struct {
-	messagesByReference map[object.LocalReference]referenceMessages[TMetadata]
-	height              int
+	references map[object.LocalReference]patchedReferences[TMetadata]
+	height     int
 }
 
 // NewReferenceMessagePatcher creates a new ReferenceMessagePatcher that
-// does not contain any Reference messages.
+// does not contain any references.
 func NewReferenceMessagePatcher[TMetadata ReferenceMetadata]() *ReferenceMessagePatcher[TMetadata] {
 	return &ReferenceMessagePatcher[TMetadata]{}
 }
@@ -75,22 +122,9 @@ type MetadataEntry[TMetadata any] struct {
 // reference can be stored in Reference fields of messages under
 // construction. Its index is assigned by SortAndSetReferences().
 func (p *ReferenceMessagePatcher[TMetadata]) AddReference(capturedObject MetadataEntry[TMetadata]) *model_core_pb.Reference {
-	index := newUnassignedIndex()
-	p.addIndex(index, capturedObject)
-	return (*model_core_pb.Reference)(index)
-}
-
-// unassignedIndex is the value of the indices of references that have
-// not been assigned by SortAndSetReferences() yet. Attempting to
-// marshal messages containing them causes a panic.
-const unassignedIndex = -1
-
-// newUnassignedIndex allocates storage for the index of a reference,
-// which is assigned by SortAndSetReferences().
-func newUnassignedIndex() *int {
-	index := new(int)
-	*index = unassignedIndex
-	return index
+	reference := newPatchedReference()
+	p.addPatchedReference(reference, capturedObject)
+	return (*model_core_pb.Reference)(&reference.link)
 }
 
 // AddDecodableReference is a helper function for
@@ -116,22 +150,20 @@ func (p *ReferenceMessagePatcher[TMetadata]) CaptureAndAddDecodableReference(
 	return p.AddDecodableReference(CopyDecodable(createdObject, capturedObject)), nil
 }
 
-func (p *ReferenceMessagePatcher[TMetadata]) addIndex(index *int, capturedObject MetadataEntry[TMetadata]) {
-	if p.messagesByReference == nil {
-		p.messagesByReference = map[object.LocalReference]referenceMessages[TMetadata]{}
+// addPatchedReference adds a newly allocated link to the list of links
+// referring to a given outgoing reference.
+func (p *ReferenceMessagePatcher[TMetadata]) addPatchedReference(patchedReference *patchedReference, capturedObject MetadataEntry[TMetadata]) {
+	if p.references == nil {
+		p.references = map[object.LocalReference]patchedReferences[TMetadata]{}
 	}
 	reference := capturedObject.LocalReference
-	if existingMessages, ok := p.messagesByReference[reference]; ok {
+	newReferences := newPatchedReferences(capturedObject.Metadata, patchedReference)
+	if existingReferences, ok := p.references[reference]; ok {
 		capturedObject.Metadata.Discard()
-		p.messagesByReference[reference] = referenceMessages[TMetadata]{
-			metadata: existingMessages.metadata,
-			indices:  append(p.messagesByReference[reference].indices, index),
-		}
+		existingReferences.append(newReferences)
+		p.references[reference] = existingReferences
 	} else {
-		p.messagesByReference[reference] = referenceMessages[TMetadata]{
-			metadata: capturedObject.Metadata,
-			indices:  []*int{index},
-		}
+		p.references[reference] = newReferences
 		p.maybeIncreaseHeight(reference.GetHeight() + 1)
 	}
 }
@@ -140,20 +172,23 @@ func (p *ReferenceMessagePatcher[TMetadata]) addIndex(index *int, capturedObject
 // method can be used when multiple Protobuf messages are combined into
 // a larger message, and are eventually stored as a single object.
 func (p *ReferenceMessagePatcher[TMetadata]) Merge(other *ReferenceMessagePatcher[TMetadata]) {
+	if p == other {
+		// Merging would cause the lists of links to contain
+		// cycles, and discard metadata that is still in use.
+		panic("attempted to merge a reference message patcher into itself")
+	}
 	// Reduce the worst-case time complexity by always merging the
 	// small map into the larger one.
-	if len(p.messagesByReference) < len(other.messagesByReference) {
-		p.messagesByReference, other.messagesByReference = other.messagesByReference, p.messagesByReference
+	if len(p.references) < len(other.references) {
+		p.references, other.references = other.references, p.references
 	}
-	for reference, newMessages := range other.messagesByReference {
-		if existingMessages, ok := p.messagesByReference[reference]; ok {
-			newMessages.metadata.Discard()
-			p.messagesByReference[reference] = referenceMessages[TMetadata]{
-				metadata: existingMessages.metadata,
-				indices:  append(existingMessages.indices, newMessages.indices...),
-			}
+	for reference, newReferences := range other.references {
+		if existingReferences, ok := p.references[reference]; ok {
+			newReferences.metadata.Discard()
+			existingReferences.append(newReferences)
+			p.references[reference] = existingReferences
 		} else {
-			p.messagesByReference[reference] = newMessages
+			p.references[reference] = newReferences
 		}
 	}
 	p.maybeIncreaseHeight(other.height)
@@ -161,15 +196,15 @@ func (p *ReferenceMessagePatcher[TMetadata]) Merge(other *ReferenceMessagePatche
 }
 
 func (p *ReferenceMessagePatcher[TMetadata]) empty() {
-	clear(p.messagesByReference)
+	clear(p.references)
 	p.height = 0
 }
 
 // Discard all resources owned by all metadata managed by this reference
 // message patcher.
 func (p *ReferenceMessagePatcher[TMetadata]) Discard() {
-	for _, messages := range p.messagesByReference {
-		messages.metadata.Discard()
+	for _, references := range p.references {
+		references.metadata.Discard()
 	}
 	p.empty()
 }
@@ -185,8 +220,8 @@ func (p *ReferenceMessagePatcher[TMetadata]) GetHeight() int {
 // references would have if an object were created with the current set
 // of outgoing references.
 func (p *ReferenceMessagePatcher[TMetadata]) GetReferencesSizeBytes() int {
-	for reference := range p.messagesByReference {
-		return reference.GetReferenceFormat().GetReferenceSizeBytes() * len(p.messagesByReference)
+	for reference := range p.references {
+		return reference.GetReferenceFormat().GetReferenceSizeBytes() * len(p.references)
 	}
 	return 0
 }
@@ -199,23 +234,23 @@ func (p *ReferenceMessagePatcher[TMetadata]) GetReferencesSizeBytes() int {
 func (p *ReferenceMessagePatcher[TMetadata]) SortAndSetReferences() (object.OutgoingReferencesList[object.LocalReference], []TMetadata) {
 	// Created a sorted list of outgoing references.
 	sortedReferences := referencesList{
-		Slice: make(ds.Slice[object.LocalReference], 0, len(p.messagesByReference)),
+		Slice: make(ds.Slice[object.LocalReference], 0, len(p.references)),
 	}
-	for reference := range p.messagesByReference {
+	for reference := range p.references {
 		sortedReferences.Slice = append(sortedReferences.Slice, reference)
 	}
 	sort.Sort(sortedReferences)
 
 	// Extract metadata associated with the references. Also assign
-	// indices to the Reference messages. These should both respect
+	// indices to the references. These should both respect
 	// the same order as the outgoing references.
-	sortedMetadata := make([]TMetadata, 0, len(p.messagesByReference))
+	sortedMetadata := make([]TMetadata, 0, len(p.references))
 	for i, reference := range sortedReferences.Slice {
-		referenceMessages := p.messagesByReference[reference]
-		for _, index := range referenceMessages.indices {
-			*index = i
+		references := p.references[reference]
+		for patchedReference := references.firstReference; patchedReference != nil; patchedReference = patchedReference.next {
+			patchedReference.link = i
 		}
-		sortedMetadata = append(sortedMetadata, referenceMessages.metadata)
+		sortedMetadata = append(sortedMetadata, references.metadata)
 	}
 	return object.OutgoingReferencesList[object.LocalReference](sortedReferences.Slice), sortedMetadata
 }
@@ -236,16 +271,17 @@ func (l referencesList) Less(i, j int) bool {
 // metadata mapped to other values, potentially of another type.
 func MapReferenceMessagePatcherMetadata[TOld, TNew ReferenceMetadata](pOld *ReferenceMessagePatcher[TOld], mapMetadata func(MetadataEntry[TOld]) TNew) *ReferenceMessagePatcher[TNew] {
 	pNew := &ReferenceMessagePatcher[TNew]{
-		messagesByReference: make(map[object.LocalReference]referenceMessages[TNew], len(pOld.messagesByReference)),
-		height:              pOld.height,
+		references: make(map[object.LocalReference]patchedReferences[TNew], len(pOld.references)),
+		height:     pOld.height,
 	}
-	for reference, oldMessages := range pOld.messagesByReference {
-		pNew.messagesByReference[reference] = referenceMessages[TNew]{
+	for reference, oldReferences := range pOld.references {
+		pNew.references[reference] = patchedReferences[TNew]{
 			metadata: mapMetadata(MetadataEntry[TOld]{
 				LocalReference: reference,
-				Metadata:       oldMessages.metadata,
+				Metadata:       oldReferences.metadata,
 			}),
-			indices: oldMessages.indices,
+			firstReference: oldReferences.firstReference,
+			lastReference:  oldReferences.lastReference,
 		}
 	}
 	pOld.empty()

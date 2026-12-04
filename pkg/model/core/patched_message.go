@@ -229,24 +229,23 @@ func newReferencesPatcher[TMetadata ReferenceMetadata](
 ) (protorecord.Built[protorecord.RepeatedLink[model_core_pb.Reference]], *ReferenceMessagePatcher[TMetadata]) {
 	// Construct a table for remapping references contained in the
 	// message to indices on the other message.
+	// The links are allocated together, as their number is known.
 	degree := outgoingReferences.GetDegree()
+	links := make([]patchedReference, degree)
 	references := make([]*model_core_pb.Reference, 0, degree)
-	for i := 0; i < degree; i++ {
-		references = append(references, (*model_core_pb.Reference)(newUnassignedIndex()))
-	}
 
 	// Create a new reference message patcher that contains the same
 	// references and metadata as the original message, but instead
 	// managing the table used for remapping.
 	patcher := &ReferenceMessagePatcher[TMetadata]{
-		messagesByReference: make(map[object.LocalReference]referenceMessages[TMetadata], degree),
-		height:              height,
+		references: make(map[object.LocalReference]patchedReferences[TMetadata], degree),
+		height:     height,
 	}
-	for i := 0; i < degree; i++ {
-		patcher.messagesByReference[outgoingReferences.GetOutgoingReference(i)] = referenceMessages[TMetadata]{
-			metadata: metadata[i],
-			indices:  []*int{(*int)(references[i])},
-		}
+	for i := range links {
+		patchedReference := &links[i]
+		patchedReference.link = unassignedLink
+		references = append(references, (*model_core_pb.Reference)(&patchedReference.link))
+		patcher.references[outgoingReferences.GetOutgoingReference(i)] = newPatchedReferences(metadata[i], patchedReference)
 	}
 	return protorecord.BuildRepeatedLink(references...), patcher
 }
