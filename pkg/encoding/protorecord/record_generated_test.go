@@ -49,15 +49,27 @@ func TestRecordGenerated(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	t.Run("ReferenceSet", func(t *testing.T) {
+	t.Run("RepeatedReference", func(t *testing.T) {
+		buildReferences := func(indices []uint32) protorecord.Built[protorecord.RepeatedMessage[model_core_pb.ReferenceView]] {
+			elements := make([]protorecord.Built[model_core_pb.ReferenceView], 0, len(indices))
+			for _, index := range indices {
+				elements = append(elements, (&model_core_pb.ReferenceBuilder{}).SetIndex(index).Build())
+			}
+			return protorecord.BuildRepeatedMessage(elements...)
+		}
+
 		for _, indices := range [][]uint32{{2}, {0, 2, 5}} {
 			data := (&model_core_pb.OpaqueBuilder{}).
 				SetValue([]byte("x")).
-				SetReferences((&model_core_pb.ReferenceSetBuilder{}).SetIndices(indices).Build()).Build().Marshal()
+				SetReferences(buildReferences(indices)).Build().Marshal()
 
 			v, err := protorecord.Parse[model_core_pb.OpaqueView](data, protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
-			require.Equal(t, indices, v.GetReferences().GetIndices())
+			var got []uint32
+			for _, reference := range v.GetReferences().All() {
+				got = append(got, reference.GetIndex())
+			}
+			require.Equal(t, indices, got)
 			require.True(t, v.ContainsLinks())
 
 			// The links can be located both with and without a schema.

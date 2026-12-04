@@ -96,7 +96,7 @@ func flattenReferenceIndices[TReference any](indices []uint32, outer object.Outg
 }
 
 // remappingOutgoingReferences is a wrapper for OutgoingReferences that
-// limits access to references contained in a ReferenceSet.
+// limits access to references contained in a list of references.
 type remappingOutgoingReferences[TReference any] struct {
 	indices []uint32
 	outer   object.OutgoingReferences[TReference]

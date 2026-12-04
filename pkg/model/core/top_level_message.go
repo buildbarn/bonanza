@@ -1,9 +1,6 @@
 package core
 
 import (
-	"math/bits"
-	"sync/atomic"
-
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/varint"
@@ -134,27 +131,15 @@ func UnmarshalTopLevelAny[TReference any](registry *reflection.Registry, m TopLe
 	return NewTopLevelMessage(message, m.OutgoingReferences), nil
 }
 
-var identityReferenceSetIndices atomic.Pointer[[]uint32]
-
-func init() {
-	var emptyIndices []uint32
-	identityReferenceSetIndices.Store(&emptyIndices)
-}
-
-// getIdentityReferenceSetIndices returns a list of zero-based indices
-// [0, 1, ..., degree-1] that can be used to construct a ReferenceSet
-// that contains all outgoing references of a top-level message.
-func getIdentityReferenceSetIndices(degree int) []uint32 {
-	indices := *identityReferenceSetIndices.Load()
-	if len(indices) < degree {
-		newLength := uint32(1 << bits.Len(uint(degree)))
-		indices = make([]uint32, 0, newLength)
-		for i := uint32(0); i < newLength; i++ {
-			indices = append(indices, i)
-		}
-		identityReferenceSetIndices.Store(&indices)
+// buildIdentityReferences returns a list of references having indices
+// [0, 1, ..., degree-1], referring to all outgoing references of a
+// top-level message.
+func buildIdentityReferences(degree int) protorecord.Built[protorecord.RepeatedMessage[model_core_pb.ReferenceView]] {
+	elements := make([]protorecord.Built[model_core_pb.ReferenceView], 0, degree)
+	for i := range uint32(degree) {
+		elements = append(elements, (&model_core_pb.ReferenceBuilder{}).SetIndex(i).Build())
 	}
-	return indices[:degree]
+	return protorecord.BuildRepeatedMessage(elements...)
 }
 
 // ComputeTopLevelMessageReference computes the local reference of an

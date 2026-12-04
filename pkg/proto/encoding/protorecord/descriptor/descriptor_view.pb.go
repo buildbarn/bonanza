@@ -255,11 +255,6 @@ func (MessageRecordView) validate(r protorecord.Region, maximumDepth, linkTableS
 			}
 		case 6:
 			payload := field.Region.Raw()
-			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.descriptor.MessageRecord", "is_link_set", err)
-			}
-		case 7:
-			payload := field.Region.Raw()
 			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
@@ -300,15 +295,9 @@ func (v MessageRecordView) GetIsLink() bool {
 	return protorecord.DecodeLastBool(payload)
 }
 
-// GetIsLinkSet returns the value of field is_link_set.
-func (v MessageRecordView) GetIsLinkSet() bool {
-	payload, _ := protorecord.GetRecordSingularField(v.Region(), 6)
-	return protorecord.DecodeLastBool(payload)
-}
-
 // GetTypeParameterCount returns the value of field type_parameter_count.
 func (v MessageRecordView) GetTypeParameterCount() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Region(), 7)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 6)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
@@ -329,7 +318,7 @@ func (v MessageRecordView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v MessageRecordView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Message, 0x1ec, 0x28, func(num protorecord.FieldNumber, element protorecord.Message) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xec, 0x28, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 2:
 			return FieldRecordView{Message: element}.HasUnknownFields()

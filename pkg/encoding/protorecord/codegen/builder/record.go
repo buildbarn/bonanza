@@ -103,13 +103,6 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 	case message.IsLink:
 		// Links are stored as plain 4-byte indices.
 		g.P("return 4, ", gen.pv("PayloadContainsLinks"), "|", gen.pv("PayloadContainsLinksOrUnknownFields"))
-	case message.IsLinkSet:
-		// Sets of links are stored as plain 4-byte indices or
-		// packed lists of them.
-		g.P("if len(b.indices) == 0 {")
-		g.P("return 0, 0")
-		g.P("}")
-		g.P("return ", gen.pv("ComputeLinkSetSizeBytes"), "(len(b.indices)), ", gen.pv("PayloadContainsLinks"), "|", gen.pv("PayloadContainsLinksOrUnknownFields"))
 	default:
 		g.P("var mask uint64")
 		g.P("payloadsSize := 0")
@@ -179,11 +172,6 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		g.P("}")
 		g.P()
 		return nil
-	case message.IsLinkSet:
-		g.P("return ", gen.pv("AppendLinkSet"), "(dst, b.indices)")
-		g.P("}")
-		g.P()
-		return nil
 	}
 	fields := recordFields(message)
 	if len(fields) == 0 {
@@ -241,13 +229,9 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 			g.P("sizes[n], layouts[n] = ", name, ".FieldSize()")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("sizes[n] = ", name, ".SizeBytes()")
-			if field.IsLinkSet() {
-				g.P("layouts[n] = ", gen.pv("LinkSetLayout"), "(sizes[n])")
-			} else {
-				g.P("if ", name, ".ContainsLinks() {")
-				g.P("layouts[n] = ", gen.pv("FieldLayoutLinkOrMessageWithLinks"))
-				g.P("}")
-			}
+			g.P("if ", name, ".ContainsLinks() {")
+			g.P("layouts[n] = ", gen.pv("FieldLayoutLinkOrMessageWithLinks"))
+			g.P("}")
 		default:
 			s, err := gen.recordScalarOf(field)
 			if err != nil {
@@ -314,11 +298,6 @@ func (u recordUnit) mask() string {
 func (gen *generator) oneofGroupKey(field *schema.Field) (string, error) {
 	slot := fieldName(field)
 	if field.Kind == protoreflect.MessageKind {
-		if field.IsLinkSet() {
-			// Sets of links have a field layout that depends
-			// on their size.
-			return fmt.Sprint("link_set:", field.Number), nil
-		}
 		return "message:" + slot, nil
 	}
 	s, err := gen.recordScalarOf(field)

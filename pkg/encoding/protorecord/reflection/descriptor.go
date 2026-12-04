@@ -295,14 +295,6 @@ func (m MessageDescriptor) IsLink() bool {
 	return m.record().GetIsLink()
 }
 
-// IsLinkSet returns whether the message has option
-// bonanza.encoding.protorecord.link_set set, meaning that it is stored as a
-// plain 4-byte index or a packed list of indices, as opposed to a
-// record.
-func (m MessageDescriptor) IsLinkSet() bool {
-	return m.record().GetIsLinkSet()
-}
-
 // FieldDescriptor contains the schema of a field of a message. The
 // zero value does not refer to any field.
 type FieldDescriptor struct {

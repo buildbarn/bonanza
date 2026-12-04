@@ -155,14 +155,6 @@ func (gen *generator) generateRecordValidate(message *schema.Message, viewName s
 		g.P("}")
 		setMessage()
 		return nil
-	case message.IsLinkSet:
-		// Sets of links are stored as plain 4-byte indices or
-		// packed lists of them.
-		g.P("if err := ", gen.pv("ValidateLinkSet"), "(r.Raw(), linkTableSize); err != nil {")
-		g.P("return err")
-		g.P("}")
-		setMessage()
-		return nil
 	}
 	g.P("record, err := ", gen.pv("ParseRecord"), "(r)")
 	g.P("if err != nil {")
@@ -214,7 +206,7 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 	// permitted to be present, as they may have been written using
 	// a schema in which the field is repeated. A repeated field
 	// holding a single zero value is stored as zero bytes.
-	isMessage := field.Kind == protoreflect.MessageKind && !field.IsLinkSet()
+	isMessage := field.Kind == protoreflect.MessageKind
 	isBytes := field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind
 	if !(isMessage || isBytes) {
 		// The payload is inspected directly, as opposed to
@@ -223,15 +215,6 @@ func (gen *generator) generateRecordValidateField(field *schema.Field, fieldErro
 	}
 
 	switch {
-	case field.Kind == protoreflect.MessageKind && field.IsLinkSet():
-		// Sets of links have an encoding of their own, which
-		// may use the packed layout.
-		g.P("if err := ", gen.pv("ValidateLinkSet"), "(payload, linkTableSize); err != nil {")
-		g.P("return ", fieldError("err"))
-		g.P("}")
-		g.P("if expectedKind := ", gen.pv("LinkSetLayout"), "(len(payload)); field.Layout != expectedKind {")
-		g.P("return ", fieldError(gen.pv("FieldLayoutError")+"(field.Layout, expectedKind)"))
-		g.P("}")
 	case field.Kind == protoreflect.MessageKind:
 		childView := gen.fieldViewType(field)
 		g.P("if err := ", gen.pv("ValidateMessageField"), "[", childView, "](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {")
@@ -296,14 +279,7 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 	case field.Kind == protoreflect.MessageKind:
 		viewType := gen.fieldViewType(field)
 		g.P("func (v ", viewName, ") ", getter, "() ", viewType, " {")
-		if field.IsLinkSet() {
-			// Sets of links may use the packed layout,
-			// which is not to be interpreted as multiple
-			// values.
-			g.P("return ", viewType, "{Message: ", gen.pv("GetRecordLinkSet"), "(v.Message, ", num, ")}")
-		} else {
-			g.P("return ", gen.newFieldView(field, gen.pv("GetRecordMessage")+"(v.Message, "+strconv.Itoa(int(num))+")"))
-		}
+		g.P("return ", gen.newFieldView(field, gen.pv("GetRecordMessage")+"(v.Message, "+strconv.Itoa(int(num))+")"))
 		g.P("}")
 	default:
 		s, err := gen.fieldRecordScalar(field)
@@ -327,10 +303,10 @@ func (gen *generator) generateRecordAccessor(viewName string, field *schema.Fiel
 	return nil
 }
 
-// generateLinkAccessors generates accessors for the indices stored in
-// messages that are links or sets of links. As the contents of these
-// messages are opaque, they don't declare any fields for which
-// accessors would otherwise be generated.
+// generateLinkAccessors generates accessors for the index stored in
+// messages that are links. As the contents of these messages are
+// opaque, they don't declare any fields for which accessors would
+// otherwise be generated.
 func (gen *generator) generateLinkAccessors(message *schema.Message, viewName string) {
 	g := gen.g
 	switch {
@@ -339,14 +315,6 @@ func (gen *generator) generateLinkAccessors(message *schema.Message, viewName st
 		g.P("// GetIndex returns the index of the link.")
 		g.P("func (v ", viewName, ") GetIndex() uint32 {")
 		g.P("return uint32(", gen.pv("DecodeFixed"), "(v.Raw()))")
-		g.P("}")
-		g.P()
-	case message.IsLinkSet:
-		// Sets of links are stored as plain 4-byte indices or
-		// packed lists of them.
-		g.P("// GetIndices returns the indices of the links contained in the set.")
-		g.P("func (v ", viewName, ") GetIndices() []uint32 {")
-		g.P("return ", gen.pv("GetLinkSetIndices"), "(v.Raw())")
 		g.P("}")
 		g.P()
 	}
@@ -375,8 +343,6 @@ func (gen *generator) generateRecordLinkSlots(message *schema.Message, viewName 
 		g.P("if len(v.Raw()) == 4 {")
 		g.P("dst = append(dst, ", slot, "{Offset: offset, Index: uint32(", gen.pv("DecodeFixed"), "(v.Raw()))})")
 		g.P("}")
-	case message.IsLinkSet:
-		g.P("dst = ", gen.pv("AppendLinkSetSlots"), "(dst, v.Raw(), offset)")
 	default:
 		// The field layouts stored in records suffice to locate
 		// all links, including those in unknown fields.
@@ -398,8 +364,6 @@ func (gen *generator) generateContainsLinks(message *schema.Message, viewName st
 	switch {
 	case message.IsLink:
 		g.P("return v.IsSet()")
-	case message.IsLinkSet:
-		g.P("return len(v.Raw()) > 0")
 	default:
 		// Unknown fields may contain links, so the field layouts
 		// need to be inspected.
@@ -419,9 +383,8 @@ func (gen *generator) generateHasUnknownFields(message *schema.Message, viewName
 	g.P("// are unknown to the schema, either directly or in messages nested in")
 	g.P("// it.")
 	g.P("func (v ", viewName, ") HasUnknownFields() bool {")
-	if message.IsLink || message.IsLinkSet {
-		// Links and sets of links are opaque, and don't have
-		// any fields.
+	if message.IsLink {
+		// Links are opaque, and don't have any fields.
 		g.P("return false")
 		g.P("}")
 		g.P()
@@ -429,7 +392,7 @@ func (gen *generator) generateHasUnknownFields(message *schema.Message, viewName
 	}
 	var messageFields []*schema.Field
 	for _, field := range message.Fields {
-		if field.Kind == protoreflect.MessageKind && !field.IsLinkSet() && (field.Message == nil || !field.Message.IsLink) {
+		if field.Kind == protoreflect.MessageKind && (field.Message == nil || !field.Message.IsLink) {
 			messageFields = append(messageFields, field)
 		}
 	}

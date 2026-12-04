@@ -147,72 +147,6 @@ func NewLinkBuilderFromProto(m *Link) *LinkBuilder {
 	return b
 }
 
-// LinkSetBuilder constructs message bonanza.encoding.protorecord.testmessages.LinkSet.
-type LinkSetBuilder struct {
-	indices []uint32
-	state   uint8
-}
-
-var _ protorecord.PayloadBuilder = (*LinkSetBuilder)(nil)
-
-// AddIndices adds the index of a link to the set.
-func (b *LinkSetBuilder) AddIndices(value uint32) *LinkSetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.indices = append(b.indices, value)
-	return b
-}
-
-// SetIndices sets the indices of the links contained in the set.
-// Indices need to be provided in strictly increasing order.
-func (b *LinkSetBuilder) SetIndices(values []uint32) *LinkSetBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.indices = values
-	return b
-}
-
-// GetIndices returns the indices of the links contained in the set.
-// Elements of the slice may be modified to update indices in place.
-func (b *LinkSetBuilder) GetIndices() []uint32 {
-	return b.indices
-}
-
-// ComputeSize returns the size of the marshaled message, and its
-// flags.
-func (b *LinkSetBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
-	if len(b.indices) == 0 {
-		return 0, 0
-	}
-	return protorecord.ComputeLinkSetSizeBytes(len(b.indices)), protorecord.PayloadContainsLinks | protorecord.PayloadContainsLinksOrUnknownFields
-}
-
-// AppendTo appends the marshaled message to a buffer.
-func (b *LinkSetBuilder) AppendTo(dst []byte) []byte {
-	return protorecord.AppendLinkSet(dst, b.indices)
-}
-
-// Build freezes the message, so that it can be stored in fields of
-// other messages under construction, or be marshaled. The builder
-// may no longer be modified afterwards. Calling Build() on a nil
-// builder yields an unset message, so that fields set to it are
-// cleared.
-func (b *LinkSetBuilder) Build() protorecord.Built[LinkSetView] {
-	if b == nil {
-		return protorecord.Built[LinkSetView]{}
-	}
-	b.state |= 0x1
-	return protorecord.BuildPayload[LinkSetView](b)
-}
-
-// NewLinkSetBuilderFromProto converts a regular message to a builder. If
-// the message is nil, nil is returned.
-func NewLinkSetBuilderFromProto(m *LinkSet) *LinkSetBuilder {
-	if m == nil {
-		return nil
-	}
-	b := &LinkSetBuilder{}
-	return b
-}
-
 // NotDirectlyEmbeddableBuilder constructs message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable.
 type NotDirectlyEmbeddableBuilder struct {
 	f1    string
@@ -1582,7 +1516,6 @@ type NestedBuilder struct {
 	f5                 protorecord.Built[protorecord.RepeatedMessage[NestedView]]
 	f12                protorecord.Built[LinkView]
 	f13                protorecord.Built[protorecord.RepeatedMessage[LinkView]]
-	f14                protorecord.Built[LinkSetView]
 	f15                string
 	oneofChoiceString  string
 	oneofChoicePayload protorecord.Built[[]byte]
@@ -1674,13 +1607,6 @@ func (b *NestedBuilder) SetLinks(value protorecord.Built[protorecord.RepeatedMes
 	return b
 }
 
-// SetLinkSet sets field link_set. Providing an unset value clears the field.
-func (b *NestedBuilder) SetLinkSet(value protorecord.Built[LinkSetView]) *NestedBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f14 = value
-	return b
-}
-
 // SetSecret sets field secret.
 func (b *NestedBuilder) SetSecret(value string) *NestedBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
@@ -1730,11 +1656,6 @@ func (b *NestedBuilder) HasChoiceLink() bool {
 // HasLink returns whether field link is set.
 func (b *NestedBuilder) HasLink() bool {
 	return b.f12.IsSet()
-}
-
-// HasLinkSet returns whether field link_set is set.
-func (b *NestedBuilder) HasLinkSet() bool {
-	return b.f14.IsSet()
 }
 
 // GetSecret returns the value of field secret.
@@ -1802,11 +1723,6 @@ func (b *NestedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 		payloadsSize += elementsSize
 		flags |= b.f13.Flags()
 	}
-	if b.f14.IsSet() {
-		mask |= 0x8000
-		payloadsSize += b.f14.SizeBytes()
-		flags |= b.f14.Flags()
-	}
 	if !(len(b.f15) == 0) {
 		mask |= 0x10000
 		payloadsSize += len(b.f15)
@@ -1817,8 +1733,8 @@ func (b *NestedBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 // AppendTo appends the marshaled message to a buffer.
 func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
-	var sizes [10]int
-	var layouts [10]protorecord.FieldLayout
+	var sizes [9]int
+	var layouts [9]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
@@ -1883,12 +1799,6 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 		sizes[n], layouts[n] = b.f13.FieldSize()
 		n++
 	}
-	if b.f14.IsSet() {
-		mask |= 0x8000
-		sizes[n] = b.f14.SizeBytes()
-		layouts[n] = protorecord.LinkSetLayout(sizes[n])
-		n++
-	}
 	if !(len(b.f15) == 0) {
 		mask |= 0x10000
 		sizes[n] = len(b.f15)
@@ -1924,9 +1834,6 @@ func (b *NestedBuilder) AppendTo(dst []byte) []byte {
 	}
 	if mask&0x4000 != 0 {
 		dst = b.f13.AppendFieldTo(dst)
-	}
-	if mask&0x8000 != 0 {
-		dst = b.f14.AppendTo(dst)
 	}
 	if mask&0x10000 != 0 {
 		dst = append(dst, b.f15...)
@@ -1982,9 +1889,6 @@ func NewNestedBuilderFromProto(m *Nested) *NestedBuilder {
 			built = append(built, NewLinkBuilderFromProto(element).Build())
 		}
 		b.SetLinks(protorecord.BuildRepeatedMessage(built...))
-	}
-	if value := m.GetLinkSet(); value != nil {
-		b.SetLinkSet(NewLinkSetBuilderFromProto(value).Build())
 	}
 	b.f15 = m.GetSecret()
 	switch m.WhichChoice() {

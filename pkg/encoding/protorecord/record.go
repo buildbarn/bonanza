@@ -71,8 +71,7 @@ const (
 	// FieldLayoutPackedScalarsOrLinks indicates that the field
 	// holds two or more scalar values, stored in the packed layout.
 	// The stride stored in the header of the packed list is zero
-	// if and only if the values are links, which is only the case
-	// for sets of links.
+	// if and only if the values are links.
 	FieldLayoutPackedScalarsOrLinks FieldLayout = 3
 )
 
@@ -515,18 +514,6 @@ func GetRecordMessage(m Message, num FieldNumber) Message {
 		// using a schema in which the field is repeated.
 		l := NewValidatedList(payload)
 		return Message{region: l.At(l.count - 1)}
-	}
-	return Message{region: payload}
-}
-
-// GetRecordLinkSet returns a field containing a set of links contained
-// in a validated record. Unlike GetRecordMessage(), it does not
-// interpret packed lists as multiple values. If the field is absent,
-// the returned Message is not set.
-func GetRecordLinkSet(m Message, num FieldNumber) Message {
-	payload, _, ok := GetRecordFieldWithLayout(m.region, num)
-	if !ok {
-		return Message{}
 	}
 	return Message{region: payload}
 }

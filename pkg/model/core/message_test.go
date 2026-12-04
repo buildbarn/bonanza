@@ -16,26 +16,33 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func TestFlattenReferenceSet(t *testing.T) {
+func TestFlattenReferences(t *testing.T) {
 	reference1 := object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 100, 0, 0, 0)
 	reference2 := object.MustNewSHA256V1LocalReference("46d71098267fa33992257c061ba8fc48017e2bcac8f9ac3be8853c8337ec896e", 200, 0, 0, 0)
 	reference3 := object.MustNewSHA256V1LocalReference("e1d1549332e44eddf28662dda4ca1aae36c3dcd597cd63b3c69737f88afd75d5", 300, 0, 0, 0)
 	outer := object.OutgoingReferencesList[object.LocalReference]{reference1, reference2, reference3}
 
-	t.Run("Empty", func(t *testing.T) {
-		outgoingReferences, err := model_core.FlattenReferenceSet(
-			model_core.NewMessage(model_core.MustBuildView[model_core_pb.ReferenceSetView](&model_core_pb.ReferenceSetBuilder{}), object.OutgoingReferences[object.LocalReference](outer)),
+	buildReferences := func(indices ...uint32) protorecord.Built[protorecord.RepeatedMessage[model_core_pb.ReferenceView]] {
+		elements := make([]protorecord.Built[model_core_pb.ReferenceView], 0, len(indices))
+		for _, index := range indices {
+			elements = append(elements, (&model_core_pb.ReferenceBuilder{}).SetIndex(index).Build())
+		}
+		return protorecord.BuildRepeatedMessage(elements...)
+	}
+	flatten := func(indices ...uint32) (object.OutgoingReferences[object.LocalReference], error) {
+		return model_core.FlattenReferences(
+			model_core.NewMessage(protorecord.ToView(buildReferences(indices...)), object.OutgoingReferences[object.LocalReference](outer)),
 		)
+	}
+
+	t.Run("Empty", func(t *testing.T) {
+		outgoingReferences, err := flatten()
 		require.NoError(t, err)
 		require.Equal(t, 0, outgoingReferences.GetDegree())
 	})
 
 	t.Run("Unsorted", func(t *testing.T) {
-		_, err := model_core.FlattenReferenceSet(
-			model_core.NewMessage(model_core.MustBuildView[model_core_pb.ReferenceSetView]((&model_core_pb.ReferenceSetBuilder{}).
-				AddIndices(2).
-				AddIndices(0)), object.OutgoingReferences[object.LocalReference](outer)),
-		)
+		_, err := flatten(2, 0)
 		require.Error(t, err)
 	})
 
@@ -43,24 +50,18 @@ func TestFlattenReferenceSet(t *testing.T) {
 		// Messages containing indices that are out of bounds
 		// are rejected when they are unmarshaled. Encountering
 		// them afterwards indicates a programming error.
-		data := (&model_core_pb.ReferenceSetBuilder{}).
-			AddIndices(0).
-			AddIndices(3).Build().Marshal()
-		_, err := model_format.NewProto[model_core_pb.ReferenceSetView]().Unmarshal(data, outer.GetDegree())
+		data := (&model_core_pb.OpaqueBuilder{}).SetReferences(buildReferences(0, 3)).Build().Marshal()
+		_, err := model_format.NewProto[model_core_pb.OpaqueView]().Unmarshal(data, outer.GetDegree())
 		require.Equal(t, codes.InvalidArgument, status.Code(err))
 		require.ErrorContains(t, err, "link index 3 is out of range, as the link table only has 3 entries")
-		referenceSet := util.Must(protorecord.Parse[model_core_pb.ReferenceSetView](data, protorecord.UnknownLinkTableSize))
+		opaque := util.Must(protorecord.Parse[model_core_pb.OpaqueView](data, protorecord.UnknownLinkTableSize))
 		require.Panics(t, func() {
-			model_core.FlattenReferenceSet(model_core.NewMessage(referenceSet, object.OutgoingReferences[object.LocalReference](outer)))
+			model_core.FlattenReferences(model_core.NewMessage(opaque.GetReferences(), object.OutgoingReferences[object.LocalReference](outer)))
 		})
 	})
 
 	t.Run("Subset", func(t *testing.T) {
-		outgoingReferences, err := model_core.FlattenReferenceSet(
-			model_core.NewMessage(model_core.MustBuildView[model_core_pb.ReferenceSetView]((&model_core_pb.ReferenceSetBuilder{}).
-				AddIndices(0).
-				AddIndices(2)), object.OutgoingReferences[object.LocalReference](outer)),
-		)
+		outgoingReferences, err := flatten(0, 2)
 		require.NoError(t, err)
 		require.Equal(t, 2, outgoingReferences.GetDegree())
 		require.Equal(t, reference1, outgoingReferences.GetOutgoingReference(0))

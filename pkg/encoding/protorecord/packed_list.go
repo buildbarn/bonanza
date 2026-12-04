@@ -7,8 +7,7 @@ import (
 )
 
 // The packed layout is used to store repeated scalar fields, other than
-// strings and bytes, and sets of links. Unlike the list layout, it
-// contains no sizes, as all values have the same width. This permits
+// strings and bytes. Unlike the list layout, it contains no sizes, as all values have the same width. This permits
 // constant time access to any value.
 //
 // Packed lists always hold n > 1 values, as fields holding fewer values
@@ -309,20 +308,6 @@ func AppendPaddedUint(dst []byte, v uint64, sizeBytes int) []byte {
 		}
 	}
 	return dst
-}
-
-// DecodePacked decodes all values of a packed list that has already
-// been validated. It is used to obtain the indices of sets of links.
-func DecodePacked[T any](b []byte, decode func([]byte) T) []T {
-	p := readPacked(b)
-	if p.count == 0 {
-		return nil
-	}
-	values := make([]T, 0, p.count)
-	for i := range p.count {
-		values = append(values, decode(p.At(i)))
-	}
-	return values
 }
 
 // ValidatePacked validates the header of a packed list, and calls a

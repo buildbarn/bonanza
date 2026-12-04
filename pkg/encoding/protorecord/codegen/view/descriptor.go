@@ -82,7 +82,6 @@ func (*generator) newFileDescriptorData(file *schema.File, dependencies []*schem
 		messageData := codegen.MessageDescriptorData{
 			FullName:           message.FullName,
 			IsLink:             message.IsLink,
-			IsLinkSet:          message.IsLinkSet,
 			TypeParameterCount: len(message.TypeParameters),
 		}
 		for _, field := range message.Fields {

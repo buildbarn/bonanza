@@ -1,7 +1,6 @@
 package protorecord
 
 import (
-	"encoding/binary"
 	"errors"
 	"fmt"
 )
@@ -150,34 +149,6 @@ func NewRepeatedMessageFromValidatedField[T RepeatedMessageElement[T]](m Message
 	return RepeatedMessage[T]{repeatedList: newRepeatedListFromValidatedField(m, num)}
 }
 
-// The encoding of sets of links (messages having option
-// bonanza.encoding.protorecord.link_set) in the record layout follows the same
-// rules as repeated fields: an empty set is stored as zero bytes, a set
-// containing a single link is stored as a plain 4-byte index, and
-// larger sets are stored as packed lists of indices.
-
-// ValidateLinkSet validates the encoding of a set of links, and checks
-// that all of them have an index below linkTableSize.
-func ValidateLinkSet(b []byte, linkTableSize int) error {
-	switch len(b) {
-	case 0:
-		return nil
-	case LinkSizeBytes:
-		return ValidateLinkIndex(b, linkTableSize)
-	}
-	p, err := parsePackedStructure(b)
-	if err != nil {
-		return err
-	}
-	if !p.hasLinks {
-		return errors.New("packed list of links does not have stride zero")
-	}
-	if p.count < 2 {
-		return errSingletonPacked
-	}
-	return validatePackedLinkIndices(p, linkTableSize)
-}
-
 // ValidateMessageField validates the elements of a field holding
 // messages, and checks that the flags indicating whether elements
 // contain links match their contents. As messages of any type may
@@ -198,57 +169,4 @@ func ValidateMessageField[TView interface {
 		}
 		return nil
 	})
-}
-
-// LinkSetLayout returns the field layout of a field containing a set of
-// links, given the size of its encoded form.
-func LinkSetLayout(sizeBytes int) FieldLayout {
-	switch sizeBytes {
-	case 0:
-		return FieldLayoutValueWithoutLinks
-	case LinkSizeBytes:
-		return FieldLayoutLinkOrMessageWithLinks
-	default:
-		return FieldLayoutPackedScalarsOrLinks
-	}
-}
-
-// ComputeLinkSetSizeBytes returns the size of a set of links containing
-// a given number of links.
-func ComputeLinkSetSizeBytes(count int) int {
-	if count == 1 {
-		return LinkSizeBytes
-	}
-	return ComputePackedSizeBytes(count, LinkSizeBytes)
-}
-
-// AppendLinkSet appends a set of links to a byte slice.
-func AppendLinkSet(dst []byte, indices []uint32) []byte {
-	if len(indices) == 1 {
-		return binary.LittleEndian.AppendUint32(dst, indices[0])
-	}
-	return AppendPackedLinks(dst, indices)
-}
-
-// GetLinkSetIndices returns the indices of the links contained in a
-// validated set of links.
-func GetLinkSetIndices(b []byte) []uint32 {
-	if len(b) == LinkSizeBytes {
-		return []uint32{binary.LittleEndian.Uint32(b)}
-	}
-	return DecodePacked(b, func(value []byte) uint32 {
-		return binary.LittleEndian.Uint32(value)
-	})
-}
-
-// AppendLinkSetSlots appends the locations of the indices of the links
-// contained in a validated set of links.
-func AppendLinkSetSlots(dst []LinkSlot, b []byte, offset int) []LinkSlot {
-	if len(b) == LinkSizeBytes {
-		return append(dst, LinkSlot{Offset: offset, Index: binary.LittleEndian.Uint32(b)})
-	}
-	ForEachPackedValue(b, offset, func(value []byte, valueOffset int) {
-		dst = append(dst, LinkSlot{Offset: valueOffset, Index: binary.LittleEndian.Uint32(value)})
-	})
-	return dst
 }

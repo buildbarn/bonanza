@@ -245,7 +245,6 @@ func RecordFieldsMask(fields []*schema.Field) string {
 // pkg/proto/encoding/protorecord/protorecord.proto.
 const (
 	linkOptionNumber                  protowire.Number = 66944
-	linkSetOptionNumber               protowire.Number = 66945
 	deferredPayloadOptionNumber       protowire.Number = 66946
 	notDirectlyEmbeddableOptionNumber protowire.Number = 66947
 )
@@ -285,15 +284,6 @@ func IsLink(message protoreflect.MessageDescriptor) bool {
 	return ok && options != nil && hasMessageOption(options, linkOptionNumber)
 }
 
-// IsLinkSet returns whether a message has option
-// bonanza.encoding.protorecord.link_set set, meaning that it is encoded as a
-// plain 4-byte index or a packed list of 4-byte indices in the record
-// layout.
-func IsLinkSet(message protoreflect.MessageDescriptor) bool {
-	options, ok := message.Options().(*descriptorpb.MessageOptions)
-	return ok && options != nil && hasMessageOption(options, linkSetOptionNumber)
-}
-
 // IsNotDirectlyEmbeddable returns whether a message has option
 // bonanza.encoding.protorecord.not_directly_embeddable set, meaning that
 // its views can only be embedded as part of an enclosing message.
@@ -312,18 +302,12 @@ func IsDeferredPayload(field protoreflect.FieldDescriptor) bool {
 }
 
 // checkLinkMessage returns an error if a message that is declared to be
-// a link or a set of links declares any fields. The contents of such
-// messages are opaque, and are accessed through methods that are
-// generated specifically for them.
+// a link declares any fields. The contents of such messages are opaque,
+// and are accessed through methods that are generated specifically for
+// them.
 func checkLinkMessage(message *schema.Message) error {
-	if !message.IsLink && !message.IsLinkSet {
-		return nil
-	}
-	if message.IsLink && message.IsLinkSet {
-		return fmt.Errorf("message %s cannot both be a link and a set of links", message.FullName)
-	}
-	if len(message.Fields) != 0 {
-		return fmt.Errorf("message %s is a link or a set of links, meaning it may not declare any fields", message.FullName)
+	if message.IsLink && len(message.Fields) != 0 {
+		return fmt.Errorf("message %s is a link, meaning it may not declare any fields", message.FullName)
 	}
 	return nil
 }
@@ -348,12 +332,6 @@ func (p *Packages) CheckRecordFields(message *schema.Message) error {
 		}
 		if field.DeferredPayload && (field.Kind != protoreflect.BytesKind || field.IsList) {
 			return fmt.Errorf("field %s has option deferred_payload set, which is only supported for singular bytes fields", field.FullName)
-		}
-		if field.IsList && field.Message != nil && field.Message.IsLinkSet {
-			// Elements of lists are either links or
-			// records, meaning sets of links stored in the
-			// packed layout cannot be told apart.
-			return fmt.Errorf("field %s is a repeated set of links, which is not supported", field.FullName)
 		}
 		if err := checkNotDirectlyEmbeddableUses(field); err != nil {
 			return err

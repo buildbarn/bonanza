@@ -198,8 +198,7 @@ func TestRecursiveComputer(t *testing.T) {
 							SetValue((&model_core_pb.OpaqueBuilder{}).
 								SetValue(marshalTestMessage(&wrapperspb.UInt64Value{
 									Value: 12200160415121876738,
-								})).
-								SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build()).Build()).
+								})).Build()).Build()).
 						Build()).Build()).Build()), evaluations.Message[0])
 	})
 
@@ -1001,8 +1000,7 @@ func TestRecursiveComputer(t *testing.T) {
 		).Return(lookupResultView(
 			(&model_evaluation_cache_pb.LookupResultBuilder{}).
 				SetHitValue((&model_core_pb.OpaqueBuilder{}).
-					SetValue(marshalTestMessage(&wrapperspb.UInt64Value{Value: 26})).
-					SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build()),
+					SetValue(marshalTestMessage(&wrapperspb.UInt64Value{Value: 26})).Build()),
 		), nil)
 
 		require.NoError(
@@ -1064,8 +1062,7 @@ func TestRecursiveComputer(t *testing.T) {
 		// returning lists of keys in descending order.
 		newKeysLeaf := func(n uint32) *model_evaluation_pb.KeysBuilder {
 			return (&model_evaluation_pb.KeysBuilder{}).SetLeaf((&model_core_pb.AnyBuilder{}).
-				SetValue(protorecordtest.EmbedWithSameLinks(util.Must(marshalTestTopLevelAny(model_core.NewSimpleTopLevelMessage[object.LocalReference](proto.Message(&wrapperspb.UInt32Value{Value: n})))).Message)).
-				SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build())
+				SetValue(protorecordtest.EmbedWithSameLinks(util.Must(marshalTestTopLevelAny(model_core.NewSimpleTopLevelMessage[object.LocalReference](proto.Message(&wrapperspb.UInt32Value{Value: n})))).Message)).Build())
 		}
 		inlineKeys := func(keys ...protorecord.Built[model_evaluation_pb.KeysView]) protorecord.Built[model_core_spill_pb.SpillableListView[model_evaluation_cache_pb.LookupResult_InitialView, model_evaluation_pb.KeysView]] {
 			return (&model_core_spill_pb.SpillableListBuilder[model_evaluation_cache_pb.LookupResult_InitialView, model_evaluation_pb.KeysView]{}).

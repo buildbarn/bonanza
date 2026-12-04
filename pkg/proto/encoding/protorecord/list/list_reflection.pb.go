@@ -9,7 +9,7 @@ import (
 
 const rawListFileDescriptor = "" +
 	"\x14\xf0\x00" +
-	"\x8c\x02\x98\xdcbonanza.encoding.protorecord.list.List" +
+	"\x8c\x01\x98\xdcbonanza.encoding.protorecord.list.List" +
 	"\xbc\x04 $(,elements\x01\r\x01\x01bonanza.encoding.protorecord.list"
 
 // ListFileDescriptor contains the schema of bonanza.build/pkg/proto/encoding/protorecord/list/list.pr.

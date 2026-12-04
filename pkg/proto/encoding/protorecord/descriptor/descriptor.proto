@@ -49,11 +49,6 @@ message MessageRecord {
   // record.
   bool is_link = 5;
 
-  // Whether the message has option bonanza.encoding.protorecord.link_set set,
-  // meaning that it is stored as zero or more 4-byte indices, as
-  // opposed to a record.
-  bool is_link_set = 6;
-
   // If the message is a template, the number of its type parameters.
   // Type parameters are referred to by their index, in the order in
   // which they are declared. Messages nested in a template share its
@@ -61,7 +56,7 @@ message MessageRecord {
   // used directly. Registries expand instances of templates on demand,
   // yielding descriptors in which type parameters have been replaced
   // by type arguments.
-  uint32 type_parameter_count = 7;
+  uint32 type_parameter_count = 6;
 }
 
 // Descriptor of a field of a message.

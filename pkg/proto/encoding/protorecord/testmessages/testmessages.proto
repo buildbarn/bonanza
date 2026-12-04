@@ -30,12 +30,6 @@ message Link {
   };
 }
 
-// A set of links, which is stored as zero or more 4-byte indices.
-message LinkSet {
-  option (bonanza.encoding.protorecord.link_set) = {
-  };
-}
-
 // A message whose views can only be embedded as part of an enclosing
 // message.
 message NotDirectlyEmbeddable {
@@ -128,7 +122,6 @@ message Nested {
 
   Link link = 12;
   repeated Link links = 13;
-  LinkSet link_set = 14;
 
   string secret = 15 [debug_redact = true];
 }

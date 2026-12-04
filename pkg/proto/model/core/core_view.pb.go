@@ -293,78 +293,6 @@ func (v WeakDecodableReferenceView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
 }
 
-// ReferenceSetView is a read-only view of message bonanza.model.core.ReferenceSet.
-type ReferenceSetView struct {
-	protorecord.Message
-}
-
-// FromValidatedRegion creates a view of a message contained in a
-// region of a buffer that has already been validated. It is
-// provided, so that generic code can create views of a given type.
-func (ReferenceSetView) FromValidatedRegion(r protorecord.Region) ReferenceSetView {
-	return ReferenceSetView{Message: r.ValidatedMessage()}
-}
-
-// Type returns the type of message bonanza.model.core.ReferenceSet. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (ReferenceSetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("ReferenceSet").Build())).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.core.ReferenceSet
-// contained in a region of a buffer, and returns a view of it. The
-// view refers to the data in the buffer, which must therefore not be
-// modified while the view is in use. As it has a value receiver, it can
-// be called against the zero value of the view.
-//
-// The message may contain up to maximumDepth levels of nested
-// messages. All links contained in the message must have an index
-// below linkTableSize, which is the number of entries in the table
-// that links refer to.
-func (v ReferenceSetView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (ReferenceSetView, error) {
-	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
-		return ReferenceSetView{}, err
-	}
-	return ReferenceSetView{Message: r.ValidatedMessage()}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.core.ReferenceSet.
-func (ReferenceSetView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(maximumDepth); err != nil {
-		return err
-	}
-	if err := protorecord.ValidateLinkSet(r.Raw(), linkTableSize); err != nil {
-		return err
-	}
-	return nil
-}
-
-// GetIndices returns the indices of the links contained in the set.
-func (v ReferenceSetView) GetIndices() []uint32 {
-	return protorecord.GetLinkSetIndices(v.Raw())
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v ReferenceSetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendLinkSetSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v ReferenceSetView) ContainsLinks() bool {
-	return len(v.Raw()) > 0
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v ReferenceSetView) HasUnknownFields() bool {
-	return false
-}
-
 // TopLevelAnyView is a read-only view of message bonanza.model.core.TopLevelAny.
 type TopLevelAnyView struct {
 	protorecord.Message
@@ -525,12 +453,8 @@ func (AnyView) validate(r protorecord.Region, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.model.core.Any", "value", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if err := protorecord.ValidateLinkSet(payload, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Any", "references", err)
-			}
-			if expectedKind := protorecord.LinkSetLayout(len(payload)); field.Layout != expectedKind {
-				return protorecord.FieldError("bonanza.model.core.Any", "references", protorecord.FieldLayoutError(field.Layout, expectedKind))
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -549,8 +473,8 @@ func (v AnyView) GetValue() TopLevelAnyView {
 }
 
 // GetReferences returns the value of field references.
-func (v AnyView) GetReferences() ReferenceSetView {
-	return ReferenceSetView{Message: protorecord.GetRecordLinkSet(v.Message, 2)}
+func (v AnyView) GetReferences() protorecord.RepeatedMessage[ReferenceView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[ReferenceView](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -636,12 +560,8 @@ func (OpaqueView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 				return protorecord.FieldError("bonanza.model.core.Opaque", "value", err)
 			}
 		case 2:
-			payload := field.Region.Raw()
-			if err := protorecord.ValidateLinkSet(payload, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[ReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.Opaque", "references", err)
-			}
-			if expectedKind := protorecord.LinkSetLayout(len(payload)); field.Layout != expectedKind {
-				return protorecord.FieldError("bonanza.model.core.Opaque", "references", protorecord.FieldLayoutError(field.Layout, expectedKind))
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -661,8 +581,8 @@ func (v OpaqueView) GetValue() []byte {
 }
 
 // GetReferences returns the value of field references.
-func (v OpaqueView) GetReferences() ReferenceSetView {
-	return ReferenceSetView{Message: protorecord.GetRecordLinkSet(v.Message, 2)}
+func (v OpaqueView) GetReferences() protorecord.RepeatedMessage[ReferenceView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[ReferenceView](v.Message, 2)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links

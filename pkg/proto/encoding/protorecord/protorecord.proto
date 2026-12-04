@@ -27,17 +27,6 @@ extend google.protobuf.MessageOptions {
   // index through methods GetIndex() and SetIndex().
   google.protobuf.Empty link = 66944;
 
-  // Declares that the message is a set of links.
-  //
-  // The message must not declare any fields, as its contents are
-  // opaque. Instead of being stored as a record, the message is stored
-  // like a repeated field: an empty set as zero bytes, a set containing
-  // a single link as a plain 4-byte index, and larger sets as packed
-  // lists of 4-byte indices that are flagged as holding links.
-  // Generated code provides access to the indices through methods
-  // GetIndices() and SetIndices().
-  google.protobuf.Empty link_set = 66945;
-
   // Declares that views of the message can't be embedded into other
   // messages under construction directly (e.g., using
   // model_core.Patch()). They can still be embedded as part of an

@@ -29,14 +29,10 @@ type recordField struct {
 func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 	md := m.Descriptor()
 	// Regular messages cannot hold the indices of links, as
-	// messages that are links or sets of links don't declare any
-	// fields. Marshal these as a link having index zero and an
-	// empty set of links, respectively.
-	switch {
-	case IsLink(md):
+	// messages that are links don't declare any fields. Marshal
+	// these as a link having index zero.
+	if IsLink(md) {
 		return binary.LittleEndian.AppendUint32(nil, 0), true, nil
-	case IsLinkSet(md):
-		return nil, false, nil
 	}
 
 	fieldDescriptors := md.Fields()
@@ -80,9 +76,7 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 			}
 			field.payload = payload
 			field.hasLinks = hasLinks
-			if IsLinkSet(fd.Message()) {
-				field.layout = protorecord.LinkSetLayout(len(payload))
-			} else if hasLinks {
+			if hasLinks {
 				field.layout = protorecord.FieldLayoutLinkOrMessageWithLinks
 			}
 		case fd.IsList():

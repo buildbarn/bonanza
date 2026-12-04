@@ -89,13 +89,9 @@ func TestMarshalRecord(t *testing.T) {
 // message, in the order in which they are marshaled.
 func appendLinkIndices(indices []uint32, m protoreflect.Message) []uint32 {
 	// Regular messages cannot hold the indices of links. Links are
-	// marshaled as having index zero, and sets of links as being
-	// empty.
-	switch descriptor := m.Descriptor(); {
-	case codegen.IsLink(descriptor):
+	// marshaled as having index zero.
+	if codegen.IsLink(m.Descriptor()) {
 		return append(indices, 0)
-	case codegen.IsLinkSet(descriptor):
-		return indices
 	}
 	fields := m.Descriptor().Fields()
 	for i := 0; i < fields.Len(); i++ {

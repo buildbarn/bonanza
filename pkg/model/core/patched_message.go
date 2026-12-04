@@ -8,6 +8,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_format "bonanza.build/pkg/model/format"
+	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
 )
 
@@ -216,17 +217,20 @@ func MarshalAndEncodeKeyed[TMetadata ReferenceMetadata](
 	}, nil
 }
 
-func newReferenceSetIndicesPatcher[TMetadata ReferenceMetadata](
+func newReferencesPatcher[TMetadata ReferenceMetadata](
 	outgoingReferences object.OutgoingReferences[object.LocalReference],
 	metadata []TMetadata,
 	height int,
-) ([]uint32, *ReferenceMessagePatcher[TMetadata]) {
+) (protorecord.Built[protorecord.RepeatedMessage[model_core_pb.ReferenceView]], *ReferenceMessagePatcher[TMetadata]) {
 	// Construct a table for remapping references contained in the
 	// message to indices on the other message.
 	degree := outgoingReferences.GetDegree()
-	indices := make([]uint32, 0, degree)
+	references := make([]*model_core_pb.ReferenceBuilder, 0, degree)
+	elements := make([]protorecord.Built[model_core_pb.ReferenceView], 0, degree)
 	for i := 0; i < degree; i++ {
-		indices = append(indices, math.MaxUint32)
+		reference := (&model_core_pb.ReferenceBuilder{}).SetIndex(math.MaxUint32)
+		references = append(references, reference)
+		elements = append(elements, reference.Build())
 	}
 
 	// Create a new reference message patcher that contains the same
@@ -239,10 +243,10 @@ func newReferenceSetIndicesPatcher[TMetadata ReferenceMetadata](
 	for i := 0; i < degree; i++ {
 		patcher.messagesByReference[outgoingReferences.GetOutgoingReference(i)] = referenceMessages[TMetadata]{
 			metadata: metadata[i],
-			indices:  []*uint32{&indices[i]},
+			indices:  []*uint32{references[i].GetIndexPointer()},
 		}
 	}
-	return indices, patcher
+	return protorecord.BuildRepeatedMessage(elements...), patcher
 }
 
 // ToMarshaler converts a PatchedMessage to one that is marshalable,

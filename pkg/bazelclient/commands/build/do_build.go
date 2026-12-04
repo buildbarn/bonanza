@@ -836,8 +836,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 			SetOverridesReference(patcher.AddDecodableReference(model_core.CopyDecodable(createdOverrides, capturedOverrides)).Build()).
 			SetRequestedKeys(protorecord.BuildRepeatedMessage((&model_evaluation_pb.KeysBuilder{}).
 				SetLeaf((&model_core_pb.AnyBuilder{}).
-					SetValue(protorecord.NewEmbedded(requestedKeyAny.Message, noLinks)).
-					SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).Build()).Build())).
+					SetValue(protorecord.NewEmbedded(requestedKeyAny.Message, noLinks)).Build()).Build())).
 			SetChunkingParameters((&model_chunking_pb.ParametersBuilder{}).
 				SetMinimumSizeBytes(8 * 1024).
 				SetHorizonSizeBytes(8 * 8 * 1024).Build()), nil

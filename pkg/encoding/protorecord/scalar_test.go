@@ -221,8 +221,6 @@ func TestPackedList(t *testing.T) {
 		data := protorecord.AppendPackedLinks(nil, []uint32{1, 2})
 		// A stride of zero indicates that the values are links.
 		require.Equal(t, []byte{0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}, data)
-		require.NoError(t, protorecord.ValidateLinkSet(data, protorecord.UnknownLinkTableSize))
-		require.Equal(t, []uint32{1, 2}, protorecord.GetLinkSetIndices(data))
 	})
 
 	t.Run("Invalid", func(t *testing.T) {
@@ -241,7 +239,5 @@ func TestPackedList(t *testing.T) {
 		// links.
 		_, err = protorecord.ParsePacked([]byte{0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}, 4)
 		require.Error(t, err)
-		// Links not having stride zero.
-		require.Error(t, protorecord.ValidateLinkSet([]byte{0x04, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}, protorecord.UnknownLinkTableSize))
 	})
 }

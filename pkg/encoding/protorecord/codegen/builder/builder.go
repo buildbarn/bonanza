@@ -178,7 +178,7 @@ const builtBit = "0x1"
 // state. Builders of messages that have no fields can't be modified,
 // meaning there is no need to track whether Build() has been called.
 func hasState(message *schema.Message) bool {
-	return len(message.Fields) > 0 || message.IsLink || message.IsLinkSet
+	return len(message.Fields) > 0 || message.IsLink
 }
 
 // stateType returns the type of the field of a builder that holds its
@@ -414,8 +414,6 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	switch {
 	case message.IsLink:
 		fields = append(fields, structField{name: "index", goType: "uint32", alignment: 4})
-	case message.IsLinkSet:
-		fields = append(fields, structField{name: "indices", goType: "[]uint32", alignment: 8})
 	}
 	if boolsType := boolsType(message); boolsType != "" {
 		fields = append(fields, structField{name: "bools", goType: boolsType, alignment: typeAlignment(boolsType)})
@@ -505,10 +503,10 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	return nil
 }
 
-// generateLinkAccessors generates accessors for the indices stored in
-// messages that are links or sets of links. As the contents of these
-// messages are opaque, they don't declare any fields for which
-// accessors would otherwise be generated.
+// generateLinkAccessors generates accessors for the index stored in
+// messages that are links. As the contents of these messages are
+// opaque, they don't declare any fields for which accessors would
+// otherwise be generated.
 func (gen *generator) generateLinkAccessors(message *schema.Message, builderName string) {
 	g := gen.g
 	switch {
@@ -529,28 +527,6 @@ func (gen *generator) generateLinkAccessors(message *schema.Message, builderName
 		g.P("// it can be assigned once the final value is known.")
 		g.P("func (b *", builderName, ") GetIndexPointer() *uint32 {")
 		g.P("return &b.index")
-		g.P("}")
-		g.P()
-	case message.IsLinkSet:
-		g.P("// AddIndices adds the index of a link to the set.")
-		g.P("func (b *", builderName, ") AddIndices(value uint32) *", builderName, " {")
-		gen.checkMutable()
-		g.P("b.indices = append(b.indices, value)")
-		g.P("return b")
-		g.P("}")
-		g.P()
-		g.P("// SetIndices sets the indices of the links contained in the set.")
-		g.P("// Indices need to be provided in strictly increasing order.")
-		g.P("func (b *", builderName, ") SetIndices(values []uint32) *", builderName, " {")
-		gen.checkMutable()
-		g.P("b.indices = values")
-		g.P("return b")
-		g.P("}")
-		g.P()
-		g.P("// GetIndices returns the indices of the links contained in the set.")
-		g.P("// Elements of the slice may be modified to update indices in place.")
-		g.P("func (b *", builderName, ") GetIndices() []uint32 {")
-		g.P("return b.indices")
 		g.P("}")
 		g.P()
 	}

@@ -64,7 +64,6 @@ func TestGraphletGetEvaluation(t *testing.T) {
 		evaluation := (&model_evaluation_pb.EvaluationBuilder{}).
 			SetValue((&model_core_pb.OpaqueBuilder{}).
 				SetValue(value).
-				SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).
 				Build()).
 			Build()
 		graphlet, err := spill.Build(

@@ -387,18 +387,10 @@ func (r *Renderer) renderMessageCommon(m model_core.Message[reflection.DynamicMe
 		r.OnMessage(m.Message)
 	}
 
-	// Messages that are links or sets of links don't have any
-	// fields. Render their indices instead.
-	if descriptor := m.Message.Descriptor(); descriptor.IsLink() {
+	// Messages that are links don't have any fields. Render their
+	// index instead.
+	if m.Message.Descriptor().IsLink() {
 		fields["index"] = jsonValue(m.Message.LinkIndex())
-		return renderFields(fields)
-	} else if descriptor.IsLinkSet() {
-		indices := m.Message.LinkIndices()
-		elements := make([]Doc, 0, len(indices))
-		for _, index := range indices {
-			elements = append(elements, jsonValue(index))
-		}
-		fields["indices"] = Sequence(Text("["), Text("]"), elements, false, false)
 		return renderFields(fields)
 	}
 

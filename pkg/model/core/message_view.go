@@ -104,12 +104,14 @@ func ViewsEqualList[
 	return true
 }
 
-// FlattenReferenceSet returns the outgoing references selected by a reference set view.
-func FlattenReferenceSet[TReference any](m Message[model_core_pb.ReferenceSetView, TReference]) (object.OutgoingReferences[TReference], error) {
-	if !m.Message.IsSet() {
-		return nil, status.Error(codes.InvalidArgument, "No reference set message provided")
+// FlattenReferences returns the outgoing references selected by a list
+// of references.
+func FlattenReferences[TReference any](m Message[protorecord.RepeatedMessage[model_core_pb.ReferenceView], TReference]) (object.OutgoingReferences[TReference], error) {
+	indices := make([]uint32, 0, m.Message.Len())
+	for _, reference := range m.Message.All() {
+		indices = append(indices, reference.GetIndex())
 	}
-	return flattenReferenceIndices(m.Message.GetIndices(), m.OutgoingReferences)
+	return flattenReferenceIndices(indices, m.OutgoingReferences)
 }
 
 // FlattenAny extracts the payload of a model_core_pb.Any message,
@@ -120,11 +122,7 @@ func FlattenAny[TReference any](m Message[model_core_pb.AnyView, TReference]) (T
 	if !value.IsSet() {
 		return TopLevelMessage[model_core_pb.TopLevelAnyView, TReference]{}, status.Error(codes.InvalidArgument, "Any does not have a value")
 	}
-	referenceSet := m.Message.GetReferences()
-	if !referenceSet.IsSet() {
-		return TopLevelMessage[model_core_pb.TopLevelAnyView, TReference]{}, status.Error(codes.InvalidArgument, "Any does not have references")
-	}
-	references, err := FlattenReferenceSet(Nested(m, referenceSet))
+	references, err := FlattenReferences(Nested(m, m.Message.GetReferences()))
 	if err != nil {
 		return TopLevelMessage[model_core_pb.TopLevelAnyView, TReference]{}, err
 	}
@@ -133,7 +131,7 @@ func FlattenAny[TReference any](m Message[model_core_pb.AnyView, TReference]) (T
 
 // FlattenOpaque returns the enclosed bytes and their own outgoing references.
 func FlattenOpaque[TReference any](m Message[model_core_pb.OpaqueView, TReference]) (TopLevelMessage[[]byte, TReference], error) {
-	references, err := FlattenReferenceSet(Nested(m, m.Message.GetReferences()))
+	references, err := FlattenReferences(Nested(m, m.Message.GetReferences()))
 	if err != nil {
 		return TopLevelMessage[[]byte, TReference]{}, err
 	}

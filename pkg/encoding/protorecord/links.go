@@ -8,9 +8,8 @@ import (
 )
 
 // LinkSlot describes the location of the index of a link (i.e., a
-// message having option bonanza.encoding.protorecord.link, or an element of a
-// message having option bonanza.encoding.protorecord.link_set) in the marshaled
-// form of a message.
+// message having option bonanza.encoding.protorecord.link) in the
+// marshaled form of a message.
 type LinkSlot struct {
 	// Offset of the four bytes holding the index, relative to the
 	// start of the marshaled message.

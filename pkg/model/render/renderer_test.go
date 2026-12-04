@@ -498,8 +498,8 @@ func TestRendererTopLevelAny(t *testing.T) {
 }
 
 func TestRendererOpaque(t *testing.T) {
-	// Instead of rendering the indices contained in the reference
-	// set, the references themselves should be rendered, linking to
+	// Instead of rendering the indices contained in the list of
+	// references, the references themselves should be rendered, linking to
 	// the referenced objects in raw form.
 	reference1 := object.MustNewSHA256V1LocalReference("8b1a9953c4611296a827abf8c47804d7e6c49c6b2c4e7e3f5d6a7b8c9d0e1f20", 123, 1, 2, 0)
 	reference2 := object.MustNewSHA256V1LocalReference("0b1a9953c4611296a827abf8c47804d7e6c49c6b2c4e7e3f5d6a7b8c9d0e1f20", 456, 0, 0, 0)
@@ -510,9 +510,10 @@ func TestRendererOpaque(t *testing.T) {
 		r.Message(model_core.NewMessage(
 			toDynamic((&model_core_pb.OpaqueBuilder{}).
 				SetValue([]byte("Hello")).
-				SetReferences((&model_core_pb.ReferenceSetBuilder{}).
-					AddIndices(0).
-					AddIndices(2).Build())),
+				SetReferences(protorecord.BuildRepeatedMessage(
+					(&model_core_pb.ReferenceBuilder{}).SetIndex(0).Build(),
+					(&model_core_pb.ReferenceBuilder{}).SetIndex(2).Build(),
+				))),
 			object.OutgoingReferencesList[object.LocalReference]{reference1, reference2, reference3},
 		)),
 		render.LayoutOptions{SingleLine: true},

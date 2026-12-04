@@ -10,10 +10,10 @@ import (
 
 const rawTesttemplatesFileDescriptor = "" +
 	"\x16\x9c\a\x06\x00\xa4\x00x\x01Z\x02" +
-	"\x8c\x02\xbe\x00,\x01bonanza.encoding.protorecord.testtemplates.Pair\x02\x18" +
+	"\x8c\x01\xbe\x00,\x01bonanza.encoding.protorecord.testtemplates.Pair\x02\x18" +
 	"\x9c\x04\x14\x18\x1cfirst\x01\r" +
 	"\x9c\x04\x18\x1c second\x02\r\x01\x02" +
-	"\x8c\x02\xbe\x00\x8c\x01bonanza.encoding.protorecord.testtemplates.Tree\x04\x16>" +
+	"\x8c\x01\xbe\x00\x8c\x01bonanza.encoding.protorecord.testtemplates.Tree\x04\x16>" +
 	"\x9c\x04\x10\x14\x18leaf\x01\r" +
 	"\x9c\t\x18\x1c &parent\x02\r\x02\x02\x02" +
 	"\x10" +
@@ -27,22 +27,22 @@ const rawTesttemplatesFileDescriptor = "" +
 	"\xdc\x01\x10\x14\x18\x1clink\x03\r\x01\x01" +
 	"\f\xd2\x00bonanza.encoding.protorecord.testtemplates.Container\b*h\x96\xce" +
 	"\x9c\t\x10\x14\x18\x1etree\x01\r\x01\x02\b" +
-	"\f\x04\x01\x05" +
+	"\f\x04\x01\x04" +
 	"\x04\x01" +
 	"\xbc\b\x14\x18\x1c\"pairs\x02\r\x01\x02\b" +
-	"\f\x04\x01\x05" +
+	"\f\x04\x01\x04" +
 	"(\x06\x01\x02\b" +
-	"\f\x04\x01\x05" +
+	"\f\x04\x01\x04" +
 	"\x04\x01" +
 	"\x9c\t\x18\x1c &parent\x03\r\x02\x02\b" +
-	"\f\x04\x01\x05" +
+	"\f\x04\x01\x04" +
 	"\x04\x01" +
 	"\x9c\b(,2nestedPair\x04\r\x02\x0e" +
 	"\"\x02\x04" +
 	"\x04\x01" +
 	"\x04\x01" +
 	"\x04\x01" +
-	"\xdc\x01\x14\x18\x1c plain\x05\r\x01\x05bonanza.encoding.protorecord.testtemplates"
+	"\xdc\x01\x14\x18\x1c plain\x05\r\x01\x04bonanza.encoding.protorecord.testtemplates"
 
 // TesttemplatesFileDescriptor contains the schema of bonanza.build/pkg/proto/encoding/protorecord/testtemplates/testtemplates.pr.
 var TesttemplatesFileDescriptor = reflection.NewFileDescriptor(rawTesttemplatesFileDescriptor, testmessages.TestmessagesFileDescriptor)

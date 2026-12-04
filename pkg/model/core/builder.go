@@ -74,13 +74,13 @@ func addTopLevelReferences[TReference object.BasicReference, TMetadata Reference
 	patcher *ReferenceMessagePatcher[TMetadata],
 	capturer ExistingObjectCapturer[TReference, TMetadata],
 	references object.OutgoingReferences[TReference],
-) *model_core_pb.ReferenceSetBuilder {
-	indices := make([]uint32, references.GetDegree())
-	for index := range indices {
-		indices[index] = math.MaxUint32
-		patcher.addIndex(&indices[index], CaptureExistingObject(capturer, references.GetOutgoingReference(index)))
+) protorecord.Built[protorecord.RepeatedMessage[model_core_pb.ReferenceView]] {
+	degree := references.GetDegree()
+	elements := make([]protorecord.Built[model_core_pb.ReferenceView], 0, degree)
+	for index := range degree {
+		elements = append(elements, patcher.AddReference(CaptureExistingObject(capturer, references.GetOutgoingReference(index))).Build())
 	}
-	return (&model_core_pb.ReferenceSetBuilder{}).SetIndices(indices)
+	return protorecord.BuildRepeatedMessage(elements...)
 }
 
 // EmbedTopLevelAny embeds a key or other typed payload without decoding it.
@@ -91,7 +91,7 @@ func EmbedTopLevelAny[TReference object.BasicReference, TMetadata ReferenceMetad
 ) *model_core_pb.AnyBuilder {
 	return (&model_core_pb.AnyBuilder{}).
 		SetValue(protorecord.NewEmbedded(message.Message, func(oldIndex uint32) *uint32 { return &oldIndex })).
-		SetReferences(addTopLevelReferences(patcher, capturer, message.OutgoingReferences).Build())
+		SetReferences(addTopLevelReferences(patcher, capturer, message.OutgoingReferences))
 }
 
 // EmbedTopLevelOpaque embeds an already-encoded payload and remaps its
@@ -108,7 +108,7 @@ func EmbedTopLevelOpaque[TReference object.BasicReference, TMetadata ReferenceMe
 	}
 	return (&model_core_pb.OpaqueBuilder{}).
 		SetValue(message.Message).
-		SetReferences(addTopLevelReferences(patcher, capturer, message.OutgoingReferences).Build())
+		SetReferences(addTopLevelReferences(patcher, capturer, message.OutgoingReferences))
 }
 
 // WrapTopLevelOpaque wraps an encoded payload with its original
@@ -121,8 +121,7 @@ func WrapTopLevelOpaque[TReference any](message TopLevelMessage[[]byte, TReferen
 	return NewTopLevelMessage(
 		(&model_core_pb.OpaqueBuilder{}).
 			SetValue(message.Message).
-			SetReferences((&model_core_pb.ReferenceSetBuilder{}).
-				SetIndices(getIdentityReferenceSetIndices(message.OutgoingReferences.GetDegree())).Build()),
+			SetReferences(buildIdentityReferences(message.OutgoingReferences.GetDegree())),
 		message.OutgoingReferences,
 	)
 }
@@ -130,9 +129,9 @@ func WrapTopLevelOpaque[TReference any](message TopLevelMessage[[]byte, TReferen
 // MarshalOpaque encodes a payload and creates a builder for its envelope.
 func MarshalOpaque[TMetadata ReferenceMetadata](message PatchedMessage[protorecord.Built[[]byte], TMetadata]) PatchedMessage[*model_core_pb.OpaqueBuilder, TMetadata] {
 	topLevel, metadata := SortAndSetPayloadReferences(message)
-	indices, patcher := newReferenceSetIndicesPatcher(topLevel.OutgoingReferences, metadata, message.Patcher.height)
+	references, patcher := newReferencesPatcher(topLevel.OutgoingReferences, metadata, message.Patcher.height)
 	return NewPatchedMessage(
-		(&model_core_pb.OpaqueBuilder{}).SetValue(topLevel.Message).SetReferences((&model_core_pb.ReferenceSetBuilder{}).SetIndices(indices).Build()),
+		(&model_core_pb.OpaqueBuilder{}).SetValue(topLevel.Message).SetReferences(references),
 		patcher,
 	)
 }

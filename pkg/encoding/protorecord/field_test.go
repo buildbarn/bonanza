@@ -82,43 +82,12 @@ func TestField(t *testing.T) {
 		require.Error(t, protorecord.ValidatePackedField(protorecord.AppendInt(nil, 7), protorecord.FieldLayoutListOfFlaggedElements, 0, validateInt, validatePackedInt))
 	})
 
-	t.Run("ReferenceSet", func(t *testing.T) {
-		// Sets containing a single link are encoded identically to a link.
-		single := protorecord.AppendLinkSet(nil, []uint32{3})
-		require.Equal(t, []byte{0x03, 0x00, 0x00, 0x00}, single)
-		require.Len(t, single, protorecord.ComputeLinkSetSizeBytes(1))
-		require.Equal(t, protorecord.FieldLayoutLinkOrMessageWithLinks, protorecord.LinkSetLayout(len(single)))
-		require.Equal(t, []uint32{3}, protorecord.GetLinkSetIndices(single))
-
-		multiple := protorecord.AppendLinkSet(nil, []uint32{1, 3})
-		require.Len(t, multiple, protorecord.ComputeLinkSetSizeBytes(2))
-		require.Equal(t, protorecord.FieldLayoutPackedScalarsOrLinks, protorecord.LinkSetLayout(len(multiple)))
-		require.NoError(t, protorecord.ValidateLinkSet(multiple, protorecord.UnknownLinkTableSize))
-
-		// Indices are checked against the number of outgoing
-		// references, both for single links and packed lists.
-		require.NoError(t, protorecord.ValidateLinkSet(single, 4))
-		require.Error(t, protorecord.ValidateLinkSet(single, 3))
-		require.NoError(t, protorecord.ValidateLinkSet(multiple, 4))
-		require.Error(t, protorecord.ValidateLinkSet(multiple, 3))
-		require.Equal(t, []protorecord.LinkSlot{
-			{Offset: 1, Index: 1},
-			{Offset: 5, Index: 3},
-		}, protorecord.AppendLinkSetSlots(nil, multiple, 0))
-
-		require.Empty(t, protorecord.AppendLinkSet(nil, nil))
-		require.Equal(t, protorecord.FieldLayoutValueWithoutLinks, protorecord.LinkSetLayout(0))
-
-		// Packed lists of scalars and lists containing a single
-		// link are not valid sets of links.
-		require.Error(t, protorecord.ValidateLinkSet(protorecord.AppendPackedFixed(nil, []uint64{1, 3}, 4), protorecord.UnknownLinkTableSize))
-		require.Error(t, protorecord.ValidateLinkSet(protorecord.AppendPackedLinks(nil, []uint32{1}), protorecord.UnknownLinkTableSize))
-
+	t.Run("PackedLinks", func(t *testing.T) {
 		// Links in packed lists can be located without a
 		// schema, but only if the list is flagged as holding
 		// links.
 		data := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
-			1: {payload: multiple, layout: protorecord.FieldLayoutPackedScalarsOrLinks},
+			1: {payload: protorecord.AppendPackedLinks(nil, []uint32{1, 3}), layout: protorecord.FieldLayoutPackedScalarsOrLinks},
 			2: {payload: protorecord.AppendPackedFixed(nil, []uint64{1, 3}, 4), layout: protorecord.FieldLayoutPackedScalarsOrLinks},
 		})
 		require.True(t, protorecord.RecordHasLinks(mustNewRegion(data)))

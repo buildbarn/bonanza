@@ -271,12 +271,11 @@ holds a reference to outgoing reference 7 is thus stored as
 `11 07 00 00 00`: presence mask `10` (field 3) combined with field
 layout 1.
 
-Messages declaring option `bonanza.encoding.protorecord.link_set`, such as
-`bonanza.model.core.ReferenceSet`, are sets of links. They follow the
-rules of repeated fields: an empty set is stored as zero bytes, a set
-containing a single link as a plain 4-byte index, and larger sets as
-packed lists of indices that are flagged as holding links. Their
-indices are accessed through `GetIndices()` and `SetIndices()`.
+Repeated fields of links, such as the outgoing references of
+`bonanza.model.core.Any`, follow the rules of repeated fields: a field
+holding no links is absent, a field holding a single link stores it as
+a plain 4-byte index, and a field holding two or more links stores
+them in the list layout, with every element flagged as holding links.
 
 Bytes fields declaring option
 `bonanza.encoding.protorecord.deferred_payload`, such as the payload of

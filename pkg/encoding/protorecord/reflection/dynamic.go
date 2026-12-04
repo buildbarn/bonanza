@@ -10,22 +10,18 @@ import (
 )
 
 // messageEncoding indicates how a message is stored. Messages that are
-// links or sets of links are not stored as records, but have an
-// encoding of their own.
+// links are not stored as records, but have an encoding of their own.
 type messageEncoding int
 
 const (
 	messageEncodingRecord messageEncoding = iota
 	messageEncodingLink
-	messageEncodingLinkSet
 )
 
 func getMessageEncoding(descriptor MessageDescriptor) messageEncoding {
 	switch {
 	case descriptor.IsLink():
 		return messageEncodingLink
-	case descriptor.IsLinkSet():
-		return messageEncodingLinkSet
 	default:
 		return messageEncodingRecord
 	}
@@ -78,8 +74,6 @@ func validateDynamicMessage(descriptor MessageDescriptor, region protorecord.Reg
 	switch getMessageEncoding(descriptor) {
 	case messageEncodingLink:
 		return protorecord.ValidateLinkIndex(region.Raw(), linkTableSize)
-	case messageEncodingLinkSet:
-		return protorecord.ValidateLinkSet(region.Raw(), linkTableSize)
 	}
 	r, err := protorecord.ParseRecord(region)
 	if err != nil {
@@ -107,16 +101,6 @@ func validateDynamicField(fd FieldDescriptor, payload protorecord.Region, layout
 	switch fd.Kind() {
 	case MessageKind:
 		message := fd.Message()
-		if message.IsLinkSet() {
-			b := payload.Raw()
-			if err := protorecord.ValidateLinkSet(b, linkTableSize); err != nil {
-				return err
-			}
-			if expectedLayout := protorecord.LinkSetLayout(len(b)); layout != expectedLayout {
-				return protorecord.FieldLayoutError(layout, expectedLayout)
-			}
-			return nil
-		}
 		return protorecord.ValidateFieldElements(payload, layout, func(_ int, element protorecord.Region, flagged bool) error {
 			if err := validateDynamicMessage(message, element, maximumDepth-1, linkTableSize); err != nil {
 				return err
@@ -191,7 +175,7 @@ func dynamicMessageHasLinks(descriptor MessageDescriptor, r protorecord.Region) 
 	// unknown to the schema, so the contents of the message need
 	// to be inspected.
 	switch getMessageEncoding(descriptor) {
-	case messageEncodingLink, messageEncodingLinkSet:
+	case messageEncodingLink:
 		return len(r.Raw()) > 0
 	default:
 		return protorecord.RecordHasLinks(r)
@@ -227,8 +211,6 @@ func (m DynamicMessage) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) 
 			dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: binary.LittleEndian.Uint32(b)})
 		}
 		return dst
-	case messageEncodingLinkSet:
-		return protorecord.AppendLinkSetSlots(dst, m.region.Raw(), offset)
 	default:
 		return protorecord.AppendRecordLinkSlots(dst, m.region, offset)
 	}
@@ -244,17 +226,8 @@ func (m DynamicMessage) LinkIndex() uint32 {
 	return binary.LittleEndian.Uint32(b)
 }
 
-// LinkIndices returns the indices of a message that is a set of links.
-// For messages of other types, nil is returned.
-func (m DynamicMessage) LinkIndices() []uint32 {
-	if getMessageEncoding(m.descriptor) != messageEncodingLinkSet {
-		return nil
-	}
-	return protorecord.GetLinkSetIndices(m.region.Raw())
-}
-
 // getField returns the payload and field layout of a field. Messages that
-// are links or sets of links don't have any fields.
+// are links don't have any fields.
 func (m DynamicMessage) getField(fd FieldDescriptor) (protorecord.Region, protorecord.FieldLayout, bool) {
 	if getMessageEncoding(m.descriptor) != messageEncodingRecord {
 		return protorecord.Region{}, protorecord.FieldLayoutValueWithoutLinks, false
@@ -310,12 +283,7 @@ func (m DynamicMessage) GetList(fd FieldDescriptor) DynamicList {
 		l := protorecord.NewValidatedList(payload)
 		return DynamicList{field: fd, list: l, count: l.Len()}
 	case protorecord.FieldLayoutPackedScalarsOrLinks:
-		if fd.Kind() == MessageKind {
-			// Messages are never stored in the packed
-			// layout. This is a single set of links, which
-			// may be encoded as a packed list of indices.
-			return DynamicList{field: fd, single: payload, count: 1}
-		}
+		// Only scalar values are stored in the packed layout.
 		p := protorecord.NewValidatedPackedList(payload.Raw())
 		return DynamicList{field: fd, packed: p, count: p.Len()}
 	}

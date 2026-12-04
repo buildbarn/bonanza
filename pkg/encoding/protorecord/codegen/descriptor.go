@@ -25,8 +25,7 @@ const (
 	messageFieldFields             protorecord.FieldNumber = 2
 	messageFieldOptions            protorecord.FieldNumber = 4
 	messageFieldIsLink             protorecord.FieldNumber = 5
-	messageFieldIsLinkSet          protorecord.FieldNumber = 6
-	messageFieldTypeParameterCount protorecord.FieldNumber = 7
+	messageFieldTypeParameterCount protorecord.FieldNumber = 6
 
 	fieldFieldName          protorecord.FieldNumber = 1
 	fieldFieldNumber        protorecord.FieldNumber = 2
@@ -112,10 +111,9 @@ type MessageDescriptorData struct {
 	FullName string
 	Fields   []FieldDescriptorData
 	Options  []OptionData
-	// Whether the message has option bonanza.encoding.protorecord.link or
-	// link_set set.
-	IsLink    bool
-	IsLinkSet bool
+	// Whether the message has option bonanza.encoding.protorecord.link
+	// set.
+	IsLink bool
 	// If the message is a template, the number of its type
 	// parameters.
 	TypeParameterCount int
@@ -377,7 +375,6 @@ func MarshalFileDescriptor(data *FileDescriptorData) ([]byte, []int, error) {
 		mw.records(messageFieldFields, fields)
 		mw.options(messageFieldOptions, message.Options)
 		mw.bool(messageFieldIsLink, message.IsLink)
-		mw.bool(messageFieldIsLinkSet, message.IsLinkSet)
 		mw.uint(messageFieldTypeParameterCount, uint64(message.TypeParameterCount))
 		messages = append(messages, mw.marshal())
 	}

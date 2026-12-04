@@ -20,12 +20,12 @@ const rawEvaluationFileDescriptor = "" +
 	"\x1c\x14\x18total\x02\a" +
 	"\x1c\x10\x14unit\x03\f" +
 	"\f\x8e\x00bonanza.model.evaluation.Evaluation\x02\x1e" +
-	"\xdc\x01\x14\x18\x1c value\x01\r\x04\x06" +
+	"\xdc\x01\x14\x18\x1c value\x01\r\x04\x05" +
 	"\xdc\bptx~directVariableDependencyKeys\x02\r\x05\x02\x04" +
 	"\b\x01" +
 	"$\x04\x01" +
 	"$\x06\x03\x02\b" +
-	"\f\x04\x04\x05" +
+	"\f\x04\x04\x04" +
 	"\x04\x06" +
 	"\f\x86\x00bonanza.model.evaluation.Graphlet\x022" +
 	"\xdc\b(,06evaluation\x01\r\x05\x02\x04" +
@@ -48,7 +48,7 @@ const rawEvaluationFileDescriptor = "" +
 	"\x12\x00Node\x02N\f`bonanza.model.evaluation\x04EvaluatedKey\f`bonanza.model.e" +
 	"valuation\x04EvaluationsSummary" +
 	"\xfc\b48<@FrequestedKeys\x02\r\x01\x03\x02\b" +
-	"\f\x04\x04\x05" +
+	"\f\x04\x04\x04" +
 	"\x04\x06" +
 	"\\HLPchunkingParameters\x03\r\x02" +
 	"\f\x86\x00bonanza.model.evaluation.Progress\f\x00*\x00\\\x00\x98\x00\xdc\x00\n\x018\x01" +
@@ -60,7 +60,7 @@ const rawEvaluationFileDescriptor = "" +
 	"\x1cHLuploadingKeysCount\x06\a" +
 	"\x1cHLcompletedKeysCount\a\a" +
 	"\f\xbe\x00bonanza.model.evaluation.Progress.EvaluatingKey\b\x1aP\x8a\xa4" +
-	"\xdc\x01\f\x10\x14\x18key\x01\r\x04\x05" +
+	"\xdc\x01\f\x10\x14\x18key\x01\r\x04\x04" +
 	"\\PTXfirstEvaluationStart\x02\r\a" +
 	"\\X\\`currentEvaluationStart\x03\r\a" +
 	"\x1c $restarts\x04\x06" +
@@ -72,7 +72,7 @@ const rawEvaluationFileDescriptor = "" +
 	"\x12\x00Node\x02N\f`bonanza.model.evaluation\x04EvaluatedKey\f`bonanza.model.e" +
 	"valuation\x04EvaluationsSummary" +
 	"\f\x9e\x00bonanza.model.evaluation.Result.Failure\x024" +
-	"\xfc\x018<@DHstackTraceKeys\x01\r\x01\x04\x05" +
+	"\xfc\x018<@DHstackTraceKeys\x01\r\x01\x04\x04" +
 	"\\\x18\x1c status\x02\r\b" +
 	"\x06\x02\f" +
 	"\x04ITEMS" +

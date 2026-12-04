@@ -146,8 +146,8 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 		}, references)
 		require.Equal(t, []model_core.ReferenceMetadata{metadata1}, metadata)
 		opaque := model_core.MustBuildView[model_core_pb.OpaqueView](m2.Message)
-		protorecordtest.RequireEqual(t, (&model_core_pb.ReferenceSetBuilder{}).
-			AddIndices(0), opaque.GetReferences())
+		require.Equal(t, 1, opaque.GetReferences().Len())
+		require.Equal(t, uint32(0), opaque.GetReferences().At(0).GetIndex())
 
 		// Unmarshaling it should yield the original message,
 		// with the reference renumbered to be top-level.

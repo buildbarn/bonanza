@@ -28,7 +28,7 @@ const (
 	messageFieldFullName           protorecord.FieldNumber = 1
 	messageFieldFields             protorecord.FieldNumber = 2
 	messageFieldOptions            protorecord.FieldNumber = 4
-	messageFieldTypeParameterCount protorecord.FieldNumber = 7
+	messageFieldTypeParameterCount protorecord.FieldNumber = 6
 
 	fieldFieldTypeFile      protorecord.FieldNumber = 5
 	fieldFieldTypeIndex     protorecord.FieldNumber = 6

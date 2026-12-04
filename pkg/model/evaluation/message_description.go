@@ -200,7 +200,7 @@ func findProgressCounter(messageDescriptor reflection.MessageDescriptor, path []
 		}
 		// Message types embedded in this one are checked
 		// recursively below.
-		if fieldMessageDescriptor.IsLink() || fieldMessageDescriptor.IsLinkSet() {
+		if fieldMessageDescriptor.IsLink() {
 			return fmt.Errorf("field %s is of type %s, which refers to objects", describeField(fieldDescriptor), fieldMessageDescriptor.FullName())
 		}
 		if fieldDescriptor.IsList() {

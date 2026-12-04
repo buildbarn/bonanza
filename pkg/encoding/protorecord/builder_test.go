@@ -13,7 +13,7 @@ func TestFieldNumberForSetter(t *testing.T) {
 	t.Run("Message", func(t *testing.T) {
 		require.Equal(t, protorecord.FieldNumber(1), protorecord.FieldNumberForSetter((*testmessages_pb.NestedBuilder).SetScalars))
 		require.Equal(t, protorecord.FieldNumber(4), protorecord.FieldNumberForSetter((*testmessages_pb.NestedBuilder).SetChild))
-		require.Equal(t, protorecord.FieldNumber(14), protorecord.FieldNumberForSetter((*testmessages_pb.NestedBuilder).SetLinkSet))
+		require.Equal(t, protorecord.FieldNumber(13), protorecord.FieldNumberForSetter((*testmessages_pb.NestedBuilder).SetLinks))
 	})
 
 	t.Run("Oneof", func(t *testing.T) {

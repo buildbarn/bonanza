@@ -11,7 +11,7 @@ import (
 
 const rawSpillFileDescriptor = "" +
 	"\x14\xcc\x01" +
-	"\x8c\x02\x8a\x00\xb0\x01bonanza.model.core.spill.Spillable\x02\x1c" +
+	"\x8c\x01\x8a\x00\xb0\x01bonanza.model.core.spill.Spillable\x02\x1c" +
 	"\x9c\x04\x18\x1c inline\x01\r\x01" +
 	"\xdc\x03\x1c $(,spilled\x02\r\x02\x01" +
 	"\x1c\x80\x88bonanza.model.core.object_format\b\x10" +

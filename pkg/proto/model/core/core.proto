@@ -81,21 +81,6 @@ message WeakDecodableReference {
   bytes decoding_parameters = 2;
 }
 
-// ReferenceSet is similar to Reference, except that it holds a set of
-// outgoing references. Its use over 'repeated Reference' is preferred,
-// as its representation is far more dense.
-//
-// As this message is a set of links, it holds the zero-based indices
-// of the outgoing references contained in the set, which need to be
-// listed in strictly increasing order. A set containing a single
-// reference is stored as a plain 4-byte index, like a Reference. Larger
-// sets are stored as packed lists of 4-byte indices that are flagged as
-// holding links.
-message ReferenceSet {
-  option (bonanza.encoding.protorecord.link_set) = {
-  };
-}
-
 // TopLevelAny is similar to google.protobuf.Any, except that the type
 // of the payload is described using a bonanza.model.format.Format.
 // It can be used to store payloads of arbitrary types in an object of
@@ -117,10 +102,9 @@ message Any {
 
   // Table of outgoing references contained in the payload, mapping
   // each index to the corresponding outgoing reference of the outer
-  // message. This field must be set, even if the payload does not
-  // contain any references, so that each message has exactly one
-  // encoding.
-  ReferenceSet references = 2;
+  // message. References need to be listed in strictly increasing
+  // order, so that each message has exactly one encoding.
+  repeated Reference references = 2;
 }
 
 // Opaque is similar to Any, except that it does not store the type
@@ -138,6 +122,7 @@ message Opaque {
 
   // Table of outgoing references contained in the inner message,
   // mapping each index to the corresponding outgoing reference of the
-  // outer message.
-  ReferenceSet references = 2;
+  // outer message. References need to be listed in strictly
+  // increasing order, so that each message has exactly one encoding.
+  repeated Reference references = 2;
 }
