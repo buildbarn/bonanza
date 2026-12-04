@@ -33,7 +33,7 @@ import (
 	"unsafe"
 )
 
-// Number is the number of a field.
+// FieldNumber is the number of a field.
 type FieldNumber int32
 
 // DefaultMaximumDepth is the maximum number of levels of nested
