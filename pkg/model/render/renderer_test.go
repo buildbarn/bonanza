@@ -41,7 +41,7 @@ var testRegistry = util.Must(reflection.NewRegistry(
 // so that it can be provided to Renderer. As builders don't provide the
 // names of their message types, these are derived from the names of
 // their Go types.
-func toDynamic(b protorecord.MessageBuilder) reflection.DynamicMessage {
+func toDynamic(b protorecord.PayloadBuilder) reflection.DynamicMessage {
 	t := reflect.TypeOf(b).Elem()
 	pkgPath, ok := strings.CutPrefix(t.PkgPath(), "bonanza.build/pkg/proto/")
 	if !ok {
@@ -54,12 +54,12 @@ func toDynamic(b protorecord.MessageBuilder) reflection.DynamicMessage {
 // DynamicMessage, obtaining the name of its message type from its view.
 // Unlike toDynamic(), this also works for instances of templates, whose
 // names can't be derived from the names of their Go types.
-func toDynamicOf[TView messagetype.MessageView[TView]](b protorecord.MessageBuilder) reflection.DynamicMessage {
+func toDynamicOf[TView messagetype.MessageView[TView]](b protorecord.PayloadBuilder) reflection.DynamicMessage {
 	var view TView
 	return toDynamicWithName(model_format.TypeName(view.Type()), b)
 }
 
-func toDynamicWithName(messageName string, b protorecord.MessageBuilder) reflection.DynamicMessage {
+func toDynamicWithName(messageName string, b protorecord.PayloadBuilder) reflection.DynamicMessage {
 	descriptor, ok := testRegistry.FindMessageByName(messageName)
 	if !ok {
 		panic("message type " + messageName + " not found")
@@ -81,7 +81,7 @@ func toDynamicFromBuilt[TView messagetype.MessageView[TView]](b protorecord.Buil
 	return util.Must(reflection.ParseDynamicMessage(descriptor, protorecord.Marshal(b), protorecord.UnknownLinkTableSize))
 }
 
-func renderMessage(m protorecord.MessageBuilder, pretty bool, options render.LayoutOptions) string {
+func renderMessage(m protorecord.PayloadBuilder, pretty bool, options render.LayoutOptions) string {
 	r := render.Renderer{Pretty: pretty, Registry: testRegistry}
 	options.IndentWidth = 4
 	return render.PlainText(

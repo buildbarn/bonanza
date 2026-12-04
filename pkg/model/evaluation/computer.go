@@ -21,7 +21,7 @@ var ErrMissingDependency = errors.New("missing dependency")
 // Computer of values belonging to keys. Keys are always provided in the
 // form of a typed, encoded payload. Values are opaque to the evaluation
 // framework. They are yielded by the computer in the form of a
-// protorecord.MessageBuilder. They are unmarshaled using an Unmarshaler that is
+// protorecord.PayloadBuilder. They are unmarshaled using an Unmarshaler that is
 // provided by the caller of Environment.GetValue(), or by
 // ComputeObject(), which is provided the format of the key to
 // determine the type of the value.

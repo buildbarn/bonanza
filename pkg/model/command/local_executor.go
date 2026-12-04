@@ -676,7 +676,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			// Action has one or more outputs. Upload them and
 			// attach a reference to the result message.
 			if createdObject, err := model_core.MarshalAndEncodeDeterministic(
-				model_core.NewPatchedMessage[protorecord.MessageBuilder](builtOutputs, outputsPatcher),
+				model_core.NewPatchedMessage[protorecord.PayloadBuilder](builtOutputs, outputsPatcher),
 				referenceFormat,
 				directoryEncoder,
 			); err != nil {

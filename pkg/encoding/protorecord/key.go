@@ -62,7 +62,7 @@ func (k Key[TView]) Built() Built[TView] {
 	return NewBuilt[TView](keyBuilder(k.data))
 }
 
-// keyBuilder is a MessageBuilder for a message held by a key.
+// keyBuilder is a PayloadBuilder for a message held by a key.
 type keyBuilder string
 
 func (b keyBuilder) ComputeSize() (int, PayloadFlags) {

@@ -14,7 +14,7 @@ type ParametersBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ParametersBuilder)(nil)
 
 // SetMinimumSizeBytes sets field minimum_size_bytes.
 func (b *ParametersBuilder) SetMinimumSizeBytes(value uint32) *ParametersBuilder {

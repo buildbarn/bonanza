@@ -15,7 +15,7 @@ type AnnotationBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AnnotationBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AnnotationBuilder)(nil)
 
 // SetText sets field text.
 func (b *AnnotationBuilder) SetText(value string) *AnnotationBuilder {
@@ -93,7 +93,7 @@ type LinkBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LinkBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LinkBuilder)(nil)
 
 // SetIndex sets the index of the link.
 func (b *LinkBuilder) SetIndex(value uint32) *LinkBuilder {
@@ -153,7 +153,7 @@ type LinkSetBuilder struct {
 	state   uint8
 }
 
-var _ protorecord.MessageBuilder = (*LinkSetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LinkSetBuilder)(nil)
 
 // AddIndices adds the index of a link to the set.
 func (b *LinkSetBuilder) AddIndices(value uint32) *LinkSetBuilder {
@@ -219,7 +219,7 @@ type NotDirectlyEmbeddableBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*NotDirectlyEmbeddableBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*NotDirectlyEmbeddableBuilder)(nil)
 
 // SetText sets field text.
 func (b *NotDirectlyEmbeddableBuilder) SetText(value string) *NotDirectlyEmbeddableBuilder {
@@ -297,7 +297,7 @@ type ContainsNotDirectlyEmbeddableBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ContainsNotDirectlyEmbeddableBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ContainsNotDirectlyEmbeddableBuilder)(nil)
 
 // SetField sets field field. Providing an unset value clears the field.
 func (b *ContainsNotDirectlyEmbeddableBuilder) SetField(value protorecord.Built[NotDirectlyEmbeddableView]) *ContainsNotDirectlyEmbeddableBuilder {
@@ -395,7 +395,7 @@ type ScalarsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ScalarsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ScalarsBuilder)(nil)
 
 // SetBool sets field bool.
 func (b *ScalarsBuilder) SetBool(value bool) *ScalarsBuilder {
@@ -858,7 +858,7 @@ type ExplicitPresenceBuilder struct {
 	bools uint8
 }
 
-var _ protorecord.MessageBuilder = (*ExplicitPresenceBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ExplicitPresenceBuilder)(nil)
 
 // SetBool sets field bool.
 func (b *ExplicitPresenceBuilder) SetBool(value bool) *ExplicitPresenceBuilder {
@@ -1126,7 +1126,7 @@ type RepeatedScalarsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepeatedScalarsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepeatedScalarsBuilder)(nil)
 
 // AddBool appends an element to repeated field bool.
 func (b *RepeatedScalarsBuilder) AddBool(value bool) *RepeatedScalarsBuilder {
@@ -2001,7 +2001,7 @@ type NestedBuilder struct {
 	state              uint16
 }
 
-var _ protorecord.MessageBuilder = (*NestedBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*NestedBuilder)(nil)
 
 // SetScalars sets field scalars. Providing an unset value clears the field.
 func (b *NestedBuilder) SetScalars(value protorecord.Built[ScalarsView]) *NestedBuilder {

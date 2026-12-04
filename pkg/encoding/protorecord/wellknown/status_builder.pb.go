@@ -16,7 +16,7 @@ type StatusBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*StatusBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StatusBuilder)(nil)
 
 // SetCode sets field code.
 func (b *StatusBuilder) SetCode(value int32) *StatusBuilder {

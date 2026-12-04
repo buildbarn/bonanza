@@ -20,7 +20,7 @@ type ActionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ActionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionBuilder)(nil)
 
 // SetNamespace sets field namespace. Providing an unset value clears the field.
 func (b *ActionBuilder) SetNamespace(value protorecord.Built[object.NamespaceView]) *ActionBuilder {
@@ -175,7 +175,7 @@ type EventBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EventBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EventBuilder)(nil)
 
 // SetEventReference sets field event_reference. Providing an unset value clears the field.
 func (b *EventBuilder) SetEventReference(value protorecord.Built[core.WeakDecodableReferenceView]) *EventBuilder {
@@ -246,7 +246,7 @@ type ResultBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ResultBuilder)(nil)
 
 // SetResultReference sets field result_reference. Providing an unset value clears the field.
 func (b *ResultBuilder) SetResultReference(value protorecord.Built[core.WeakDecodableReferenceView]) *ResultBuilder {

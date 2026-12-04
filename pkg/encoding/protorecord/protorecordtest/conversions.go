@@ -23,7 +23,7 @@ type Conversions struct {
 	// The type of the regular message.
 	MessageType protoreflect.MessageType
 	// Converts a regular message to a builder.
-	ToBuilder func(proto.Message) protorecord.MessageBuilder
+	ToBuilder func(proto.Message) protorecord.PayloadBuilder
 	// Parses a message stored in the record layout using its view,
 	// and converts it to a regular message.
 	FromRecord func([]byte) (proto.Message, error)
@@ -37,11 +37,11 @@ type testView[TMessage proto.Message] interface {
 	AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot
 }
 
-func newConversions[TMessage proto.Message, TView testView[TMessage], TBuilder protorecord.MessageBuilder](toBuilder func(TMessage) TBuilder, parse func([]byte, int) (TView, error)) Conversions {
+func newConversions[TMessage proto.Message, TView testView[TMessage], TBuilder protorecord.PayloadBuilder](toBuilder func(TMessage) TBuilder, parse func([]byte, int) (TView, error)) Conversions {
 	var zero TMessage
 	return Conversions{
 		MessageType: zero.ProtoReflect().Type(),
-		ToBuilder: func(m proto.Message) protorecord.MessageBuilder {
+		ToBuilder: func(m proto.Message) protorecord.PayloadBuilder {
 			return toBuilder(m.(TMessage))
 		},
 		FromRecord: func(b []byte) (proto.Message, error) {

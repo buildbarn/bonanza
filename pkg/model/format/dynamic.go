@@ -65,9 +65,9 @@ func (f Dynamic) Unmarshal(data []byte, degree int) (reflection.DynamicMessage, 
 	return m, nil
 }
 
-// NewMarshaler converts a message to a MessageBuilder that yields the
+// NewMarshaler converts a message to a PayloadBuilder that yields the
 // message in marshaled form.
-func (Dynamic) NewMarshaler(value reflection.DynamicMessage) protorecord.MessageBuilder {
+func (Dynamic) NewMarshaler(value reflection.DynamicMessage) protorecord.PayloadBuilder {
 	return protorecord.BuildBytes(value.Raw())
 }
 

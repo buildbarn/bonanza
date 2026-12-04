@@ -18,7 +18,7 @@ type SubresourceIntegrityBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*SubresourceIntegrityBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SubresourceIntegrityBuilder)(nil)
 
 // SetHashAlgorithm sets field hash_algorithm.
 func (b *SubresourceIntegrityBuilder) SetHashAlgorithm(value SubresourceIntegrity_HashAlgorithm) *SubresourceIntegrityBuilder {
@@ -111,7 +111,7 @@ type TargetBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetBuilder)(nil)
 
 // AddUrls appends an element to repeated field urls.
 func (b *TargetBuilder) AddUrls(value string) *TargetBuilder {
@@ -238,7 +238,7 @@ type Target_HeaderBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Target_HeaderBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Target_HeaderBuilder)(nil)
 
 // SetName sets field name.
 func (b *Target_HeaderBuilder) SetName(value string) *Target_HeaderBuilder {
@@ -330,7 +330,7 @@ type ActionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ActionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionBuilder)(nil)
 
 // SetFileCreationParameters sets field file_creation_parameters. Providing an unset value clears the field.
 func (b *ActionBuilder) SetFileCreationParameters(value protorecord.Built[filesystem.FileCreationParametersView]) *ActionBuilder {
@@ -431,7 +431,7 @@ type EventBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EventBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EventBuilder)(nil)
 
 // SetUrl sets field url.
 func (b *EventBuilder) SetUrl(value string) *EventBuilder {
@@ -546,7 +546,7 @@ type ResultBuilder struct {
 	state               uint8
 }
 
-var _ protorecord.MessageBuilder = (*ResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ResultBuilder)(nil)
 
 // SetFailure sets field failure. Providing an unset value clears the field.
 func (b *ResultBuilder) SetFailure(value protorecord.Built[wellknown.StatusView]) *ResultBuilder {
@@ -648,7 +648,7 @@ type Result_SuccessBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Result_SuccessBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Result_SuccessBuilder)(nil)
 
 // SetContents sets field contents. Providing an unset value clears the field.
 func (b *Result_SuccessBuilder) SetContents(value protorecord.Built[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]]) *Result_SuccessBuilder {

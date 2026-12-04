@@ -227,7 +227,7 @@ func newMessage[TMessage any](
 	)
 }
 
-func newBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder](
+func newBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.PayloadBuilder](
 	builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TBuilder,
 ) model_core.Message[TView, model_core.CreatedObjectTree] {
 	return testMessageBuilderView[TView](newMessage(builder))
@@ -235,7 +235,7 @@ func newBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.M
 
 // newMessage creates a new storage object as part of tests.
 func newObject(
-	builder func(childPatcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder,
+	builder func(childPatcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder,
 ) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
 	return util.Must(
 		model_core.MarshalAndEncodeDeterministic(
@@ -271,15 +271,15 @@ func (createdObjectReader) ReadObject(ctx context.Context, reference model_core.
 
 // keyMatcher matches the type and serialized contents of a key builder.
 type keyMatcher struct {
-	want protorecord.MessageBuilder
+	want protorecord.PayloadBuilder
 }
 
-func eqKey(want protorecord.MessageBuilder) gomock.Matcher {
+func eqKey(want protorecord.PayloadBuilder) gomock.Matcher {
 	return keyMatcher{want: want}
 }
 
 func (m keyMatcher) Matches(got any) bool {
-	gotBuilder, ok := got.(protorecord.MessageBuilder)
+	gotBuilder, ok := got.(protorecord.PayloadBuilder)
 	return ok && reflect.TypeOf(gotBuilder) == reflect.TypeOf(m.want) &&
 		bytes.Equal(protorecord.Marshal(gotBuilder), protorecord.Marshal(m.want))
 }
@@ -302,18 +302,18 @@ func newTestTargetVariant(aspects []*model_starlark_pb.AppliedAspectBuilder) *mo
 	return variant
 }
 
-func testMessageBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.MessageBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
+func testMessageBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.PayloadBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
 	if !m.IsSet() {
 		return model_core.Message[TView, TReference]{}
 	}
 	return model_core.Nested(m, testBuilderView[TView](m.Message))
 }
 
-func testBuilderView[TView model_format.ViewParser[TView]](builder protorecord.MessageBuilder) TView {
+func testBuilderView[TView model_format.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
 	return util.Must(protorecord.Parse[TView](protorecord.Marshal(builder), protorecord.UnknownLinkTableSize))
 }
 
-func addTestProtoMessages[TBuilder any, TMessage protorecord.MessageBuilder, TValue any](builder TBuilder, messages []TMessage, add func(TBuilder, TValue) TBuilder) TBuilder {
+func addTestProtoMessages[TBuilder any, TMessage protorecord.PayloadBuilder, TValue any](builder TBuilder, messages []TMessage, add func(TBuilder, TValue) TBuilder) TBuilder {
 	for _, message := range messages {
 		if b, ok := any(message).(interface{ Build() TValue }); ok {
 			add(builder, b.Build())
@@ -325,12 +325,12 @@ func addTestProtoMessages[TBuilder any, TMessage protorecord.MessageBuilder, TVa
 }
 
 type patchedBuilderMatcher struct {
-	want model_core.PatchedMessage[protorecord.MessageBuilder, model_core.CreatedObjectTree]
+	want model_core.PatchedMessage[protorecord.PayloadBuilder, model_core.CreatedObjectTree]
 }
 
-func eqPatchedBuilder[TBuilder protorecord.MessageBuilder](builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TBuilder) gomock.Matcher {
+func eqPatchedBuilder[TBuilder protorecord.PayloadBuilder](builder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TBuilder) gomock.Matcher {
 	want := model_core.MustBuildPatchedMessage(builder)
-	return patchedBuilderMatcher{want: model_core.NewPatchedMessage[protorecord.MessageBuilder](want.Message, want.Patcher)}
+	return patchedBuilderMatcher{want: model_core.NewPatchedMessage[protorecord.PayloadBuilder](want.Message, want.Patcher)}
 }
 
 func (m patchedBuilderMatcher) Matches(got any) bool {
@@ -338,7 +338,7 @@ func (m patchedBuilderMatcher) Matches(got any) bool {
 	if value.Kind() != reflect.Struct {
 		return false
 	}
-	builder, ok := value.FieldByName("Message").Interface().(protorecord.MessageBuilder)
+	builder, ok := value.FieldByName("Message").Interface().(protorecord.PayloadBuilder)
 	if !ok {
 		return false
 	}
@@ -356,7 +356,7 @@ func (m patchedBuilderMatcher) String() string {
 	return fmt.Sprintf("%T with serialized contents %x", m.want.Message, protorecord.Marshal(m.want.Message))
 }
 
-func requireEqualPatchedBuilders[TWant, TGot protorecord.MessageBuilder](
+func requireEqualPatchedBuilders[TWant, TGot protorecord.PayloadBuilder](
 	t *testing.T,
 	wantBuilder func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) TWant,
 	got model_core.PatchedMessage[TGot, model_core.CreatedObjectTree],
@@ -382,12 +382,12 @@ func addTestFields[TBuilder, TField, TValue any](builder TBuilder, fields []TFie
 	return builder
 }
 
-func requireEqualBuilders(t *testing.T, want, got protorecord.MessageBuilder) {
+func requireEqualBuilders(t *testing.T, want, got protorecord.PayloadBuilder) {
 	t.Helper()
 	require.Equal(t, protorecord.Marshal(want), protorecord.Marshal(got))
 }
 
-func requireEqualBuilderView(t *testing.T, want protorecord.MessageBuilder, got interface{ Raw() []byte }) {
+func requireEqualBuilderView(t *testing.T, want protorecord.PayloadBuilder, got interface{ Raw() []byte }) {
 	t.Helper()
 	require.Equal(t, protorecord.Marshal(want), got.Raw())
 }

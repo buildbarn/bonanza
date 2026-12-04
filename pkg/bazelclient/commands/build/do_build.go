@@ -778,7 +778,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		}
 	*/
 
-	overrides, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) (protorecord.MessageBuilder, error) {
+	overrides, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) (protorecord.PayloadBuilder, error) {
 		buildSpecificationKey := model_core.NewSimpleTopLevelMessage[object.LocalReference](model_core.PackAny(
 			(model_analysis_pb.BuildSpecification_KeyView{}).Type(),
 			&model_analysis_pb.BuildSpecification_KeyBuilder{},
@@ -819,7 +819,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	marshaledRequestedKey := model_core.MarshalTopLevelMessage(requestedKeyAny)
 
 	// Construct an Action message.
-	actionMessage, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) (protorecord.MessageBuilder, error) {
+	actionMessage, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) (protorecord.PayloadBuilder, error) {
 		capturedOverrides, err := createdOverrides.Value.Capture(ctx, model_core.WalkableCreatedObjectCapturer)
 		if err != nil {
 			return nil, err

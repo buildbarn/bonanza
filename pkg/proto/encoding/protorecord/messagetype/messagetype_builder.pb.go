@@ -14,7 +14,7 @@ type TypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TypeBuilder)(nil)
 
 // SetPackage sets field package.
 func (b *TypeBuilder) SetPackage(value string) *TypeBuilder {
@@ -110,7 +110,7 @@ type Type_MessageBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Type_MessageBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Type_MessageBuilder)(nil)
 
 // SetName sets field name.
 func (b *Type_MessageBuilder) SetName(value string) *Type_MessageBuilder {

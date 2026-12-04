@@ -139,7 +139,7 @@ func SortAndSetPayloadReferences[TMetadata ReferenceMetadata](m PatchedMessage[p
 // The indices of references contained in both messages are assigned
 // before comparing the messages in marshaled form.
 func PatchedMessagesEqual[
-	TMessage protorecord.MessageBuilder,
+	TMessage protorecord.PayloadBuilder,
 	TMetadata1, TMetadata2 ReferenceMetadata,
 ](m1 PatchedMessage[TMessage, TMetadata1], m2 PatchedMessage[TMessage, TMetadata2]) bool {
 	references1, _ := m1.Patcher.SortAndSetReferences()
@@ -152,7 +152,7 @@ func PatchedMessagesEqual[
 // buffer, preceded by space for the outgoing references of the object.
 // The buffer has enough capacity to encode the message in place,
 // meaning that a single buffer is used for the entire object.
-func marshalIntoObjectBuffer(m protorecord.MessageBuilder, referencesSizeBytes int, encoder model_encoding.BinaryEncoder) []byte {
+func marshalIntoObjectBuffer(m protorecord.PayloadBuilder, referencesSizeBytes int, encoder model_encoding.BinaryEncoder) []byte {
 	built := protorecord.BuildPayload(m)
 	sizeBytes := built.SizeBytes()
 	return built.AppendTo(make([]byte, referencesSizeBytes, referencesSizeBytes+max(sizeBytes, encoder.GetEncodingCapacityBytes(sizeBytes))))
@@ -162,7 +162,7 @@ func marshalIntoObjectBuffer(m protorecord.MessageBuilder, referencesSizeBytes i
 // deterministically, and converts it to an object that can be written
 // to storage.
 func MarshalAndEncodeDeterministic[TMetadata ReferenceMetadata](
-	m PatchedMessage[protorecord.MessageBuilder, TMetadata],
+	m PatchedMessage[protorecord.PayloadBuilder, TMetadata],
 	referenceFormat object.ReferenceFormat,
 	encoder model_encoding.DeterministicBinaryEncoder,
 ) (Decodable[CreatedObject[TMetadata]], error) {
@@ -192,7 +192,7 @@ func MarshalAndEncodeDeterministic[TMetadata ReferenceMetadata](
 // explicitly provided decoding parameters, and converts it to an object
 // that can be written to storage.
 func MarshalAndEncodeKeyed[TMetadata ReferenceMetadata](
-	m PatchedMessage[protorecord.MessageBuilder, TMetadata],
+	m PatchedMessage[protorecord.PayloadBuilder, TMetadata],
 	referenceFormat object.ReferenceFormat,
 	encoder model_encoding.KeyedBinaryEncoder,
 	decodingParameters []byte,
@@ -247,7 +247,7 @@ func newReferenceSetIndicesPatcher[TMetadata ReferenceMetadata](
 
 // ToMarshaler converts a PatchedMessage to one that is marshalable,
 // using a given marshaler.
-func (m PatchedMessage[TMessage, TMetadata]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) PatchedMessage[protorecord.MessageBuilder, TMetadata] {
+func (m PatchedMessage[TMessage, TMetadata]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) PatchedMessage[protorecord.PayloadBuilder, TMetadata] {
 	return NewPatchedMessage(marshaler.NewMarshaler(m.Message), m.Patcher)
 }
 

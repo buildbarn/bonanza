@@ -17,7 +17,7 @@ type CommonKeyDataBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CommonKeyDataBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CommonKeyDataBuilder)(nil)
 
 // SetSignaturePublicKey sets field signature_public_key.
 func (b *CommonKeyDataBuilder) SetSignaturePublicKey(value []byte) *CommonKeyDataBuilder {

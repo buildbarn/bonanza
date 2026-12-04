@@ -15,7 +15,7 @@ type ReferenceBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ReferenceBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ReferenceBuilder)(nil)
 
 // SetIndex sets the index of the link.
 func (b *ReferenceBuilder) SetIndex(value uint32) *ReferenceBuilder {
@@ -66,7 +66,7 @@ type DecodableReferenceBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DecodableReferenceBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DecodableReferenceBuilder)(nil)
 
 // SetReference sets field reference. Providing an unset value clears the field.
 func (b *DecodableReferenceBuilder) SetReference(value protorecord.Built[ReferenceView]) *DecodableReferenceBuilder {
@@ -162,7 +162,7 @@ type WeakDecodableReferenceBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*WeakDecodableReferenceBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*WeakDecodableReferenceBuilder)(nil)
 
 // SetReference sets field reference.
 func (b *WeakDecodableReferenceBuilder) SetReference(value []byte) *WeakDecodableReferenceBuilder {
@@ -253,7 +253,7 @@ type ReferenceSetBuilder struct {
 	state   uint8
 }
 
-var _ protorecord.MessageBuilder = (*ReferenceSetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ReferenceSetBuilder)(nil)
 
 // AddIndices adds the index of a link to the set.
 func (b *ReferenceSetBuilder) AddIndices(value uint32) *ReferenceSetBuilder {
@@ -310,7 +310,7 @@ type TopLevelAnyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TopLevelAnyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TopLevelAnyBuilder)(nil)
 
 // SetFormat sets field format. Providing an unset value clears the field.
 func (b *TopLevelAnyBuilder) SetFormat(value protorecord.Built[format.FormatView]) *TopLevelAnyBuilder {
@@ -413,7 +413,7 @@ type AnyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AnyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AnyBuilder)(nil)
 
 // SetValue sets field value. Providing an unset value clears the field.
 func (b *AnyBuilder) SetValue(value protorecord.Built[TopLevelAnyView]) *AnyBuilder {
@@ -511,7 +511,7 @@ type OpaqueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*OpaqueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*OpaqueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *OpaqueBuilder) SetValue(value []byte) *OpaqueBuilder {

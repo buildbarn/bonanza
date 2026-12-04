@@ -80,7 +80,7 @@ func TestDynamic(t *testing.T) {
 
 func TestProtoList(t *testing.T) {
 	f := model_format.NewProtoList[wellknown.StringValueView]()
-	m := model_format.MessageListMarshaler[protorecord.MessageBuilder]{}
+	m := model_format.MessageListMarshaler[protorecord.PayloadBuilder]{}
 
 	t.Run("ToProto", func(t *testing.T) {
 		require.Equal(t, model_format.NewProtoListFormat(wellknown.StringValueView{}.Type()), f.Format())
@@ -99,7 +99,7 @@ func TestProtoList(t *testing.T) {
 		// Lists are stored in the list layout: k = n - 1, the
 		// offsets at which the second and third element start,
 		// followed by the payloads.
-		data := protorecord.Marshal(m.NewMarshaler([]protorecord.MessageBuilder{
+		data := protorecord.Marshal(m.NewMarshaler([]protorecord.PayloadBuilder{
 			(&wellknown.StringValueBuilder{}).SetValue("a"),
 			(&wellknown.StringValueBuilder{}).SetValue("bc"),
 			&wellknown.StringValueBuilder{},

@@ -18,7 +18,7 @@ type OuterBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*OuterBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*OuterBuilder)(nil)
 
 // SetName sets field name.
 func (b *OuterBuilder) SetName(value string) *OuterBuilder {
@@ -170,7 +170,7 @@ type InnerBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*InnerBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*InnerBuilder)(nil)
 
 // SetData sets field data.
 func (b *InnerBuilder) SetData(value []byte) *InnerBuilder {

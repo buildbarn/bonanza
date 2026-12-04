@@ -18,8 +18,8 @@ import (
 
 type protoExecutor[
 	TAction model_format.ViewParser[TAction],
-	TEvent protorecord.MessageBuilder,
-	TResult protorecord.MessageBuilder,
+	TEvent protorecord.PayloadBuilder,
+	TResult protorecord.PayloadBuilder,
 ] struct {
 	Executor[TAction, TEvent, TResult]
 }
@@ -36,8 +36,8 @@ type protoExecutor[
 // can be denied reliably.
 func NewProtoExecutor[
 	TAction model_format.ViewParser[TAction],
-	TEvent protorecord.MessageBuilder,
-	TResult protorecord.MessageBuilder,
+	TEvent protorecord.PayloadBuilder,
+	TResult protorecord.PayloadBuilder,
 ](
 	base Executor[TAction, TEvent, TResult],
 ) Executor[[]byte, []byte, []byte] {

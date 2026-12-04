@@ -23,7 +23,7 @@ import (
 type ActionEncodersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ActionEncodersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionEncodersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -55,7 +55,7 @@ func (b *ActionEncodersBuilder) Build() protorecord.Built[ActionEncodersView] {
 type ActionEncoders_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ActionEncoders_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionEncoders_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -89,7 +89,7 @@ type ActionEncoders_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ActionEncoders_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionEncoders_ValueBuilder)(nil)
 
 // AddActionEncoders appends an element to repeated field action_encoders.
 func (b *ActionEncoders_ValueBuilder) AddActionEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *ActionEncoders_ValueBuilder {
@@ -162,7 +162,7 @@ type ExecuteRequestBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ExecuteRequestBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ExecuteRequestBuilder)(nil)
 
 // SetPlatformPkixPublicKey sets field platform_pkix_public_key.
 func (b *ExecuteRequestBuilder) SetPlatformPkixPublicKey(value []byte) *ExecuteRequestBuilder {
@@ -283,7 +283,7 @@ func (b *ExecuteRequestBuilder) Build() protorecord.Built[ExecuteRequestView] {
 type AnalysisEncodersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*AnalysisEncodersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AnalysisEncodersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -315,7 +315,7 @@ func (b *AnalysisEncodersBuilder) Build() protorecord.Built[AnalysisEncodersView
 type AnalysisEncoders_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*AnalysisEncoders_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AnalysisEncoders_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -349,7 +349,7 @@ type AnalysisEncoders_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AnalysisEncoders_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AnalysisEncoders_ValueBuilder)(nil)
 
 // AddAnalysisEncoders appends an element to repeated field analysis_encoders.
 func (b *AnalysisEncoders_ValueBuilder) AddAnalysisEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *AnalysisEncoders_ValueBuilder {
@@ -418,7 +418,7 @@ func (b *AnalysisEncoders_ValueBuilder) Build() protorecord.Built[AnalysisEncode
 type ActionResultBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ActionResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionResultBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -452,7 +452,7 @@ type ActionResult_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ActionResult_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionResult_KeyBuilder)(nil)
 
 // SetExecuteRequest sets field execute_request. Providing an unset value clears the field.
 func (b *ActionResult_KeyBuilder) SetExecuteRequest(value protorecord.Built[ExecuteRequestView]) *ActionResult_KeyBuilder {
@@ -524,7 +524,7 @@ type ActionResult_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ActionResult_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionResult_ValueBuilder)(nil)
 
 // SetExitCode sets field exit_code.
 func (b *ActionResult_ValueBuilder) SetExitCode(value int64) *ActionResult_ValueBuilder {
@@ -617,7 +617,7 @@ func (b *ActionResult_ValueBuilder) Build() protorecord.Built[ActionResult_Value
 type BuildSpecificationBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*BuildSpecificationBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSpecificationBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -649,7 +649,7 @@ func (b *BuildSpecificationBuilder) Build() protorecord.Built[BuildSpecification
 type BuildSpecification_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*BuildSpecification_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSpecification_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -697,7 +697,7 @@ type BuildSpecification_ValueBuilder struct {
 	state uint16
 }
 
-var _ protorecord.MessageBuilder = (*BuildSpecification_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSpecification_ValueBuilder)(nil)
 
 // AddModules appends an element to repeated field modules.
 func (b *BuildSpecification_ValueBuilder) AddModules(value protorecord.Built[BuildSpecification_Value_ModuleView]) *BuildSpecification_ValueBuilder {
@@ -1163,7 +1163,7 @@ type BuildSpecification_Value_ModuleBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildSpecification_Value_ModuleBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSpecification_Value_ModuleBuilder)(nil)
 
 // SetName sets field name.
 func (b *BuildSpecification_Value_ModuleBuilder) SetName(value string) *BuildSpecification_Value_ModuleBuilder {
@@ -1258,7 +1258,7 @@ type BuildSpecification_Value_UseLockfileBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildSpecification_Value_UseLockfileBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSpecification_Value_UseLockfileBuilder)(nil)
 
 // SetError sets field error.
 func (b *BuildSpecification_Value_UseLockfileBuilder) SetError(value bool) *BuildSpecification_Value_UseLockfileBuilder {
@@ -1355,7 +1355,7 @@ func (b *BuildSpecification_Value_UseLockfileBuilder) Build() protorecord.Built[
 type BuiltinsModuleNamesBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*BuiltinsModuleNamesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuiltinsModuleNamesBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -1387,7 +1387,7 @@ func (b *BuiltinsModuleNamesBuilder) Build() protorecord.Built[BuiltinsModuleNam
 type BuiltinsModuleNames_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*BuiltinsModuleNames_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuiltinsModuleNames_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -1421,7 +1421,7 @@ type BuiltinsModuleNames_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuiltinsModuleNames_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuiltinsModuleNames_ValueBuilder)(nil)
 
 // AddBuiltinsModuleNames appends an element to repeated field builtins_module_names.
 func (b *BuiltinsModuleNames_ValueBuilder) AddBuiltinsModuleNames(value string) *BuiltinsModuleNames_ValueBuilder {
@@ -1491,7 +1491,7 @@ type OutputSelectionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*OutputSelectionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*OutputSelectionBuilder)(nil)
 
 // SetDefaultInfoFiles sets field default_info_files.
 func (b *OutputSelectionBuilder) SetDefaultInfoFiles(value bool) *OutputSelectionBuilder {
@@ -1587,7 +1587,7 @@ func (b *OutputSelectionBuilder) Build() protorecord.Built[OutputSelectionView] 
 type BuildResultBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*BuildResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildResultBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -1626,7 +1626,7 @@ type BuildResult_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildResult_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildResult_KeyBuilder)(nil)
 
 // AddConfigurations appends an element to repeated field configurations.
 func (b *BuildResult_KeyBuilder) AddConfigurations(value protorecord.Built[BuildResult_Key_ConfigurationView]) *BuildResult_KeyBuilder {
@@ -1832,7 +1832,7 @@ type BuildResult_Key_BuildSettingOverrideBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildResult_Key_BuildSettingOverrideBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildResult_Key_BuildSettingOverrideBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *BuildResult_Key_BuildSettingOverrideBuilder) SetLabel(value string) *BuildResult_Key_BuildSettingOverrideBuilder {
@@ -1923,7 +1923,7 @@ type BuildResult_Key_ConfigurationBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildResult_Key_ConfigurationBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildResult_Key_ConfigurationBuilder)(nil)
 
 // AddBuildSettingOverrides appends an element to repeated field build_setting_overrides.
 func (b *BuildResult_Key_ConfigurationBuilder) AddBuildSettingOverrides(value protorecord.Built[BuildResult_Key_BuildSettingOverrideView]) *BuildResult_Key_ConfigurationBuilder {
@@ -1995,7 +1995,7 @@ type BuildResult_Key_AspectParameterBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildResult_Key_AspectParameterBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildResult_Key_AspectParameterBuilder)(nil)
 
 // SetName sets field name.
 func (b *BuildResult_Key_AspectParameterBuilder) SetName(value string) *BuildResult_Key_AspectParameterBuilder {
@@ -2084,7 +2084,7 @@ func (b *BuildResult_Key_AspectParameterBuilder) Build() protorecord.Built[Build
 type BuildResult_ValueBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*BuildResult_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildResult_ValueBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -2116,7 +2116,7 @@ func (b *BuildResult_ValueBuilder) Build() protorecord.Built[BuildResult_ValueVi
 type CanonicalRepoNameBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*CanonicalRepoNameBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CanonicalRepoNameBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -2151,7 +2151,7 @@ type CanonicalRepoName_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CanonicalRepoName_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CanonicalRepoName_KeyBuilder)(nil)
 
 // SetFromCanonicalRepo sets field from_canonical_repo.
 func (b *CanonicalRepoName_KeyBuilder) SetFromCanonicalRepo(value string) *CanonicalRepoName_KeyBuilder {
@@ -2242,7 +2242,7 @@ type CanonicalRepoName_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CanonicalRepoName_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CanonicalRepoName_ValueBuilder)(nil)
 
 // SetToCanonicalRepo sets field to_canonical_repo.
 func (b *CanonicalRepoName_ValueBuilder) SetToCanonicalRepo(value string) *CanonicalRepoName_ValueBuilder {
@@ -2307,7 +2307,7 @@ func (b *CanonicalRepoName_ValueBuilder) Build() protorecord.Built[CanonicalRepo
 type CompatibleExecutionPlatformsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*CompatibleExecutionPlatformsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompatibleExecutionPlatformsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -2341,7 +2341,7 @@ type CompatibleExecutionPlatforms_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompatibleExecutionPlatforms_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompatibleExecutionPlatforms_KeyBuilder)(nil)
 
 // AddConstraints appends an element to repeated field constraints.
 func (b *CompatibleExecutionPlatforms_KeyBuilder) AddConstraints(value protorecord.Built[ConstraintView]) *CompatibleExecutionPlatforms_KeyBuilder {
@@ -2412,7 +2412,7 @@ type CompatibleExecutionPlatforms_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompatibleExecutionPlatforms_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompatibleExecutionPlatforms_ValueBuilder)(nil)
 
 // AddExecutionPlatforms appends an element to repeated field execution_platforms.
 func (b *CompatibleExecutionPlatforms_ValueBuilder) AddExecutionPlatforms(value protorecord.Built[ExecutionPlatformView]) *CompatibleExecutionPlatforms_ValueBuilder {
@@ -2481,7 +2481,7 @@ func (b *CompatibleExecutionPlatforms_ValueBuilder) Build() protorecord.Built[Co
 type CompatibleToolchainsForTypeBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*CompatibleToolchainsForTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompatibleToolchainsForTypeBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -2516,7 +2516,7 @@ type CompatibleToolchainsForType_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompatibleToolchainsForType_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompatibleToolchainsForType_KeyBuilder)(nil)
 
 // SetToolchainType sets field toolchain_type.
 func (b *CompatibleToolchainsForType_KeyBuilder) SetToolchainType(value string) *CompatibleToolchainsForType_KeyBuilder {
@@ -2611,7 +2611,7 @@ type CompatibleToolchainsForType_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompatibleToolchainsForType_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompatibleToolchainsForType_ValueBuilder)(nil)
 
 // AddToolchains appends an element to repeated field toolchains.
 func (b *CompatibleToolchainsForType_ValueBuilder) AddToolchains(value protorecord.Built[RegisteredToolchainView]) *CompatibleToolchainsForType_ValueBuilder {
@@ -2680,7 +2680,7 @@ func (b *CompatibleToolchainsForType_ValueBuilder) Build() protorecord.Built[Com
 type CompiledBzlFileBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*CompiledBzlFileBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompiledBzlFileBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -2715,7 +2715,7 @@ type CompiledBzlFile_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompiledBzlFile_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompiledBzlFile_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *CompiledBzlFile_KeyBuilder) SetLabel(value string) *CompiledBzlFile_KeyBuilder {
@@ -2809,7 +2809,7 @@ type CompiledBzlFile_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompiledBzlFile_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompiledBzlFile_ValueBuilder)(nil)
 
 // SetCompiledProgram sets field compiled_program. Providing an unset value clears the field.
 func (b *CompiledBzlFile_ValueBuilder) SetCompiledProgram(value protorecord.Built[starlark.CompiledProgramView]) *CompiledBzlFile_ValueBuilder {
@@ -2878,7 +2878,7 @@ func (b *CompiledBzlFile_ValueBuilder) Build() protorecord.Built[CompiledBzlFile
 type CompiledBzlFileGlobalBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*CompiledBzlFileGlobalBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompiledBzlFileGlobalBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -2912,7 +2912,7 @@ type CompiledBzlFileGlobal_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompiledBzlFileGlobal_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompiledBzlFileGlobal_KeyBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *CompiledBzlFileGlobal_KeyBuilder) SetIdentifier(value string) *CompiledBzlFileGlobal_KeyBuilder {
@@ -2979,7 +2979,7 @@ type CompiledBzlFileGlobal_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompiledBzlFileGlobal_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompiledBzlFileGlobal_ValueBuilder)(nil)
 
 // SetGlobal sets field global. Providing an unset value clears the field.
 func (b *CompiledBzlFileGlobal_ValueBuilder) SetGlobal(value protorecord.Built[starlark.ValueView]) *CompiledBzlFileGlobal_ValueBuilder {
@@ -3051,7 +3051,7 @@ type ArgsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ArgsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ArgsBuilder)(nil)
 
 // AddAdds appends an element to repeated field adds.
 func (b *ArgsBuilder) AddAdds(value protorecord.Built[btree.NodeView[Args_AddView, wellknown.EmptyView]]) *ArgsBuilder {
@@ -3154,7 +3154,7 @@ type Args_AddBuilder struct {
 	state             uint16
 }
 
-var _ protorecord.MessageBuilder = (*Args_AddBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Args_AddBuilder)(nil)
 
 // SetStartWith sets field start_with.
 func (b *Args_AddBuilder) SetStartWith(value string) *Args_AddBuilder {
@@ -3445,7 +3445,7 @@ type Args_Add_SeparateBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Args_Add_SeparateBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Args_Add_SeparateBuilder)(nil)
 
 // SetBeforeEach sets field before_each.
 func (b *Args_Add_SeparateBuilder) SetBeforeEach(value string) *Args_Add_SeparateBuilder {
@@ -3539,7 +3539,7 @@ type Args_Add_JoinedBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Args_Add_JoinedBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Args_Add_JoinedBuilder)(nil)
 
 // SetJoinWith sets field join_with.
 func (b *Args_Add_JoinedBuilder) SetJoinWith(value string) *Args_Add_JoinedBuilder {
@@ -3631,7 +3631,7 @@ type Args_UseParamFileBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Args_UseParamFileBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Args_UseParamFileBuilder)(nil)
 
 // SetFormat sets field format.
 func (b *Args_UseParamFileBuilder) SetFormat(value Args_UseParamFile_Format) *Args_UseParamFileBuilder {
@@ -3753,7 +3753,7 @@ type FilesToRunProviderBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FilesToRunProviderBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilesToRunProviderBuilder)(nil)
 
 // SetExecutable sets field executable. Providing an unset value clears the field.
 func (b *FilesToRunProviderBuilder) SetExecutable(value protorecord.Built[starlark.FileView]) *FilesToRunProviderBuilder {
@@ -3914,7 +3914,7 @@ type TargetActionDefinitionBuilder struct {
 	state uint16
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionDefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionDefinitionBuilder)(nil)
 
 // SetInputs sets field inputs. Providing an unset value clears the field.
 func (b *TargetActionDefinitionBuilder) SetInputs(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[starlark.ValueView, starlark.ValueListSummaryView]]]]) *TargetActionDefinitionBuilder {
@@ -4178,7 +4178,7 @@ type TargetOutputDefinitionBuilder struct {
 	state              uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetOutputDefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetOutputDefinitionBuilder)(nil)
 
 // SetActionId sets field action_id.
 func (b *TargetOutputDefinitionBuilder) SetActionId(value []byte) *TargetOutputDefinitionBuilder {
@@ -4343,7 +4343,7 @@ type TargetOutputDefinition_ExpandTemplateBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetOutputDefinition_ExpandTemplateBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetOutputDefinition_ExpandTemplateBuilder)(nil)
 
 // SetTemplate sets field template. Providing an unset value clears the field.
 func (b *TargetOutputDefinition_ExpandTemplateBuilder) SetTemplate(value protorecord.Built[starlark.FileView]) *TargetOutputDefinition_ExpandTemplateBuilder {
@@ -4471,7 +4471,7 @@ type TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder)(nil)
 
 // SetNeedle sets field needle.
 func (b *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder) SetNeedle(value []byte) *TargetOutputDefinition_ExpandTemplate_SubstitutionBuilder {
@@ -4562,7 +4562,7 @@ type TargetOutputDefinition_SymlinkBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetOutputDefinition_SymlinkBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetOutputDefinition_SymlinkBuilder)(nil)
 
 // SetTarget sets field target. Providing an unset value clears the field.
 func (b *TargetOutputDefinition_SymlinkBuilder) SetTarget(value protorecord.Built[starlark.FileView]) *TargetOutputDefinition_SymlinkBuilder {
@@ -4661,7 +4661,7 @@ type TargetOutputDefinition_WriteBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetOutputDefinition_WriteBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetOutputDefinition_WriteBuilder)(nil)
 
 // SetContent sets field content. Providing an unset value clears the field.
 func (b *TargetOutputDefinition_WriteBuilder) SetContent(value protorecord.Built[ArgsView]) *TargetOutputDefinition_WriteBuilder {
@@ -4758,7 +4758,7 @@ func (b *TargetOutputDefinition_WriteBuilder) Build() protorecord.Built[TargetOu
 type LabelAttrAspectsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*LabelAttrAspectsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LabelAttrAspectsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -4792,7 +4792,7 @@ type LabelAttrAspects_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LabelAttrAspects_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LabelAttrAspects_KeyBuilder)(nil)
 
 // AddAspectIdentifiers appends an element to repeated field aspect_identifiers.
 func (b *LabelAttrAspects_KeyBuilder) AddAspectIdentifiers(value string) *LabelAttrAspects_KeyBuilder {
@@ -4862,7 +4862,7 @@ type LabelAttrAspects_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LabelAttrAspects_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LabelAttrAspects_ValueBuilder)(nil)
 
 // AddAspects appends an element to repeated field aspects.
 func (b *LabelAttrAspects_ValueBuilder) AddAspects(value protorecord.Built[LabelAttrAspects_Value_AspectView]) *LabelAttrAspects_ValueBuilder {
@@ -4934,7 +4934,7 @@ type LabelAttrAspects_Value_AspectBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LabelAttrAspects_Value_AspectBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LabelAttrAspects_Value_AspectBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *LabelAttrAspects_Value_AspectBuilder) SetIdentifier(value string) *LabelAttrAspects_Value_AspectBuilder {
@@ -5027,7 +5027,7 @@ func (b *LabelAttrAspects_Value_AspectBuilder) Build() protorecord.Built[LabelAt
 type AspectChainBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*AspectChainBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AspectChainBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -5061,7 +5061,7 @@ type AspectChain_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AspectChain_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AspectChain_KeyBuilder)(nil)
 
 // AddAspectIdentifiers appends an element to repeated field aspect_identifiers.
 func (b *AspectChain_KeyBuilder) AddAspectIdentifiers(value string) *AspectChain_KeyBuilder {
@@ -5133,7 +5133,7 @@ type AspectChain_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AspectChain_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AspectChain_ValueBuilder)(nil)
 
 // AddVisibleAspectIndices appends an element to repeated field visible_aspect_indices.
 func (b *AspectChain_ValueBuilder) AddVisibleAspectIndices(value uint32) *AspectChain_ValueBuilder {
@@ -5286,7 +5286,7 @@ type AspectChain_Value_PropagatingAspectsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AspectChain_Value_PropagatingAspectsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AspectChain_Value_PropagatingAspectsBuilder)(nil)
 
 // AddAllAspectIndices appends an element to repeated field all_aspect_indices.
 func (b *AspectChain_Value_PropagatingAspectsBuilder) AddAllAspectIndices(value uint32) *AspectChain_Value_PropagatingAspectsBuilder {
@@ -5411,7 +5411,7 @@ type AspectChain_Value_PropagatingAspects_EdgeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AspectChain_Value_PropagatingAspects_EdgeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AspectChain_Value_PropagatingAspects_EdgeBuilder)(nil)
 
 // SetName sets field name.
 func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) SetName(value string) *AspectChain_Value_PropagatingAspects_EdgeBuilder {
@@ -5529,7 +5529,7 @@ func (b *AspectChain_Value_PropagatingAspects_EdgeBuilder) Build() protorecord.B
 type GeneratingRuleAspectsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*GeneratingRuleAspectsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*GeneratingRuleAspectsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -5563,7 +5563,7 @@ type GeneratingRuleAspects_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*GeneratingRuleAspects_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*GeneratingRuleAspects_KeyBuilder)(nil)
 
 // AddAspectIdentifiers appends an element to repeated field aspect_identifiers.
 func (b *GeneratingRuleAspects_KeyBuilder) AddAspectIdentifiers(value string) *GeneratingRuleAspects_KeyBuilder {
@@ -5633,7 +5633,7 @@ type GeneratingRuleAspects_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*GeneratingRuleAspects_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*GeneratingRuleAspects_ValueBuilder)(nil)
 
 // AddAspectIndices appends an element to repeated field aspect_indices.
 func (b *GeneratingRuleAspects_ValueBuilder) AddAspectIndices(value uint32) *GeneratingRuleAspects_ValueBuilder {
@@ -5729,7 +5729,7 @@ type ConfiguredTargetOutputListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredTargetOutputListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredTargetOutputListSummaryBuilder)(nil)
 
 // SetFirstPackageRelativePath sets field first_package_relative_path.
 func (b *ConfiguredTargetOutputListSummaryBuilder) SetFirstPackageRelativePath(value string) *ConfiguredTargetOutputListSummaryBuilder {
@@ -5796,7 +5796,7 @@ type ConfiguredTargetActionListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredTargetActionListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredTargetActionListSummaryBuilder)(nil)
 
 // SetFirstId sets field first_id.
 func (b *ConfiguredTargetActionListSummaryBuilder) SetFirstId(value []byte) *ConfiguredTargetActionListSummaryBuilder {
@@ -5861,7 +5861,7 @@ func (b *ConfiguredTargetActionListSummaryBuilder) Build() protorecord.Built[Con
 type ConfiguredTargetBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredTargetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredTargetBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -5896,7 +5896,7 @@ type ConfiguredTarget_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredTarget_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredTarget_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *ConfiguredTarget_KeyBuilder) SetLabel(value string) *ConfiguredTarget_KeyBuilder {
@@ -5993,7 +5993,7 @@ type ConfiguredTarget_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredTarget_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredTarget_ValueBuilder)(nil)
 
 // AddProviderInstances appends an element to repeated field provider_instances.
 func (b *ConfiguredTarget_ValueBuilder) AddProviderInstances(value protorecord.Built[starlark.StructView]) *ConfiguredTarget_ValueBuilder {
@@ -6149,7 +6149,7 @@ type ConfiguredTarget_Value_OutputBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredTarget_Value_OutputBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredTarget_Value_OutputBuilder)(nil)
 
 // SetPackageRelativePath sets field package_relative_path.
 func (b *ConfiguredTarget_Value_OutputBuilder) SetPackageRelativePath(value string) *ConfiguredTarget_Value_OutputBuilder {
@@ -6245,7 +6245,7 @@ type ConfiguredTarget_Value_ActionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredTarget_Value_ActionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredTarget_Value_ActionBuilder)(nil)
 
 // SetId sets field id.
 func (b *ConfiguredTarget_Value_ActionBuilder) SetId(value []byte) *ConfiguredTarget_Value_ActionBuilder {
@@ -6340,7 +6340,7 @@ type ConfiguredLabelAttrBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredLabelAttrBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredLabelAttrBuilder)(nil)
 
 // AddEntries appends an element to repeated field entries.
 func (b *ConfiguredLabelAttrBuilder) AddEntries(value protorecord.Built[ConfiguredLabelAttr_EntryView]) *ConfiguredLabelAttrBuilder {
@@ -6441,7 +6441,7 @@ type ConfiguredLabelAttr_EntryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredLabelAttr_EntryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredLabelAttr_EntryBuilder)(nil)
 
 // SetKey sets field key.
 func (b *ConfiguredLabelAttr_EntryBuilder) SetKey(value string) *ConfiguredLabelAttr_EntryBuilder {
@@ -6565,7 +6565,7 @@ type ConfiguredExecGroupBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredExecGroupBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredExecGroupBuilder)(nil)
 
 // AddToolchainIdentifiers appends an element to repeated field toolchain_identifiers.
 func (b *ConfiguredExecGroupBuilder) AddToolchainIdentifiers(value string) *ConfiguredExecGroupBuilder {
@@ -6684,7 +6684,7 @@ type ConfiguredSubruleBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredSubruleBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredSubruleBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *ConfiguredSubruleBuilder) SetIdentifier(value string) *ConfiguredSubruleBuilder {
@@ -6780,7 +6780,7 @@ type IndexedConfiguredLabelAttrBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*IndexedConfiguredLabelAttrBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*IndexedConfiguredLabelAttrBuilder)(nil)
 
 // SetAttrIndex sets field attr_index.
 func (b *IndexedConfiguredLabelAttrBuilder) SetAttrIndex(value uint32) *IndexedConfiguredLabelAttrBuilder {
@@ -6873,7 +6873,7 @@ func (b *IndexedConfiguredLabelAttrBuilder) Build() protorecord.Built[IndexedCon
 type ConfiguredRuleBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredRuleBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredRuleBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -6908,7 +6908,7 @@ type ConfiguredRule_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredRule_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredRule_KeyBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *ConfiguredRule_KeyBuilder) SetIdentifier(value string) *ConfiguredRule_KeyBuilder {
@@ -7005,7 +7005,7 @@ type ConfiguredRule_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredRule_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredRule_ValueBuilder)(nil)
 
 // AddExecGroups appends an element to repeated field exec_groups.
 func (b *ConfiguredRule_ValueBuilder) AddExecGroups(value protorecord.Built[ConfiguredExecGroupView]) *ConfiguredRule_ValueBuilder {
@@ -7130,7 +7130,7 @@ func (b *ConfiguredRule_ValueBuilder) Build() protorecord.Built[ConfiguredRule_V
 type ConfiguredRuleUsageBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredRuleUsageBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredRuleUsageBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -7166,7 +7166,7 @@ type ConfiguredRuleUsage_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredRuleUsage_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredRuleUsage_KeyBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *ConfiguredRuleUsage_KeyBuilder) SetIdentifier(value string) *ConfiguredRuleUsage_KeyBuilder {
@@ -7314,7 +7314,7 @@ type ConfiguredRuleUsage_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredRuleUsage_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredRuleUsage_ValueBuilder)(nil)
 
 // AddLabelAttrs appends an element to repeated field label_attrs.
 func (b *ConfiguredRuleUsage_ValueBuilder) AddLabelAttrs(value protorecord.Built[IndexedConfiguredLabelAttrView]) *ConfiguredRuleUsage_ValueBuilder {
@@ -7383,7 +7383,7 @@ func (b *ConfiguredRuleUsage_ValueBuilder) Build() protorecord.Built[ConfiguredR
 type ConfiguredAspectBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredAspectBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredAspectBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -7418,7 +7418,7 @@ type ConfiguredAspect_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredAspect_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredAspect_KeyBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *ConfiguredAspect_KeyBuilder) SetIdentifier(value string) *ConfiguredAspect_KeyBuilder {
@@ -7515,7 +7515,7 @@ type ConfiguredAspect_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConfiguredAspect_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConfiguredAspect_ValueBuilder)(nil)
 
 // AddExecGroups appends an element to repeated field exec_groups.
 func (b *ConfiguredAspect_ValueBuilder) AddExecGroups(value protorecord.Built[ConfiguredExecGroupView]) *ConfiguredAspect_ValueBuilder {
@@ -7640,7 +7640,7 @@ func (b *ConfiguredAspect_ValueBuilder) Build() protorecord.Built[ConfiguredAspe
 type RuleUsageIncomingEdgeTransitionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RuleUsageIncomingEdgeTransitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleUsageIncomingEdgeTransitionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -7676,7 +7676,7 @@ type RuleUsageIncomingEdgeTransition_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RuleUsageIncomingEdgeTransition_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleUsageIncomingEdgeTransition_KeyBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *RuleUsageIncomingEdgeTransition_KeyBuilder) SetIdentifier(value string) *RuleUsageIncomingEdgeTransition_KeyBuilder {
@@ -7824,7 +7824,7 @@ type RuleUsageIncomingEdgeTransition_ValueBuilder struct {
 	state              uint8
 }
 
-var _ protorecord.MessageBuilder = (*RuleUsageIncomingEdgeTransition_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleUsageIncomingEdgeTransition_ValueBuilder)(nil)
 
 // SetOutputConfigurationReference sets field output_configuration_reference. Providing an unset value clears the field.
 func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) SetOutputConfigurationReference(value protorecord.Built[core.DecodableReferenceView]) *RuleUsageIncomingEdgeTransition_ValueBuilder {
@@ -7923,7 +7923,7 @@ func (b *RuleUsageIncomingEdgeTransition_ValueBuilder) Build() protorecord.Built
 type TargetIncomingEdgeTransitionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetIncomingEdgeTransitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetIncomingEdgeTransitionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -7958,7 +7958,7 @@ type TargetIncomingEdgeTransition_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetIncomingEdgeTransition_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetIncomingEdgeTransition_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *TargetIncomingEdgeTransition_KeyBuilder) SetLabel(value string) *TargetIncomingEdgeTransition_KeyBuilder {
@@ -8053,7 +8053,7 @@ type TargetIncomingEdgeTransition_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetIncomingEdgeTransition_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetIncomingEdgeTransition_ValueBuilder)(nil)
 
 // SetOutputConfigurationReference sets field output_configuration_reference. Providing an unset value clears the field.
 func (b *TargetIncomingEdgeTransition_ValueBuilder) SetOutputConfigurationReference(value protorecord.Built[core.DecodableReferenceView]) *TargetIncomingEdgeTransition_ValueBuilder {
@@ -8122,7 +8122,7 @@ func (b *TargetIncomingEdgeTransition_ValueBuilder) Build() protorecord.Built[Ta
 type TargetOutputBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetOutputBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetOutputBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -8158,7 +8158,7 @@ type TargetOutput_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetOutput_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetOutput_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *TargetOutput_KeyBuilder) SetLabel(value string) *TargetOutput_KeyBuilder {
@@ -8277,7 +8277,7 @@ type TargetOutput_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetOutput_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetOutput_ValueBuilder)(nil)
 
 // SetDefinition sets field definition. Providing an unset value clears the field.
 func (b *TargetOutput_ValueBuilder) SetDefinition(value protorecord.Built[TargetOutputDefinitionView]) *TargetOutput_ValueBuilder {
@@ -8346,7 +8346,7 @@ func (b *TargetOutput_ValueBuilder) Build() protorecord.Built[TargetOutput_Value
 type DirectoryAccessParametersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryAccessParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryAccessParametersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -8378,7 +8378,7 @@ func (b *DirectoryAccessParametersBuilder) Build() protorecord.Built[DirectoryAc
 type DirectoryAccessParameters_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryAccessParameters_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryAccessParameters_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -8412,7 +8412,7 @@ type DirectoryAccessParameters_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryAccessParameters_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryAccessParameters_ValueBuilder)(nil)
 
 // SetDirectoryAccessParameters sets field directory_access_parameters. Providing an unset value clears the field.
 func (b *DirectoryAccessParameters_ValueBuilder) SetDirectoryAccessParameters(value protorecord.Built[filesystem.DirectoryAccessParametersView]) *DirectoryAccessParameters_ValueBuilder {
@@ -8481,7 +8481,7 @@ func (b *DirectoryAccessParameters_ValueBuilder) Build() protorecord.Built[Direc
 type DirectoryCreationParametersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryCreationParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryCreationParametersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -8513,7 +8513,7 @@ func (b *DirectoryCreationParametersBuilder) Build() protorecord.Built[Directory
 type DirectoryCreationParameters_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryCreationParameters_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryCreationParameters_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -8547,7 +8547,7 @@ type DirectoryCreationParameters_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryCreationParameters_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryCreationParameters_ValueBuilder)(nil)
 
 // SetDirectoryCreationParameters sets field directory_creation_parameters. Providing an unset value clears the field.
 func (b *DirectoryCreationParameters_ValueBuilder) SetDirectoryCreationParameters(value protorecord.Built[filesystem.DirectoryCreationParametersView]) *DirectoryCreationParameters_ValueBuilder {
@@ -8616,7 +8616,7 @@ func (b *DirectoryCreationParameters_ValueBuilder) Build() protorecord.Built[Dir
 type EmptyDefaultInfoBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*EmptyDefaultInfoBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EmptyDefaultInfoBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -8648,7 +8648,7 @@ func (b *EmptyDefaultInfoBuilder) Build() protorecord.Built[EmptyDefaultInfoView
 type EmptyDefaultInfo_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*EmptyDefaultInfo_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EmptyDefaultInfo_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -8682,7 +8682,7 @@ type EmptyDefaultInfo_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EmptyDefaultInfo_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EmptyDefaultInfo_ValueBuilder)(nil)
 
 // SetDefaultInfo sets field default_info. Providing an unset value clears the field.
 func (b *EmptyDefaultInfo_ValueBuilder) SetDefaultInfo(value protorecord.Built[starlark.StructView]) *EmptyDefaultInfo_ValueBuilder {
@@ -8751,7 +8751,7 @@ func (b *EmptyDefaultInfo_ValueBuilder) Build() protorecord.Built[EmptyDefaultIn
 type ExecTransitionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ExecTransitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ExecTransitionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -8786,7 +8786,7 @@ type ExecTransition_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ExecTransition_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ExecTransition_KeyBuilder)(nil)
 
 // SetPlatformLabel sets field platform_label.
 func (b *ExecTransition_KeyBuilder) SetPlatformLabel(value string) *ExecTransition_KeyBuilder {
@@ -8881,7 +8881,7 @@ type ExecTransition_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ExecTransition_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ExecTransition_ValueBuilder)(nil)
 
 // SetOutputConfigurationReference sets field output_configuration_reference. Providing an unset value clears the field.
 func (b *ExecTransition_ValueBuilder) SetOutputConfigurationReference(value protorecord.Built[core.DecodableReferenceView]) *ExecTransition_ValueBuilder {
@@ -8950,7 +8950,7 @@ func (b *ExecTransition_ValueBuilder) Build() protorecord.Built[ExecTransition_V
 type FileAccessParametersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*FileAccessParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileAccessParametersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -8982,7 +8982,7 @@ func (b *FileAccessParametersBuilder) Build() protorecord.Built[FileAccessParame
 type FileAccessParameters_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*FileAccessParameters_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileAccessParameters_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -9016,7 +9016,7 @@ type FileAccessParameters_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileAccessParameters_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileAccessParameters_ValueBuilder)(nil)
 
 // SetFileAccessParameters sets field file_access_parameters. Providing an unset value clears the field.
 func (b *FileAccessParameters_ValueBuilder) SetFileAccessParameters(value protorecord.Built[filesystem.FileAccessParametersView]) *FileAccessParameters_ValueBuilder {
@@ -9085,7 +9085,7 @@ func (b *FileAccessParameters_ValueBuilder) Build() protorecord.Built[FileAccess
 type FileCreationParametersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*FileCreationParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileCreationParametersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -9117,7 +9117,7 @@ func (b *FileCreationParametersBuilder) Build() protorecord.Built[FileCreationPa
 type FileCreationParameters_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*FileCreationParameters_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileCreationParameters_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -9151,7 +9151,7 @@ type FileCreationParameters_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileCreationParameters_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileCreationParameters_ValueBuilder)(nil)
 
 // SetFileCreationParameters sets field file_creation_parameters. Providing an unset value clears the field.
 func (b *FileCreationParameters_ValueBuilder) SetFileCreationParameters(value protorecord.Built[filesystem.FileCreationParametersView]) *FileCreationParameters_ValueBuilder {
@@ -9220,7 +9220,7 @@ func (b *FileCreationParameters_ValueBuilder) Build() protorecord.Built[FileCrea
 type FilePropertiesBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*FilePropertiesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilePropertiesBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -9255,7 +9255,7 @@ type FileProperties_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileProperties_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileProperties_KeyBuilder)(nil)
 
 // SetCanonicalRepo sets field canonical_repo.
 func (b *FileProperties_KeyBuilder) SetCanonicalRepo(value string) *FileProperties_KeyBuilder {
@@ -9346,7 +9346,7 @@ type FileProperties_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileProperties_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileProperties_ValueBuilder)(nil)
 
 // SetExists sets field exists. Providing an unset value clears the field.
 func (b *FileProperties_ValueBuilder) SetExists(value protorecord.Built[filesystem.FilePropertiesView]) *FileProperties_ValueBuilder {
@@ -9415,7 +9415,7 @@ func (b *FileProperties_ValueBuilder) Build() protorecord.Built[FileProperties_V
 type FileRootBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*FileRootBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileRootBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -9450,7 +9450,7 @@ type FileRoot_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileRoot_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileRoot_KeyBuilder)(nil)
 
 // SetFile sets field file. Providing an unset value clears the field.
 func (b *FileRoot_KeyBuilder) SetFile(value protorecord.Built[starlark.FileView]) *FileRoot_KeyBuilder {
@@ -9545,7 +9545,7 @@ type FileRoot_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileRoot_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileRoot_ValueBuilder)(nil)
 
 // AddRootDirectory appends an element to repeated field root_directory.
 func (b *FileRoot_ValueBuilder) AddRootDirectory(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *FileRoot_ValueBuilder {
@@ -9614,7 +9614,7 @@ func (b *FileRoot_ValueBuilder) Build() protorecord.Built[FileRoot_ValueView] {
 type FilesInPackageBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*FilesInPackageBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilesInPackageBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -9648,7 +9648,7 @@ type FilesInPackage_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FilesInPackage_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilesInPackage_KeyBuilder)(nil)
 
 // SetPackage sets field package.
 func (b *FilesInPackage_KeyBuilder) SetPackage(value string) *FilesInPackage_KeyBuilder {
@@ -9715,7 +9715,7 @@ type FilesInPackage_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FilesInPackage_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilesInPackage_ValueBuilder)(nil)
 
 // AddDirectory appends an element to repeated field directory.
 func (b *FilesInPackage_ValueBuilder) AddDirectory(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *FilesInPackage_ValueBuilder {
@@ -9784,7 +9784,7 @@ func (b *FilesInPackage_ValueBuilder) Build() protorecord.Built[FilesInPackage_V
 type FilesRootBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*FilesRootBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilesRootBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -9819,7 +9819,7 @@ type FilesRoot_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FilesRoot_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilesRoot_KeyBuilder)(nil)
 
 // SetListReference sets field list_reference. Providing an unset value clears the field.
 func (b *FilesRoot_KeyBuilder) SetListReference(value protorecord.Built[core.DecodableReferenceView]) *FilesRoot_KeyBuilder {
@@ -9914,7 +9914,7 @@ type FilesRoot_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FilesRoot_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilesRoot_ValueBuilder)(nil)
 
 // AddRootDirectory appends an element to repeated field root_directory.
 func (b *FilesRoot_ValueBuilder) AddRootDirectory(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *FilesRoot_ValueBuilder {
@@ -9983,7 +9983,7 @@ func (b *FilesRoot_ValueBuilder) Build() protorecord.Built[FilesRoot_ValueView] 
 type GlobBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*GlobBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*GlobBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -10018,7 +10018,7 @@ type Glob_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Glob_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Glob_KeyBuilder)(nil)
 
 // SetPackage sets field package.
 func (b *Glob_KeyBuilder) SetPackage(value string) *Glob_KeyBuilder {
@@ -10137,7 +10137,7 @@ type Glob_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Glob_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Glob_ValueBuilder)(nil)
 
 // AddMatchedPaths appends an element to repeated field matched_paths.
 func (b *Glob_ValueBuilder) AddMatchedPaths(value string) *Glob_ValueBuilder {
@@ -10207,7 +10207,7 @@ type HttpFetchOptionsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*HttpFetchOptionsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpFetchOptionsBuilder)(nil)
 
 // SetTarget sets field target. Providing an unset value clears the field.
 func (b *HttpFetchOptionsBuilder) SetTarget(value protorecord.Built[fetch.TargetView]) *HttpFetchOptionsBuilder {
@@ -10304,7 +10304,7 @@ func (b *HttpFetchOptionsBuilder) Build() protorecord.Built[HttpFetchOptionsView
 type HttpArchiveContentsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*HttpArchiveContentsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpArchiveContentsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -10339,7 +10339,7 @@ type HttpArchiveContents_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*HttpArchiveContents_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpArchiveContents_KeyBuilder)(nil)
 
 // SetFetchOptions sets field fetch_options. Providing an unset value clears the field.
 func (b *HttpArchiveContents_KeyBuilder) SetFetchOptions(value protorecord.Built[HttpFetchOptionsView]) *HttpArchiveContents_KeyBuilder {
@@ -10434,7 +10434,7 @@ type HttpArchiveContents_ProgressBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*HttpArchiveContents_ProgressBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpArchiveContents_ProgressBuilder)(nil)
 
 // SetExtracted sets field extracted. Providing an unset value clears the field.
 func (b *HttpArchiveContents_ProgressBuilder) SetExtracted(value protorecord.Built[evaluation.ProgressCounterView]) *HttpArchiveContents_ProgressBuilder {
@@ -10505,7 +10505,7 @@ type HttpArchiveContents_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*HttpArchiveContents_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpArchiveContents_ValueBuilder)(nil)
 
 // SetExists sets field exists. Providing an unset value clears the field.
 func (b *HttpArchiveContents_ValueBuilder) SetExists(value protorecord.Built[HttpArchiveContents_Value_ExistsView]) *HttpArchiveContents_ValueBuilder {
@@ -10577,7 +10577,7 @@ type HttpArchiveContents_Value_ExistsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*HttpArchiveContents_Value_ExistsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpArchiveContents_Value_ExistsBuilder)(nil)
 
 // SetContents sets field contents. Providing an unset value clears the field.
 func (b *HttpArchiveContents_Value_ExistsBuilder) SetContents(value protorecord.Built[filesystem.DirectoryReferenceView]) *HttpArchiveContents_Value_ExistsBuilder {
@@ -10670,7 +10670,7 @@ func (b *HttpArchiveContents_Value_ExistsBuilder) Build() protorecord.Built[Http
 type HttpFileContentsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*HttpFileContentsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpFileContentsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -10704,7 +10704,7 @@ type HttpFileContents_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*HttpFileContents_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpFileContents_KeyBuilder)(nil)
 
 // SetFetchOptions sets field fetch_options. Providing an unset value clears the field.
 func (b *HttpFileContents_KeyBuilder) SetFetchOptions(value protorecord.Built[HttpFetchOptionsView]) *HttpFileContents_KeyBuilder {
@@ -10775,7 +10775,7 @@ type HttpFileContents_ProgressBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*HttpFileContents_ProgressBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpFileContents_ProgressBuilder)(nil)
 
 // SetDownloaded sets field downloaded. Providing an unset value clears the field.
 func (b *HttpFileContents_ProgressBuilder) SetDownloaded(value protorecord.Built[evaluation.ProgressCounterView]) *HttpFileContents_ProgressBuilder {
@@ -10846,7 +10846,7 @@ type HttpFileContents_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*HttpFileContents_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*HttpFileContents_ValueBuilder)(nil)
 
 // SetExists sets field exists. Providing an unset value clears the field.
 func (b *HttpFileContents_ValueBuilder) SetExists(value protorecord.Built[fetch.Result_SuccessView]) *HttpFileContents_ValueBuilder {
@@ -10915,7 +10915,7 @@ func (b *HttpFileContents_ValueBuilder) Build() protorecord.Built[HttpFileConten
 type MacroExpansionContextBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*MacroExpansionContextBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MacroExpansionContextBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -10950,7 +10950,7 @@ type MacroExpansionContext_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MacroExpansionContext_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MacroExpansionContext_KeyBuilder)(nil)
 
 // SetPackage sets field package.
 func (b *MacroExpansionContext_KeyBuilder) SetPackage(value string) *MacroExpansionContext_KeyBuilder {
@@ -11044,7 +11044,7 @@ type MacroExpansionContext_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MacroExpansionContext_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MacroExpansionContext_ValueBuilder)(nil)
 
 // SetDefinition sets field definition. Providing an unset value clears the field.
 func (b *MacroExpansionContext_ValueBuilder) SetDefinition(value protorecord.Built[starlark.MacroExpansionContext_DefinitionView]) *MacroExpansionContext_ValueBuilder {
@@ -11113,7 +11113,7 @@ func (b *MacroExpansionContext_ValueBuilder) Build() protorecord.Built[MacroExpa
 type ModuleDotBazelContentsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleDotBazelContentsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleDotBazelContentsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -11147,7 +11147,7 @@ type ModuleDotBazelContents_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleDotBazelContents_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleDotBazelContents_KeyBuilder)(nil)
 
 // SetModuleInstance sets field module_instance.
 func (b *ModuleDotBazelContents_KeyBuilder) SetModuleInstance(value string) *ModuleDotBazelContents_KeyBuilder {
@@ -11214,7 +11214,7 @@ type ModuleDotBazelContents_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleDotBazelContents_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleDotBazelContents_ValueBuilder)(nil)
 
 // SetContents sets field contents. Providing an unset value clears the field.
 func (b *ModuleDotBazelContents_ValueBuilder) SetContents(value protorecord.Built[btree.NodeView[filesystem.FilePartView, filesystem.FileSummaryView]]) *ModuleDotBazelContents_ValueBuilder {
@@ -11283,7 +11283,7 @@ func (b *ModuleDotBazelContents_ValueBuilder) Build() protorecord.Built[ModuleDo
 type ModuleRegistryUrlsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleRegistryUrlsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleRegistryUrlsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -11315,7 +11315,7 @@ func (b *ModuleRegistryUrlsBuilder) Build() protorecord.Built[ModuleRegistryUrls
 type ModuleRegistryUrls_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleRegistryUrls_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleRegistryUrls_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -11349,7 +11349,7 @@ type ModuleRegistryUrls_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleRegistryUrls_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleRegistryUrls_ValueBuilder)(nil)
 
 // AddRegistryUrls appends an element to repeated field registry_urls.
 func (b *ModuleRegistryUrls_ValueBuilder) AddRegistryUrls(value string) *ModuleRegistryUrls_ValueBuilder {
@@ -11417,7 +11417,7 @@ func (b *ModuleRegistryUrls_ValueBuilder) Build() protorecord.Built[ModuleRegist
 type ModuleRepoMappingBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleRepoMappingBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleRepoMappingBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -11451,7 +11451,7 @@ type ModuleRepoMapping_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleRepoMapping_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleRepoMapping_KeyBuilder)(nil)
 
 // SetModuleInstance sets field module_instance.
 func (b *ModuleRepoMapping_KeyBuilder) SetModuleInstance(value string) *ModuleRepoMapping_KeyBuilder {
@@ -11518,7 +11518,7 @@ type ModuleRepoMapping_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleRepoMapping_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleRepoMapping_ValueBuilder)(nil)
 
 // AddMappings appends an element to repeated field mappings.
 func (b *ModuleRepoMapping_ValueBuilder) AddMappings(value protorecord.Built[RepoMappingView]) *ModuleRepoMapping_ValueBuilder {
@@ -11587,7 +11587,7 @@ func (b *ModuleRepoMapping_ValueBuilder) Build() protorecord.Built[ModuleRepoMap
 type ModuleExtensionRepoBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepoBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepoBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -11621,7 +11621,7 @@ type ModuleExtensionRepo_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepo_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepo_KeyBuilder)(nil)
 
 // SetCanonicalRepo sets field canonical_repo.
 func (b *ModuleExtensionRepo_KeyBuilder) SetCanonicalRepo(value string) *ModuleExtensionRepo_KeyBuilder {
@@ -11688,7 +11688,7 @@ type ModuleExtensionRepo_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepo_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepo_ValueBuilder)(nil)
 
 // SetDefinition sets field definition. Providing an unset value clears the field.
 func (b *ModuleExtensionRepo_ValueBuilder) SetDefinition(value protorecord.Built[starlark.Repo_DefinitionView]) *ModuleExtensionRepo_ValueBuilder {
@@ -11759,7 +11759,7 @@ type RepoMappingListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepoMappingListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoMappingListSummaryBuilder)(nil)
 
 // SetFirstFromApparentRepo sets field first_from_apparent_repo.
 func (b *RepoMappingListSummaryBuilder) SetFirstFromApparentRepo(value string) *RepoMappingListSummaryBuilder {
@@ -11824,7 +11824,7 @@ func (b *RepoMappingListSummaryBuilder) Build() protorecord.Built[RepoMappingLis
 type ModuleExtensionRepoMappingBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepoMappingBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepoMappingBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -11858,7 +11858,7 @@ type ModuleExtensionRepoMapping_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepoMapping_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepoMapping_KeyBuilder)(nil)
 
 // SetModuleExtension sets field module_extension.
 func (b *ModuleExtensionRepoMapping_KeyBuilder) SetModuleExtension(value string) *ModuleExtensionRepoMapping_KeyBuilder {
@@ -11925,7 +11925,7 @@ type ModuleExtensionRepoMapping_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepoMapping_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepoMapping_ValueBuilder)(nil)
 
 // AddMappings appends an element to repeated field mappings.
 func (b *ModuleExtensionRepoMapping_ValueBuilder) AddMappings(value protorecord.Built[btree.NodeView[RepoMappingView, RepoMappingListSummaryView]]) *ModuleExtensionRepoMapping_ValueBuilder {
@@ -11994,7 +11994,7 @@ func (b *ModuleExtensionRepoMapping_ValueBuilder) Build() protorecord.Built[Modu
 type ModuleExtensionRepoOverridesBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepoOverridesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepoOverridesBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -12028,7 +12028,7 @@ type ModuleExtensionRepoOverrides_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepoOverrides_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepoOverrides_KeyBuilder)(nil)
 
 // SetModuleExtension sets field module_extension.
 func (b *ModuleExtensionRepoOverrides_KeyBuilder) SetModuleExtension(value string) *ModuleExtensionRepoOverrides_KeyBuilder {
@@ -12095,7 +12095,7 @@ type ModuleExtensionRepoOverrides_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepoOverrides_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepoOverrides_ValueBuilder)(nil)
 
 // AddOverrides appends an element to repeated field overrides.
 func (b *ModuleExtensionRepoOverrides_ValueBuilder) AddOverrides(value protorecord.Built[ModuleExtensionRepoOverrides_Value_OverrideView]) *ModuleExtensionRepoOverrides_ValueBuilder {
@@ -12167,7 +12167,7 @@ type ModuleExtensionRepoOverrides_Value_OverrideBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepoOverrides_Value_OverrideBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepoOverrides_Value_OverrideBuilder)(nil)
 
 // SetFromApparentRepo sets field from_apparent_repo.
 func (b *ModuleExtensionRepoOverrides_Value_OverrideBuilder) SetFromApparentRepo(value string) *ModuleExtensionRepoOverrides_Value_OverrideBuilder {
@@ -12286,7 +12286,7 @@ type RepoListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepoListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoListSummaryBuilder)(nil)
 
 // SetFirstName sets field first_name.
 func (b *RepoListSummaryBuilder) SetFirstName(value string) *RepoListSummaryBuilder {
@@ -12351,7 +12351,7 @@ func (b *RepoListSummaryBuilder) Build() protorecord.Built[RepoListSummaryView] 
 type ModuleExtensionReposBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionReposBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionReposBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -12385,7 +12385,7 @@ type ModuleExtensionRepos_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepos_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepos_KeyBuilder)(nil)
 
 // SetModuleExtension sets field module_extension.
 func (b *ModuleExtensionRepos_KeyBuilder) SetModuleExtension(value string) *ModuleExtensionRepos_KeyBuilder {
@@ -12452,7 +12452,7 @@ type ModuleExtensionRepos_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionRepos_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionRepos_ValueBuilder)(nil)
 
 // AddRepos appends an element to repeated field repos.
 func (b *ModuleExtensionRepos_ValueBuilder) AddRepos(value protorecord.Built[btree.NodeView[starlark.RepoView, RepoListSummaryView]]) *ModuleExtensionRepos_ValueBuilder {
@@ -12524,7 +12524,7 @@ type BuildListModuleBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildListModuleBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildListModuleBuilder)(nil)
 
 // SetName sets field name.
 func (b *BuildListModuleBuilder) SetName(value string) *BuildListModuleBuilder {
@@ -12620,7 +12620,7 @@ type BuildListModule_DefinitionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildListModule_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildListModule_DefinitionBuilder)(nil)
 
 // SetVersion sets field version.
 func (b *BuildListModule_DefinitionBuilder) SetVersion(value string) *BuildListModule_DefinitionBuilder {
@@ -12709,7 +12709,7 @@ func (b *BuildListModule_DefinitionBuilder) Build() protorecord.Built[BuildListM
 type ModuleFinalBuildListBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleFinalBuildListBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleFinalBuildListBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -12741,7 +12741,7 @@ func (b *ModuleFinalBuildListBuilder) Build() protorecord.Built[ModuleFinalBuild
 type ModuleFinalBuildList_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleFinalBuildList_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleFinalBuildList_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -12775,7 +12775,7 @@ type ModuleFinalBuildList_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleFinalBuildList_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleFinalBuildList_ValueBuilder)(nil)
 
 // AddBuildList appends an element to repeated field build_list.
 func (b *ModuleFinalBuildList_ValueBuilder) AddBuildList(value protorecord.Built[BuildListModuleView]) *ModuleFinalBuildList_ValueBuilder {
@@ -12844,7 +12844,7 @@ func (b *ModuleFinalBuildList_ValueBuilder) Build() protorecord.Built[ModuleFina
 type FinalBuildListModuleDefinitionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*FinalBuildListModuleDefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FinalBuildListModuleDefinitionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -12878,7 +12878,7 @@ type FinalBuildListModuleDefinition_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FinalBuildListModuleDefinition_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FinalBuildListModuleDefinition_KeyBuilder)(nil)
 
 // SetModuleName sets field module_name.
 func (b *FinalBuildListModuleDefinition_KeyBuilder) SetModuleName(value string) *FinalBuildListModuleDefinition_KeyBuilder {
@@ -12945,7 +12945,7 @@ type FinalBuildListModuleDefinition_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FinalBuildListModuleDefinition_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FinalBuildListModuleDefinition_ValueBuilder)(nil)
 
 // SetDefinition sets field definition. Providing an unset value clears the field.
 func (b *FinalBuildListModuleDefinition_ValueBuilder) SetDefinition(value protorecord.Built[BuildListModule_DefinitionView]) *FinalBuildListModuleDefinition_ValueBuilder {
@@ -13014,7 +13014,7 @@ func (b *FinalBuildListModuleDefinition_ValueBuilder) Build() protorecord.Built[
 type ModuleRoughBuildListBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleRoughBuildListBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleRoughBuildListBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -13046,7 +13046,7 @@ func (b *ModuleRoughBuildListBuilder) Build() protorecord.Built[ModuleRoughBuild
 type ModuleRoughBuildList_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleRoughBuildList_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleRoughBuildList_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -13080,7 +13080,7 @@ type ModuleRoughBuildList_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleRoughBuildList_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleRoughBuildList_ValueBuilder)(nil)
 
 // AddBuildList appends an element to repeated field build_list.
 func (b *ModuleRoughBuildList_ValueBuilder) AddBuildList(value protorecord.Built[BuildListModuleView]) *ModuleRoughBuildList_ValueBuilder {
@@ -13152,7 +13152,7 @@ type OverridesListModuleBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*OverridesListModuleBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*OverridesListModuleBuilder)(nil)
 
 // SetName sets field name.
 func (b *OverridesListModuleBuilder) SetName(value string) *OverridesListModuleBuilder {
@@ -13244,7 +13244,7 @@ func (b *OverridesListModuleBuilder) Build() protorecord.Built[OverridesListModu
 type ModuleWithLocalOverrideRootDirectoryBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleWithLocalOverrideRootDirectoryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleWithLocalOverrideRootDirectoryBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -13278,7 +13278,7 @@ type ModuleWithLocalOverrideRootDirectory_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleWithLocalOverrideRootDirectory_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleWithLocalOverrideRootDirectory_KeyBuilder)(nil)
 
 // SetModuleName sets field module_name.
 func (b *ModuleWithLocalOverrideRootDirectory_KeyBuilder) SetModuleName(value string) *ModuleWithLocalOverrideRootDirectory_KeyBuilder {
@@ -13345,7 +13345,7 @@ type ModuleWithLocalOverrideRootDirectory_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleWithLocalOverrideRootDirectory_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleWithLocalOverrideRootDirectory_ValueBuilder)(nil)
 
 // SetRootDirectoryReference sets field root_directory_reference. Providing an unset value clears the field.
 func (b *ModuleWithLocalOverrideRootDirectory_ValueBuilder) SetRootDirectoryReference(value protorecord.Built[filesystem.DirectoryReferenceView]) *ModuleWithLocalOverrideRootDirectory_ValueBuilder {
@@ -13414,7 +13414,7 @@ func (b *ModuleWithLocalOverrideRootDirectory_ValueBuilder) Build() protorecord.
 type ModulesWithLocalOverridesBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithLocalOverridesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithLocalOverridesBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -13446,7 +13446,7 @@ func (b *ModulesWithLocalOverridesBuilder) Build() protorecord.Built[ModulesWith
 type ModulesWithLocalOverrides_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithLocalOverrides_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithLocalOverrides_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -13480,7 +13480,7 @@ type ModulesWithLocalOverrides_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithLocalOverrides_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithLocalOverrides_ValueBuilder)(nil)
 
 // AddModuleNames appends an element to repeated field module_names.
 func (b *ModulesWithLocalOverrides_ValueBuilder) AddModuleNames(value string) *ModulesWithLocalOverrides_ValueBuilder {
@@ -13548,7 +13548,7 @@ func (b *ModulesWithLocalOverrides_ValueBuilder) Build() protorecord.Built[Modul
 type ModulesWithMultipleVersionsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithMultipleVersionsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithMultipleVersionsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -13580,7 +13580,7 @@ func (b *ModulesWithMultipleVersionsBuilder) Build() protorecord.Built[ModulesWi
 type ModulesWithMultipleVersions_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithMultipleVersions_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithMultipleVersions_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -13614,7 +13614,7 @@ type ModulesWithMultipleVersions_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithMultipleVersions_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithMultipleVersions_ValueBuilder)(nil)
 
 // AddOverridesList appends an element to repeated field overrides_list.
 func (b *ModulesWithMultipleVersions_ValueBuilder) AddOverridesList(value protorecord.Built[OverridesListModuleView]) *ModulesWithMultipleVersions_ValueBuilder {
@@ -13683,7 +13683,7 @@ func (b *ModulesWithMultipleVersions_ValueBuilder) Build() protorecord.Built[Mod
 type ModulesWithOverridesBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithOverridesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithOverridesBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -13715,7 +13715,7 @@ func (b *ModulesWithOverridesBuilder) Build() protorecord.Built[ModulesWithOverr
 type ModulesWithOverrides_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithOverrides_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithOverrides_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -13749,7 +13749,7 @@ type ModulesWithOverrides_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithOverrides_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithOverrides_ValueBuilder)(nil)
 
 // AddOverridesList appends an element to repeated field overrides_list.
 func (b *ModulesWithOverrides_ValueBuilder) AddOverridesList(value protorecord.Built[OverridesListModuleView]) *ModulesWithOverrides_ValueBuilder {
@@ -13821,7 +13821,7 @@ type ModuleOverrideBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleOverrideBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleOverrideBuilder)(nil)
 
 // SetName sets field name.
 func (b *ModuleOverrideBuilder) SetName(value string) *ModuleOverrideBuilder {
@@ -13920,7 +13920,7 @@ type ModuleOverride_SingleVersionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleOverride_SingleVersionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleOverride_SingleVersionBuilder)(nil)
 
 // SetVersion sets field version.
 func (b *ModuleOverride_SingleVersionBuilder) SetVersion(value string) *ModuleOverride_SingleVersionBuilder {
@@ -14090,7 +14090,7 @@ type ModuleOverride_MultipleVersionsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleOverride_MultipleVersionsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleOverride_MultipleVersionsBuilder)(nil)
 
 // AddVersions appends an element to repeated field versions.
 func (b *ModuleOverride_MultipleVersionsBuilder) AddVersions(value string) *ModuleOverride_MultipleVersionsBuilder {
@@ -14184,7 +14184,7 @@ type ModuleOverride_DefinitionBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleOverride_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleOverride_DefinitionBuilder)(nil)
 
 // SetSingleVersion sets field single_version. Providing an unset value clears the field.
 func (b *ModuleOverride_DefinitionBuilder) SetSingleVersion(value protorecord.Built[ModuleOverride_SingleVersionView]) *ModuleOverride_DefinitionBuilder {
@@ -14300,7 +14300,7 @@ func (b *ModuleOverride_DefinitionBuilder) Build() protorecord.Built[ModuleOverr
 type ModulesWithRemoteOverridesBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithRemoteOverridesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithRemoteOverridesBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -14332,7 +14332,7 @@ func (b *ModulesWithRemoteOverridesBuilder) Build() protorecord.Built[ModulesWit
 type ModulesWithRemoteOverrides_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithRemoteOverrides_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithRemoteOverrides_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -14366,7 +14366,7 @@ type ModulesWithRemoteOverrides_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModulesWithRemoteOverrides_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModulesWithRemoteOverrides_ValueBuilder)(nil)
 
 // AddModuleOverrides appends an element to repeated field module_overrides.
 func (b *ModulesWithRemoteOverrides_ValueBuilder) AddModuleOverrides(value protorecord.Built[ModuleOverrideView]) *ModulesWithRemoteOverrides_ValueBuilder {
@@ -14435,7 +14435,7 @@ func (b *ModulesWithRemoteOverrides_ValueBuilder) Build() protorecord.Built[Modu
 type ModuleOverrideDefinitionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ModuleOverrideDefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleOverrideDefinitionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -14469,7 +14469,7 @@ type ModuleOverrideDefinition_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleOverrideDefinition_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleOverrideDefinition_KeyBuilder)(nil)
 
 // SetModuleName sets field module_name.
 func (b *ModuleOverrideDefinition_KeyBuilder) SetModuleName(value string) *ModuleOverrideDefinition_KeyBuilder {
@@ -14536,7 +14536,7 @@ type ModuleOverrideDefinition_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleOverrideDefinition_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleOverrideDefinition_ValueBuilder)(nil)
 
 // SetDefinition sets field definition. Providing an unset value clears the field.
 func (b *ModuleOverrideDefinition_ValueBuilder) SetDefinition(value protorecord.Built[ModuleOverride_DefinitionView]) *ModuleOverrideDefinition_ValueBuilder {
@@ -14608,7 +14608,7 @@ type TargetListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetListSummaryBuilder)(nil)
 
 // SetFirstName sets field first_name.
 func (b *TargetListSummaryBuilder) SetFirstName(value string) *TargetListSummaryBuilder {
@@ -14697,7 +14697,7 @@ func (b *TargetListSummaryBuilder) Build() protorecord.Built[TargetListSummaryVi
 type PackageBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*PackageBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -14732,7 +14732,7 @@ type Package_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Package_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Package_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *Package_KeyBuilder) SetLabel(value string) *Package_KeyBuilder {
@@ -14827,7 +14827,7 @@ type Package_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Package_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Package_ValueBuilder)(nil)
 
 // AddTargets appends an element to repeated field targets.
 func (b *Package_ValueBuilder) AddTargets(value protorecord.Built[btree.NodeView[starlark.TargetView, TargetListSummaryView]]) *Package_ValueBuilder {
@@ -14924,7 +14924,7 @@ func (b *Package_ValueBuilder) Build() protorecord.Built[Package_ValueView] {
 type PackageGroupContainsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*PackageGroupContainsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageGroupContainsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -14959,7 +14959,7 @@ type PackageGroupContains_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackageGroupContains_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageGroupContains_KeyBuilder)(nil)
 
 // SetPackageGroupLabel sets field package_group_label.
 func (b *PackageGroupContains_KeyBuilder) SetPackageGroupLabel(value string) *PackageGroupContains_KeyBuilder {
@@ -15049,7 +15049,7 @@ type PackageGroupContains_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackageGroupContains_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageGroupContains_ValueBuilder)(nil)
 
 // SetContains sets field contains.
 func (b *PackageGroupContains_ValueBuilder) SetContains(value bool) *PackageGroupContains_ValueBuilder {
@@ -15118,7 +15118,7 @@ func (b *PackageGroupContains_ValueBuilder) Build() protorecord.Built[PackageGro
 type PackageTargetsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*PackageTargetsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageTargetsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -15153,7 +15153,7 @@ type PackageTargets_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackageTargets_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageTargets_KeyBuilder)(nil)
 
 // SetPackage sets field package.
 func (b *PackageTargets_KeyBuilder) SetPackage(value string) *PackageTargets_KeyBuilder {
@@ -15275,7 +15275,7 @@ type PackageTargets_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackageTargets_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageTargets_ValueBuilder)(nil)
 
 // AddTargets appends an element to repeated field targets.
 func (b *PackageTargets_ValueBuilder) AddTargets(value protorecord.Built[btree.NodeView[starlark.TargetView, TargetListSummaryView]]) *PackageTargets_ValueBuilder {
@@ -15344,7 +15344,7 @@ func (b *PackageTargets_ValueBuilder) Build() protorecord.Built[PackageTargets_V
 type PackagesAtAndBelowBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*PackagesAtAndBelowBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackagesAtAndBelowBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -15379,7 +15379,7 @@ type PackagesAtAndBelow_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackagesAtAndBelow_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackagesAtAndBelow_KeyBuilder)(nil)
 
 // SetBasePackage sets field base_package.
 func (b *PackagesAtAndBelow_KeyBuilder) SetBasePackage(value string) *PackagesAtAndBelow_KeyBuilder {
@@ -15470,7 +15470,7 @@ type PackagesAtAndBelow_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackagesAtAndBelow_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackagesAtAndBelow_ValueBuilder)(nil)
 
 // SetPackageAtBasePackage sets field package_at_base_package.
 func (b *PackagesAtAndBelow_ValueBuilder) SetPackageAtBasePackage(value bool) *PackagesAtAndBelow_ValueBuilder {
@@ -15566,7 +15566,7 @@ func (b *PackagesAtAndBelow_ValueBuilder) Build() protorecord.Built[PackagesAtAn
 type QueryExpansionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*QueryExpansionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryExpansionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -15600,7 +15600,7 @@ type QueryExpansion_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*QueryExpansion_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryExpansion_KeyBuilder)(nil)
 
 // SetQuery sets field query.
 func (b *QueryExpansion_KeyBuilder) SetQuery(value string) *QueryExpansion_KeyBuilder {
@@ -15695,7 +15695,7 @@ type QueryExpansion_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*QueryExpansion_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryExpansion_ValueBuilder)(nil)
 
 // AddTargetLabels appends an element to repeated field target_labels.
 func (b *QueryExpansion_ValueBuilder) AddTargetLabels(value protorecord.Built[btree.NodeView[wellknown.StringValueView, TargetLabelListSummaryView]]) *QueryExpansion_ValueBuilder {
@@ -15764,7 +15764,7 @@ func (b *QueryExpansion_ValueBuilder) Build() protorecord.Built[QueryExpansion_V
 type QueryResultBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*QueryResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryResultBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -15799,7 +15799,7 @@ type QueryResult_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*QueryResult_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryResult_KeyBuilder)(nil)
 
 // SetQuery sets field query.
 func (b *QueryResult_KeyBuilder) SetQuery(value string) *QueryResult_KeyBuilder {
@@ -15918,7 +15918,7 @@ type QueryResult_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*QueryResult_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryResult_ValueBuilder)(nil)
 
 // AddTargets appends an element to repeated field targets.
 func (b *QueryResult_ValueBuilder) AddTargets(value protorecord.Built[btree.NodeView[QueryTargetView, wellknown.EmptyView]]) *QueryResult_ValueBuilder {
@@ -15991,7 +15991,7 @@ type QueryTargetBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*QueryTargetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryTargetBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *QueryTargetBuilder) SetLabel(value string) *QueryTargetBuilder {
@@ -16111,7 +16111,7 @@ func (b *QueryTargetBuilder) Build() protorecord.Built[QueryTargetView] {
 type QueryTargetsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*QueryTargetsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryTargetsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -16146,7 +16146,7 @@ type QueryTargets_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*QueryTargets_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryTargets_KeyBuilder)(nil)
 
 // SetTargetLabelsReference sets field target_labels_reference. Providing an unset value clears the field.
 func (b *QueryTargets_KeyBuilder) SetTargetLabelsReference(value protorecord.Built[core.DecodableReferenceView]) *QueryTargets_KeyBuilder {
@@ -16241,7 +16241,7 @@ type QueryTargets_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*QueryTargets_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*QueryTargets_ValueBuilder)(nil)
 
 // AddTargets appends an element to repeated field targets.
 func (b *QueryTargets_ValueBuilder) AddTargets(value protorecord.Built[btree.NodeView[QueryTargetView, wellknown.EmptyView]]) *QueryTargets_ValueBuilder {
@@ -16310,7 +16310,7 @@ func (b *QueryTargets_ValueBuilder) Build() protorecord.Built[QueryTargets_Value
 type RawActionResultBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RawActionResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RawActionResultBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -16344,7 +16344,7 @@ type RawActionResult_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RawActionResult_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RawActionResult_KeyBuilder)(nil)
 
 // SetExecuteRequest sets field execute_request. Providing an unset value clears the field.
 func (b *RawActionResult_KeyBuilder) SetExecuteRequest(value protorecord.Built[ExecuteRequestView]) *RawActionResult_KeyBuilder {
@@ -16415,7 +16415,7 @@ type RawActionResult_ProgressBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RawActionResult_ProgressBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RawActionResult_ProgressBuilder)(nil)
 
 // SetStage sets field stage.
 func (b *RawActionResult_ProgressBuilder) SetStage(value RawActionResult_Progress_Stage) *RawActionResult_ProgressBuilder {
@@ -16482,7 +16482,7 @@ type RawActionResult_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RawActionResult_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RawActionResult_ValueBuilder)(nil)
 
 // SetResultReference sets field result_reference. Providing an unset value clears the field.
 func (b *RawActionResult_ValueBuilder) SetResultReference(value protorecord.Built[core.DecodableReferenceView]) *RawActionResult_ValueBuilder {
@@ -16554,7 +16554,7 @@ type ConstraintBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ConstraintBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ConstraintBuilder)(nil)
 
 // SetSetting sets field setting.
 func (b *ConstraintBuilder) SetSetting(value string) *ConstraintBuilder {
@@ -16647,7 +16647,7 @@ type ExecutionPlatformBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ExecutionPlatformBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ExecutionPlatformBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *ExecutionPlatformBuilder) SetLabel(value string) *ExecutionPlatformBuilder {
@@ -16764,7 +16764,7 @@ func (b *ExecutionPlatformBuilder) Build() protorecord.Built[ExecutionPlatformVi
 type RegisteredExecutionPlatformsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredExecutionPlatformsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredExecutionPlatformsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -16796,7 +16796,7 @@ func (b *RegisteredExecutionPlatformsBuilder) Build() protorecord.Built[Register
 type RegisteredExecutionPlatforms_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredExecutionPlatforms_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredExecutionPlatforms_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -16830,7 +16830,7 @@ type RegisteredExecutionPlatforms_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredExecutionPlatforms_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredExecutionPlatforms_ValueBuilder)(nil)
 
 // AddExecutionPlatforms appends an element to repeated field execution_platforms.
 func (b *RegisteredExecutionPlatforms_ValueBuilder) AddExecutionPlatforms(value protorecord.Built[ExecutionPlatformView]) *RegisteredExecutionPlatforms_ValueBuilder {
@@ -16899,7 +16899,7 @@ func (b *RegisteredExecutionPlatforms_ValueBuilder) Build() protorecord.Built[Re
 type RegisteredFetchPlatformBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredFetchPlatformBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredFetchPlatformBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -16931,7 +16931,7 @@ func (b *RegisteredFetchPlatformBuilder) Build() protorecord.Built[RegisteredFet
 type RegisteredFetchPlatform_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredFetchPlatform_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredFetchPlatform_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -16965,7 +16965,7 @@ type RegisteredFetchPlatform_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredFetchPlatform_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredFetchPlatform_ValueBuilder)(nil)
 
 // SetFetchPlatformPkixPublicKey sets field fetch_platform_pkix_public_key.
 func (b *RegisteredFetchPlatform_ValueBuilder) SetFetchPlatformPkixPublicKey(value []byte) *RegisteredFetchPlatform_ValueBuilder {
@@ -17030,7 +17030,7 @@ func (b *RegisteredFetchPlatform_ValueBuilder) Build() protorecord.Built[Registe
 type RegisteredRepoPlatformBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredRepoPlatformBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredRepoPlatformBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -17062,7 +17062,7 @@ func (b *RegisteredRepoPlatformBuilder) Build() protorecord.Built[RegisteredRepo
 type RegisteredRepoPlatform_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredRepoPlatform_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredRepoPlatform_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -17099,7 +17099,7 @@ type RegisteredRepoPlatform_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredRepoPlatform_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredRepoPlatform_ValueBuilder)(nil)
 
 // SetExecPkixPublicKey sets field exec_pkix_public_key.
 func (b *RegisteredRepoPlatform_ValueBuilder) SetExecPkixPublicKey(value []byte) *RegisteredRepoPlatform_ValueBuilder {
@@ -17243,7 +17243,7 @@ type RegisteredRepoPlatform_Value_EnvironmentVariableBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredRepoPlatform_Value_EnvironmentVariableBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredRepoPlatform_Value_EnvironmentVariableBuilder)(nil)
 
 // SetName sets field name.
 func (b *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder) SetName(value string) *RegisteredRepoPlatform_Value_EnvironmentVariableBuilder {
@@ -17336,7 +17336,7 @@ type RegisteredToolchainBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredToolchainBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredToolchainBuilder)(nil)
 
 // SetCompatibleWith sets field compatible_with. Providing an unset value clears the field.
 func (b *RegisteredToolchainBuilder) SetCompatibleWith(value protorecord.Built[RegisteredToolchain_CompatibleWithView]) *RegisteredToolchainBuilder {
@@ -17459,7 +17459,7 @@ type RegisteredToolchain_CompatibleWithBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredToolchain_CompatibleWithBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredToolchain_CompatibleWithBuilder)(nil)
 
 // AddExec appends an element to repeated field exec.
 func (b *RegisteredToolchain_CompatibleWithBuilder) AddExec(value protorecord.Built[ConstraintView]) *RegisteredToolchain_CompatibleWithBuilder {
@@ -17556,7 +17556,7 @@ func (b *RegisteredToolchain_CompatibleWithBuilder) Build() protorecord.Built[Re
 type RegisteredToolchainsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredToolchainsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredToolchainsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -17588,7 +17588,7 @@ func (b *RegisteredToolchainsBuilder) Build() protorecord.Built[RegisteredToolch
 type RegisteredToolchains_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredToolchains_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredToolchains_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -17622,7 +17622,7 @@ type RegisteredToolchains_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredToolchains_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredToolchains_ValueBuilder)(nil)
 
 // AddToolchainTypes appends an element to repeated field toolchain_types.
 func (b *RegisteredToolchains_ValueBuilder) AddToolchainTypes(value protorecord.Built[RegisteredToolchains_Value_RegisteredToolchainTypeView]) *RegisteredToolchains_ValueBuilder {
@@ -17694,7 +17694,7 @@ type RegisteredToolchains_Value_RegisteredToolchainTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredToolchains_Value_RegisteredToolchainTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredToolchains_Value_RegisteredToolchainTypeBuilder)(nil)
 
 // SetToolchainType sets field toolchain_type.
 func (b *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder) SetToolchainType(value string) *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder {
@@ -17787,7 +17787,7 @@ func (b *RegisteredToolchains_Value_RegisteredToolchainTypeBuilder) Build() prot
 type RegisteredToolchainsForTypeBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredToolchainsForTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredToolchainsForTypeBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -17821,7 +17821,7 @@ type RegisteredToolchainsForType_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredToolchainsForType_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredToolchainsForType_KeyBuilder)(nil)
 
 // SetToolchainType sets field toolchain_type.
 func (b *RegisteredToolchainsForType_KeyBuilder) SetToolchainType(value string) *RegisteredToolchainsForType_KeyBuilder {
@@ -17888,7 +17888,7 @@ type RegisteredToolchainsForType_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RegisteredToolchainsForType_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RegisteredToolchainsForType_ValueBuilder)(nil)
 
 // AddToolchains appends an element to repeated field toolchains.
 func (b *RegisteredToolchainsForType_ValueBuilder) AddToolchains(value protorecord.Built[RegisteredToolchainView]) *RegisteredToolchainsForType_ValueBuilder {
@@ -17957,7 +17957,7 @@ func (b *RegisteredToolchainsForType_ValueBuilder) Build() protorecord.Built[Reg
 type RepoBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RepoBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -17991,7 +17991,7 @@ type Repo_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Repo_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Repo_KeyBuilder)(nil)
 
 // SetCanonicalRepo sets field canonical_repo.
 func (b *Repo_KeyBuilder) SetCanonicalRepo(value string) *Repo_KeyBuilder {
@@ -18058,7 +18058,7 @@ type Repo_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Repo_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Repo_ValueBuilder)(nil)
 
 // SetRootDirectoryReference sets field root_directory_reference. Providing an unset value clears the field.
 func (b *Repo_ValueBuilder) SetRootDirectoryReference(value protorecord.Built[filesystem.DirectoryReferenceView]) *Repo_ValueBuilder {
@@ -18130,7 +18130,7 @@ type RepoMappingBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepoMappingBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoMappingBuilder)(nil)
 
 // SetFromApparentRepo sets field from_apparent_repo.
 func (b *RepoMappingBuilder) SetFromApparentRepo(value string) *RepoMappingBuilder {
@@ -18219,7 +18219,7 @@ func (b *RepoMappingBuilder) Build() protorecord.Built[RepoMappingView] {
 type RepoDefaultAttrsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RepoDefaultAttrsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoDefaultAttrsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -18253,7 +18253,7 @@ type RepoDefaultAttrs_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepoDefaultAttrs_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoDefaultAttrs_KeyBuilder)(nil)
 
 // SetCanonicalRepo sets field canonical_repo.
 func (b *RepoDefaultAttrs_KeyBuilder) SetCanonicalRepo(value string) *RepoDefaultAttrs_KeyBuilder {
@@ -18320,7 +18320,7 @@ type RepoDefaultAttrs_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepoDefaultAttrs_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoDefaultAttrs_ValueBuilder)(nil)
 
 // SetInheritableAttrs sets field inheritable_attrs. Providing an unset value clears the field.
 func (b *RepoDefaultAttrs_ValueBuilder) SetInheritableAttrs(value protorecord.Built[starlark.InheritableAttrsView]) *RepoDefaultAttrs_ValueBuilder {
@@ -18389,7 +18389,7 @@ func (b *RepoDefaultAttrs_ValueBuilder) Build() protorecord.Built[RepoDefaultAtt
 type RepoPlatformHostPathBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RepoPlatformHostPathBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoPlatformHostPathBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -18423,7 +18423,7 @@ type RepoPlatformHostPath_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepoPlatformHostPath_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoPlatformHostPath_KeyBuilder)(nil)
 
 // SetAbsolutePath sets field absolute_path.
 func (b *RepoPlatformHostPath_KeyBuilder) SetAbsolutePath(value string) *RepoPlatformHostPath_KeyBuilder {
@@ -18490,7 +18490,7 @@ type RepoPlatformHostPath_ValueBuilder struct {
 	state                    uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepoPlatformHostPath_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoPlatformHostPath_ValueBuilder)(nil)
 
 // SetFile sets field file. Providing an unset value clears the field.
 func (b *RepoPlatformHostPath_ValueBuilder) SetFile(value protorecord.Built[filesystem.FilePropertiesView]) *RepoPlatformHostPath_ValueBuilder {
@@ -18589,7 +18589,7 @@ func (b *RepoPlatformHostPath_ValueBuilder) Build() protorecord.Built[RepoPlatfo
 type RepoPlatformLabelBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RepoPlatformLabelBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoPlatformLabelBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -18621,7 +18621,7 @@ func (b *RepoPlatformLabelBuilder) Build() protorecord.Built[RepoPlatformLabelVi
 type RepoPlatformLabel_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RepoPlatformLabel_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoPlatformLabel_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -18655,7 +18655,7 @@ type RepoPlatformLabel_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepoPlatformLabel_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoPlatformLabel_ValueBuilder)(nil)
 
 // SetApparentLabel sets field apparent_label.
 func (b *RepoPlatformLabel_ValueBuilder) SetApparentLabel(value string) *RepoPlatformLabel_ValueBuilder {
@@ -18720,7 +18720,7 @@ func (b *RepoPlatformLabel_ValueBuilder) Build() protorecord.Built[RepoPlatformL
 type ResolvedToolchainsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ResolvedToolchainsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ResolvedToolchainsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -18756,7 +18756,7 @@ type ResolvedToolchains_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ResolvedToolchains_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ResolvedToolchains_KeyBuilder)(nil)
 
 // AddExecCompatibleWith appends an element to repeated field exec_compatible_with.
 func (b *ResolvedToolchains_KeyBuilder) AddExecCompatibleWith(value protorecord.Built[ConstraintView]) *ResolvedToolchains_KeyBuilder {
@@ -18885,7 +18885,7 @@ type ResolvedToolchains_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ResolvedToolchains_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ResolvedToolchains_ValueBuilder)(nil)
 
 // AddToolchainIdentifiers appends an element to repeated field toolchain_identifiers.
 func (b *ResolvedToolchains_ValueBuilder) AddToolchainIdentifiers(value string) *ResolvedToolchains_ValueBuilder {
@@ -19001,7 +19001,7 @@ func (b *ResolvedToolchains_ValueBuilder) Build() protorecord.Built[ResolvedTool
 type RootModuleBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RootModuleBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RootModuleBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19033,7 +19033,7 @@ func (b *RootModuleBuilder) Build() protorecord.Built[RootModuleView] {
 type RootModule_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RootModule_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RootModule_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19067,7 +19067,7 @@ type RootModule_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RootModule_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RootModule_ValueBuilder)(nil)
 
 // SetRootModuleName sets field root_module_name.
 func (b *RootModule_ValueBuilder) SetRootModuleName(value string) *RootModule_ValueBuilder {
@@ -19160,7 +19160,7 @@ func (b *RootModule_ValueBuilder) Build() protorecord.Built[RootModule_ValueView
 type RuleImplementationWrappersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RuleImplementationWrappersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleImplementationWrappersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19192,7 +19192,7 @@ func (b *RuleImplementationWrappersBuilder) Build() protorecord.Built[RuleImplem
 type RuleImplementationWrappers_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RuleImplementationWrappers_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleImplementationWrappers_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19228,7 +19228,7 @@ type RuleImplementationWrappers_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RuleImplementationWrappers_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleImplementationWrappers_ValueBuilder)(nil)
 
 // SetRule sets field rule. Providing an unset value clears the field.
 func (b *RuleImplementationWrappers_ValueBuilder) SetRule(value protorecord.Built[starlark.FunctionView]) *RuleImplementationWrappers_ValueBuilder {
@@ -19353,7 +19353,7 @@ func (b *RuleImplementationWrappers_ValueBuilder) Build() protorecord.Built[Rule
 type RuleImplementationWrappersIdentifiersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RuleImplementationWrappersIdentifiersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleImplementationWrappersIdentifiersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19385,7 +19385,7 @@ func (b *RuleImplementationWrappersIdentifiersBuilder) Build() protorecord.Built
 type RuleImplementationWrappersIdentifiers_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*RuleImplementationWrappersIdentifiers_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleImplementationWrappersIdentifiers_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19421,7 +19421,7 @@ type RuleImplementationWrappersIdentifiers_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RuleImplementationWrappersIdentifiers_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleImplementationWrappersIdentifiers_ValueBuilder)(nil)
 
 // SetRuleIdentifier sets field rule_identifier.
 func (b *RuleImplementationWrappersIdentifiers_ValueBuilder) SetRuleIdentifier(value string) *RuleImplementationWrappersIdentifiers_ValueBuilder {
@@ -19534,7 +19534,7 @@ func (b *RuleImplementationWrappersIdentifiers_ValueBuilder) Build() protorecord
 type SelectBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*SelectBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SelectBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19570,7 +19570,7 @@ type Select_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Select_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Select_KeyBuilder)(nil)
 
 // AddConditionIdentifiers appends an element to repeated field condition_identifiers.
 func (b *Select_KeyBuilder) AddConditionIdentifiers(value string) *Select_KeyBuilder {
@@ -19692,7 +19692,7 @@ type Select_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Select_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Select_ValueBuilder)(nil)
 
 // AddConditionIndices appends an element to repeated field condition_indices.
 func (b *Select_ValueBuilder) AddConditionIndices(value uint32) *Select_ValueBuilder {
@@ -19786,7 +19786,7 @@ func (b *Select_ValueBuilder) Build() protorecord.Built[Select_ValueView] {
 type StableInputRootPathBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*StableInputRootPathBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StableInputRootPathBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19818,7 +19818,7 @@ func (b *StableInputRootPathBuilder) Build() protorecord.Built[StableInputRootPa
 type StableInputRootPath_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*StableInputRootPath_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StableInputRootPath_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19852,7 +19852,7 @@ type StableInputRootPath_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*StableInputRootPath_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StableInputRootPath_ValueBuilder)(nil)
 
 // SetInputRootPath sets field input_root_path.
 func (b *StableInputRootPath_ValueBuilder) SetInputRootPath(value string) *StableInputRootPath_ValueBuilder {
@@ -19917,7 +19917,7 @@ func (b *StableInputRootPath_ValueBuilder) Build() protorecord.Built[StableInput
 type StarlarkValueEncodersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*StarlarkValueEncodersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StarlarkValueEncodersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19949,7 +19949,7 @@ func (b *StarlarkValueEncodersBuilder) Build() protorecord.Built[StarlarkValueEn
 type StarlarkValueEncoders_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*StarlarkValueEncoders_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StarlarkValueEncoders_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -19984,7 +19984,7 @@ type StarlarkValueEncoders_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*StarlarkValueEncoders_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StarlarkValueEncoders_ValueBuilder)(nil)
 
 // SetFileAccessParameters sets field file_access_parameters. Providing an unset value clears the field.
 func (b *StarlarkValueEncoders_ValueBuilder) SetFileAccessParameters(value protorecord.Built[filesystem.FileAccessParametersView]) *StarlarkValueEncoders_ValueBuilder {
@@ -20081,7 +20081,7 @@ func (b *StarlarkValueEncoders_ValueBuilder) Build() protorecord.Built[StarlarkV
 type SuccessfulActionResultBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*SuccessfulActionResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SuccessfulActionResultBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -20115,7 +20115,7 @@ type SuccessfulActionResult_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*SuccessfulActionResult_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SuccessfulActionResult_KeyBuilder)(nil)
 
 // SetExecuteRequest sets field execute_request. Providing an unset value clears the field.
 func (b *SuccessfulActionResult_KeyBuilder) SetExecuteRequest(value protorecord.Built[ExecuteRequestView]) *SuccessfulActionResult_KeyBuilder {
@@ -20186,7 +20186,7 @@ type SuccessfulActionResult_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*SuccessfulActionResult_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SuccessfulActionResult_ValueBuilder)(nil)
 
 // SetOutputsReference sets field outputs_reference. Providing an unset value clears the field.
 func (b *SuccessfulActionResult_ValueBuilder) SetOutputsReference(value protorecord.Built[core.DecodableReferenceView]) *SuccessfulActionResult_ValueBuilder {
@@ -20255,7 +20255,7 @@ func (b *SuccessfulActionResult_ValueBuilder) Build() protorecord.Built[Successf
 type TargetBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -20289,7 +20289,7 @@ type Target_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Target_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Target_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *Target_KeyBuilder) SetLabel(value string) *Target_KeyBuilder {
@@ -20356,7 +20356,7 @@ type Target_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Target_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Target_ValueBuilder)(nil)
 
 // SetDefinition sets field definition. Providing an unset value clears the field.
 func (b *Target_ValueBuilder) SetDefinition(value protorecord.Built[starlark.Target_DefinitionView]) *Target_ValueBuilder {
@@ -20429,7 +20429,7 @@ type TargetActionIdBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionIdBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionIdBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *TargetActionIdBuilder) SetLabel(value string) *TargetActionIdBuilder {
@@ -20546,7 +20546,7 @@ func (b *TargetActionIdBuilder) Build() protorecord.Built[TargetActionIdView] {
 type TargetActionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -20580,7 +20580,7 @@ type TargetAction_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetAction_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetAction_KeyBuilder)(nil)
 
 // SetId sets field id. Providing an unset value clears the field.
 func (b *TargetAction_KeyBuilder) SetId(value protorecord.Built[TargetActionIdView]) *TargetAction_KeyBuilder {
@@ -20651,7 +20651,7 @@ type TargetAction_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetAction_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetAction_ValueBuilder)(nil)
 
 // SetDefinition sets field definition. Providing an unset value clears the field.
 func (b *TargetAction_ValueBuilder) SetDefinition(value protorecord.Built[TargetActionDefinitionView]) *TargetAction_ValueBuilder {
@@ -20720,7 +20720,7 @@ func (b *TargetAction_ValueBuilder) Build() protorecord.Built[TargetAction_Value
 type TargetActionCommandBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionCommandBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionCommandBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -20754,7 +20754,7 @@ type TargetActionCommand_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionCommand_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionCommand_KeyBuilder)(nil)
 
 // SetId sets field id. Providing an unset value clears the field.
 func (b *TargetActionCommand_KeyBuilder) SetId(value protorecord.Built[TargetActionIdView]) *TargetActionCommand_KeyBuilder {
@@ -20825,7 +20825,7 @@ type TargetActionCommand_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionCommand_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionCommand_ValueBuilder)(nil)
 
 // SetCommandReference sets field command_reference. Providing an unset value clears the field.
 func (b *TargetActionCommand_ValueBuilder) SetCommandReference(value protorecord.Built[core.DecodableReferenceView]) *TargetActionCommand_ValueBuilder {
@@ -20894,7 +20894,7 @@ func (b *TargetActionCommand_ValueBuilder) Build() protorecord.Built[TargetActio
 type TargetActionInputRootBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionInputRootBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionInputRootBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -20928,7 +20928,7 @@ type TargetActionInputRoot_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionInputRoot_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionInputRoot_KeyBuilder)(nil)
 
 // SetId sets field id. Providing an unset value clears the field.
 func (b *TargetActionInputRoot_KeyBuilder) SetId(value protorecord.Built[TargetActionIdView]) *TargetActionInputRoot_KeyBuilder {
@@ -20999,7 +20999,7 @@ type TargetActionInputRoot_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionInputRoot_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionInputRoot_ValueBuilder)(nil)
 
 // SetInputRootReference sets field input_root_reference. Providing an unset value clears the field.
 func (b *TargetActionInputRoot_ValueBuilder) SetInputRootReference(value protorecord.Built[filesystem.DirectoryReferenceView]) *TargetActionInputRoot_ValueBuilder {
@@ -21068,7 +21068,7 @@ func (b *TargetActionInputRoot_ValueBuilder) Build() protorecord.Built[TargetAct
 type TargetActionResultBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionResultBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -21102,7 +21102,7 @@ type TargetActionResult_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionResult_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionResult_KeyBuilder)(nil)
 
 // SetId sets field id. Providing an unset value clears the field.
 func (b *TargetActionResult_KeyBuilder) SetId(value protorecord.Built[TargetActionIdView]) *TargetActionResult_KeyBuilder {
@@ -21173,7 +21173,7 @@ type TargetActionResult_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetActionResult_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetActionResult_ValueBuilder)(nil)
 
 // AddOutputRoot appends an element to repeated field output_root.
 func (b *TargetActionResult_ValueBuilder) AddOutputRoot(value protorecord.Built[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]) *TargetActionResult_ValueBuilder {
@@ -21242,7 +21242,7 @@ func (b *TargetActionResult_ValueBuilder) Build() protorecord.Built[TargetAction
 type TargetCompletionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetCompletionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetCompletionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -21278,7 +21278,7 @@ type TargetCompletion_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetCompletion_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetCompletion_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *TargetCompletion_KeyBuilder) SetLabel(value string) *TargetCompletion_KeyBuilder {
@@ -21401,7 +21401,7 @@ type TargetCompletion_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetCompletion_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetCompletion_ValueBuilder)(nil)
 
 // AddProvidedOutputGroups appends an element to repeated field provided_output_groups.
 func (b *TargetCompletion_ValueBuilder) AddProvidedOutputGroups(value string) *TargetCompletion_ValueBuilder {
@@ -21469,7 +21469,7 @@ func (b *TargetCompletion_ValueBuilder) Build() protorecord.Built[TargetCompleti
 type TargetDirectDependenciesBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetDirectDependenciesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetDirectDependenciesBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -21503,7 +21503,7 @@ type TargetDirectDependencies_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetDirectDependencies_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetDirectDependencies_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *TargetDirectDependencies_KeyBuilder) SetLabel(value string) *TargetDirectDependencies_KeyBuilder {
@@ -21598,7 +21598,7 @@ type TargetDirectDependencies_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetDirectDependencies_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetDirectDependencies_ValueBuilder)(nil)
 
 // AddTargetLabels appends an element to repeated field target_labels.
 func (b *TargetDirectDependencies_ValueBuilder) AddTargetLabels(value protorecord.Built[btree.NodeView[wellknown.StringValueView, TargetLabelListSummaryView]]) *TargetDirectDependencies_ValueBuilder {
@@ -21670,7 +21670,7 @@ type TargetLabelListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetLabelListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetLabelListSummaryBuilder)(nil)
 
 // SetFirstLabel sets field first_label.
 func (b *TargetLabelListSummaryBuilder) SetFirstLabel(value string) *TargetLabelListSummaryBuilder {
@@ -21759,7 +21759,7 @@ func (b *TargetLabelListSummaryBuilder) Build() protorecord.Built[TargetLabelLis
 type TargetProviderBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetProviderBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetProviderBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -21795,7 +21795,7 @@ type TargetProvider_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetProvider_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetProvider_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *TargetProvider_KeyBuilder) SetLabel(value string) *TargetProvider_KeyBuilder {
@@ -21914,7 +21914,7 @@ type TargetProvider_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetProvider_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetProvider_ValueBuilder)(nil)
 
 // SetFields sets field fields. Providing an unset value clears the field.
 func (b *TargetProvider_ValueBuilder) SetFields(value protorecord.Built[starlark.Struct_FieldsView]) *TargetProvider_ValueBuilder {
@@ -21983,7 +21983,7 @@ func (b *TargetProvider_ValueBuilder) Build() protorecord.Built[TargetProvider_V
 type TargetProvidersBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TargetProvidersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetProvidersBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -22018,7 +22018,7 @@ type TargetProviders_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetProviders_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetProviders_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *TargetProviders_KeyBuilder) SetLabel(value string) *TargetProviders_KeyBuilder {
@@ -22113,7 +22113,7 @@ type TargetProviders_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetProviders_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetProviders_ValueBuilder)(nil)
 
 // AddProviderInstances appends an element to repeated field provider_instances.
 func (b *TargetProviders_ValueBuilder) AddProviderInstances(value protorecord.Built[starlark.StructView]) *TargetProviders_ValueBuilder {
@@ -22210,7 +22210,7 @@ func (b *TargetProviders_ValueBuilder) Build() protorecord.Built[TargetProviders
 type TestSuiteTestsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*TestSuiteTestsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TestSuiteTestsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -22244,7 +22244,7 @@ type TestSuiteTests_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TestSuiteTests_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TestSuiteTests_KeyBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *TestSuiteTests_KeyBuilder) SetLabel(value string) *TestSuiteTests_KeyBuilder {
@@ -22311,7 +22311,7 @@ type TestSuiteTests_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TestSuiteTests_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TestSuiteTests_ValueBuilder)(nil)
 
 // AddTargetLabels appends an element to repeated field target_labels.
 func (b *TestSuiteTests_ValueBuilder) AddTargetLabels(value protorecord.Built[btree.NodeView[wellknown.StringValueView, TargetLabelListSummaryView]]) *TestSuiteTests_ValueBuilder {
@@ -22383,7 +22383,7 @@ type ModuleExtensionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *ModuleExtensionBuilder) SetIdentifier(value string) *ModuleExtensionBuilder {
@@ -22507,7 +22507,7 @@ type ModuleExtension_UserBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtension_UserBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtension_UserBuilder)(nil)
 
 // SetModuleInstance sets field module_instance.
 func (b *ModuleExtension_UserBuilder) SetModuleInstance(value string) *ModuleExtension_UserBuilder {
@@ -22631,7 +22631,7 @@ type ModuleExtension_TagClassBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtension_TagClassBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtension_TagClassBuilder)(nil)
 
 // SetName sets field name.
 func (b *ModuleExtension_TagClassBuilder) SetName(value string) *ModuleExtension_TagClassBuilder {
@@ -22726,7 +22726,7 @@ type ModuleExtension_TagBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtension_TagBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtension_TagBuilder)(nil)
 
 // SetAttrs sets field attrs. Providing an unset value clears the field.
 func (b *ModuleExtension_TagBuilder) SetAttrs(value protorecord.Built[starlark.Struct_FieldsView]) *ModuleExtension_TagBuilder {
@@ -22823,7 +22823,7 @@ func (b *ModuleExtension_TagBuilder) Build() protorecord.Built[ModuleExtension_T
 type UsedModuleExtensionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*UsedModuleExtensionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UsedModuleExtensionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -22857,7 +22857,7 @@ type UsedModuleExtension_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UsedModuleExtension_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UsedModuleExtension_KeyBuilder)(nil)
 
 // SetModuleExtension sets field module_extension.
 func (b *UsedModuleExtension_KeyBuilder) SetModuleExtension(value string) *UsedModuleExtension_KeyBuilder {
@@ -22924,7 +22924,7 @@ type UsedModuleExtension_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UsedModuleExtension_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UsedModuleExtension_ValueBuilder)(nil)
 
 // SetModuleExtension sets field module_extension. Providing an unset value clears the field.
 func (b *UsedModuleExtension_ValueBuilder) SetModuleExtension(value protorecord.Built[ModuleExtensionView]) *UsedModuleExtension_ValueBuilder {
@@ -22993,7 +22993,7 @@ func (b *UsedModuleExtension_ValueBuilder) Build() protorecord.Built[UsedModuleE
 type UsedModuleExtensionsBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*UsedModuleExtensionsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UsedModuleExtensionsBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -23025,7 +23025,7 @@ func (b *UsedModuleExtensionsBuilder) Build() protorecord.Built[UsedModuleExtens
 type UsedModuleExtensions_KeyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*UsedModuleExtensions_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UsedModuleExtensions_KeyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -23059,7 +23059,7 @@ type UsedModuleExtensions_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UsedModuleExtensions_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UsedModuleExtensions_ValueBuilder)(nil)
 
 // AddModuleExtensions appends an element to repeated field module_extensions.
 func (b *UsedModuleExtensions_ValueBuilder) AddModuleExtensions(value protorecord.Built[ModuleExtensionView]) *UsedModuleExtensions_ValueBuilder {
@@ -23128,7 +23128,7 @@ func (b *UsedModuleExtensions_ValueBuilder) Build() protorecord.Built[UsedModule
 type UserDefinedTransitionBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*UserDefinedTransitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UserDefinedTransitionBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -23163,7 +23163,7 @@ type UserDefinedTransition_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UserDefinedTransition_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UserDefinedTransition_KeyBuilder)(nil)
 
 // SetTransitionIdentifier sets field transition_identifier.
 func (b *UserDefinedTransition_KeyBuilder) SetTransitionIdentifier(value string) *UserDefinedTransition_KeyBuilder {
@@ -23258,7 +23258,7 @@ type UserDefinedTransition_ValueBuilder struct {
 	state              uint8
 }
 
-var _ protorecord.MessageBuilder = (*UserDefinedTransition_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UserDefinedTransition_ValueBuilder)(nil)
 
 // SetTransitionDependsOnAttrs sets field transition_depends_on_attrs. Providing an unset value clears the field.
 func (b *UserDefinedTransition_ValueBuilder) SetTransitionDependsOnAttrs(value protorecord.Built[wellknown.EmptyView]) *UserDefinedTransition_ValueBuilder {
@@ -23359,7 +23359,7 @@ type UserDefinedTransition_Value_SuccessBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UserDefinedTransition_Value_SuccessBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UserDefinedTransition_Value_SuccessBuilder)(nil)
 
 // AddEntries appends an element to repeated field entries.
 func (b *UserDefinedTransition_Value_SuccessBuilder) AddEntries(value protorecord.Built[UserDefinedTransition_Value_Success_EntryView]) *UserDefinedTransition_Value_SuccessBuilder {
@@ -23431,7 +23431,7 @@ type UserDefinedTransition_Value_Success_EntryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UserDefinedTransition_Value_Success_EntryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UserDefinedTransition_Value_Success_EntryBuilder)(nil)
 
 // SetKey sets field key.
 func (b *UserDefinedTransition_Value_Success_EntryBuilder) SetKey(value string) *UserDefinedTransition_Value_Success_EntryBuilder {
@@ -23524,7 +23524,7 @@ func (b *UserDefinedTransition_Value_Success_EntryBuilder) Build() protorecord.B
 type VisibleTargetBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*VisibleTargetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*VisibleTargetBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -23560,7 +23560,7 @@ type VisibleTarget_KeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*VisibleTarget_KeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*VisibleTarget_KeyBuilder)(nil)
 
 // SetFromPackage sets field from_package.
 func (b *VisibleTarget_KeyBuilder) SetFromPackage(value string) *VisibleTarget_KeyBuilder {
@@ -23735,7 +23735,7 @@ type VisibleTarget_ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*VisibleTarget_ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*VisibleTarget_ValueBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *VisibleTarget_ValueBuilder) SetLabel(value string) *VisibleTarget_ValueBuilder {

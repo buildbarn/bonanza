@@ -15,7 +15,7 @@ type EncryptingBinaryEncoderBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EncryptingBinaryEncoderBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EncryptingBinaryEncoderBuilder)(nil)
 
 // SetEncryptionKey sets field encryption_key.
 func (b *EncryptingBinaryEncoderBuilder) SetEncryptionKey(value []byte) *EncryptingBinaryEncoderBuilder {
@@ -94,7 +94,7 @@ type EncryptingBinaryEncoderAdditionalDataInputBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EncryptingBinaryEncoderAdditionalDataInputBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EncryptingBinaryEncoderAdditionalDataInputBuilder)(nil)
 
 // SetEncodingMode sets field encoding_mode.
 func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) SetEncodingMode(value EncodingMode) *EncryptingBinaryEncoderAdditionalDataInputBuilder {
@@ -203,7 +203,7 @@ type BinaryEncoderBuilder struct {
 	state               uint8
 }
 
-var _ protorecord.MessageBuilder = (*BinaryEncoderBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BinaryEncoderBuilder)(nil)
 
 // SetZstdCompressing sets field zstd_compressing. Providing an unset value clears the field.
 func (b *BinaryEncoderBuilder) SetZstdCompressing(value protorecord.Built[wellknown.EmptyView]) *BinaryEncoderBuilder {

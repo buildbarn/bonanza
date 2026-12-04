@@ -110,7 +110,7 @@ func (st *spillTester) build(nameSizeBytes int, a, b, c model_core.PatchedMessag
 // toView stores a message in an object, and reads it back.
 func (st *spillTester) toView(m model_core.PatchedMessage[*testmessages_pb.OuterBuilder, model_core.NoopReferenceMetadata]) model_core.Message[testmessages_pb.OuterView, object.LocalReference] {
 	createdObject := util.Must(model_core.MarshalAndEncodeDeterministic(
-		model_core.NewPatchedMessage[protorecord.MessageBuilder](m.Message, m.Patcher),
+		model_core.NewPatchedMessage[protorecord.PayloadBuilder](m.Message, m.Patcher),
 		st.options.ReferenceFormat,
 		st.options.Encoder,
 	))
@@ -402,7 +402,7 @@ func TestGet(t *testing.T) {
 		// they never refer to other spill objects.
 		st := newSpillTester(t)
 		spillObject := util.Must(model_core.MarshalAndEncodeDeterministic(
-			model_core.NewSimplePatchedMessage[model_core.NoopReferenceMetadata, protorecord.MessageBuilder]((&testmessages_pb.OuterBuilder{}).SetName("spill object")),
+			model_core.NewSimplePatchedMessage[model_core.NoopReferenceMetadata, protorecord.PayloadBuilder]((&testmessages_pb.OuterBuilder{}).SetName("spill object")),
 			st.options.ReferenceFormat,
 			st.options.Encoder,
 		))

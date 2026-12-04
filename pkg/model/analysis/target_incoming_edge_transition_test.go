@@ -21,7 +21,7 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 	bct := newBaseComputerTester(ctrl)
 
 	newConfiguration := func(platform string) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
-		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
+		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 			return model_format.MessageListMarshaler[*model_starlark_pb.BuildSettingOverrideListBuilder]{}.NewMarshaler([]*model_starlark_pb.BuildSettingOverrideListBuilder{
 				(&model_starlark_pb.BuildSettingOverrideListBuilder{}).
 					SetLeaf((&model_starlark_pb.BuildSettingOverrideBuilder{}).

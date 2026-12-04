@@ -16,7 +16,7 @@ type FormatBuilder struct {
 	state              uint8
 }
 
-var _ protorecord.MessageBuilder = (*FormatBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FormatBuilder)(nil)
 
 // SetRaw sets field raw. Providing an unset value clears the field.
 func (b *FormatBuilder) SetRaw(value protorecord.Built[wellknown.EmptyView]) *FormatBuilder {

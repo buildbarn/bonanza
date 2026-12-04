@@ -1014,7 +1014,7 @@ func (e *recursivelyComputingEnvironment[TReference, TMetadata]) ReferenceObject
 
 // getValueState returns the key state and value state of a key on which
 // the current key depends. The type URL of the key is returned as well.
-func (e *recursivelyComputingEnvironment[TReference, TMetadata]) ReportProgress(progress protorecord.MessageBuilder) {
+func (e *recursivelyComputingEnvironment[TReference, TMetadata]) ReportProgress(progress protorecord.PayloadBuilder) {
 	var data []byte
 	if progress != nil {
 		data = protorecord.Marshal(progress)

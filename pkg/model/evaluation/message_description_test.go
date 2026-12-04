@@ -31,7 +31,7 @@ var analysisRegistry = func() *reflection.Registry {
 
 // analysisTestMessage creates a DynamicMessage containing the contents
 // of a builder, whose type is declared in the analysis schema.
-func analysisTestMessage(t *testing.T, fullName string, builder protorecord.MessageBuilder) reflection.DynamicMessage {
+func analysisTestMessage(t *testing.T, fullName string, builder protorecord.PayloadBuilder) reflection.DynamicMessage {
 	t.Helper()
 	descriptor, ok := analysisRegistry.FindMessageByName(fullName)
 	require.True(t, ok, fullName)

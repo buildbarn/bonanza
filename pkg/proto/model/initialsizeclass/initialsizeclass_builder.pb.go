@@ -16,7 +16,7 @@ type PreviousExecutionBuilder struct {
 	state               uint8
 }
 
-var _ protorecord.MessageBuilder = (*PreviousExecutionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PreviousExecutionBuilder)(nil)
 
 // SetFailed sets field failed. Providing an unset value clears the field.
 func (b *PreviousExecutionBuilder) SetFailed(value protorecord.Built[wellknown.EmptyView]) *PreviousExecutionBuilder {
@@ -136,7 +136,7 @@ type PerSizeClassStatsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PerSizeClassStatsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PerSizeClassStatsBuilder)(nil)
 
 // AddPreviousExecutions appends an element to repeated field previous_executions.
 func (b *PerSizeClassStatsBuilder) AddPreviousExecutions(value protorecord.Built[PreviousExecutionView]) *PerSizeClassStatsBuilder {
@@ -256,7 +256,7 @@ type PreviousExecutionStatsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PreviousExecutionStatsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PreviousExecutionStatsBuilder)(nil)
 
 // AddSizeClasses appends an element to repeated field size_classes.
 func (b *PreviousExecutionStatsBuilder) AddSizeClasses(value protorecord.Built[PerSizeClassStatsView]) *PreviousExecutionStatsBuilder {
@@ -357,7 +357,7 @@ type TagKeyDataBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TagKeyDataBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TagKeyDataBuilder)(nil)
 
 // SetCommonKeyDataReference sets field common_key_data_reference. Providing an unset value clears the field.
 func (b *TagKeyDataBuilder) SetCommonKeyDataReference(value protorecord.Built[core.ReferenceView]) *TagKeyDataBuilder {

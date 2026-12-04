@@ -24,7 +24,7 @@ type ActionTagKeyDataBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ActionTagKeyDataBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionTagKeyDataBuilder)(nil)
 
 // SetCommonTagKeyData sets field common_tag_key_data. Providing an unset value clears the field.
 func (b *ActionTagKeyDataBuilder) SetCommonTagKeyData(value protorecord.Built[tag.CommonKeyDataView]) *ActionTagKeyDataBuilder {
@@ -148,7 +148,7 @@ type DependenciesHashRecordBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DependenciesHashRecordBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DependenciesHashRecordBuilder)(nil)
 
 // SetKeyReference sets field key_reference. Providing an unset value clears the field.
 func (b *DependenciesHashRecordBuilder) SetKeyReference(value protorecord.Built[core.ReferenceView]) *DependenciesHashRecordBuilder {
@@ -249,7 +249,7 @@ type LookupTagKeyDataBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LookupTagKeyDataBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LookupTagKeyDataBuilder)(nil)
 
 // SetActionTagKeyReference sets field action_tag_key_reference. Providing an unset value clears the field.
 func (b *LookupTagKeyDataBuilder) SetActionTagKeyReference(value protorecord.Built[core.ReferenceView]) *LookupTagKeyDataBuilder {
@@ -377,7 +377,7 @@ type LookupTagKeyData_SubsequentLookupBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LookupTagKeyData_SubsequentLookupBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LookupTagKeyData_SubsequentLookupBuilder)(nil)
 
 // SetScope sets field scope.
 func (b *LookupTagKeyData_SubsequentLookupBuilder) SetScope(value LookupTagKeyData_SubsequentLookup_Scope) *LookupTagKeyData_SubsequentLookupBuilder {
@@ -468,7 +468,7 @@ type LookupResultBuilder struct {
 	state              uint8
 }
 
-var _ protorecord.MessageBuilder = (*LookupResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LookupResultBuilder)(nil)
 
 // SetInitial sets field initial. Providing an unset value clears the field.
 func (b *LookupResultBuilder) SetInitial(value protorecord.Built[LookupResult_InitialView]) *LookupResultBuilder {
@@ -605,7 +605,7 @@ type LookupResult_InitialBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LookupResult_InitialBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LookupResult_InitialBuilder)(nil)
 
 // SetGraphletVariableDependencyKeys sets field graphlet_variable_dependency_keys. Providing an unset value clears the field.
 func (b *LookupResult_InitialBuilder) SetGraphletVariableDependencyKeys(value protorecord.Built[spill.SpillableView[LookupResult_InitialView, list.ListView[btree.NodeView[core.AnyView, wellknown.EmptyView]]]]) *LookupResult_InitialBuilder {

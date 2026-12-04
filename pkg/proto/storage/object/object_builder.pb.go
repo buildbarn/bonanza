@@ -13,7 +13,7 @@ import (
 type ReferenceFormatBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*ReferenceFormatBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ReferenceFormatBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
@@ -58,7 +58,7 @@ type NamespaceBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*NamespaceBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*NamespaceBuilder)(nil)
 
 // SetInstanceName sets field instance_name.
 func (b *NamespaceBuilder) SetInstanceName(value string) *NamespaceBuilder {
@@ -162,7 +162,7 @@ type DownloadObjectRequestBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DownloadObjectRequestBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DownloadObjectRequestBuilder)(nil)
 
 // SetNamespace sets field namespace. Providing an unset value clears the field.
 func (b *DownloadObjectRequestBuilder) SetNamespace(value protorecord.Built[NamespaceView]) *DownloadObjectRequestBuilder {
@@ -271,7 +271,7 @@ type DownloadObjectResponseBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DownloadObjectResponseBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DownloadObjectResponseBuilder)(nil)
 
 // SetContents sets field contents.
 func (b *DownloadObjectResponseBuilder) SetContents(value []byte) *DownloadObjectResponseBuilder {
@@ -353,7 +353,7 @@ type UploadObjectRequestBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UploadObjectRequestBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UploadObjectRequestBuilder)(nil)
 
 // SetNamespace sets field namespace. Providing an unset value clears the field.
 func (b *UploadObjectRequestBuilder) SetNamespace(value protorecord.Built[NamespaceView]) *UploadObjectRequestBuilder {
@@ -575,7 +575,7 @@ type UploadObjectResponseBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*UploadObjectResponseBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UploadObjectResponseBuilder)(nil)
 
 // SetComplete sets field complete. Providing an unset value clears the field.
 func (b *UploadObjectResponseBuilder) SetComplete(value protorecord.Built[UploadObjectResponse_CompleteView]) *UploadObjectResponseBuilder {
@@ -692,7 +692,7 @@ type UploadObjectResponse_CompleteBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UploadObjectResponse_CompleteBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UploadObjectResponse_CompleteBuilder)(nil)
 
 // SetLease sets field lease.
 func (b *UploadObjectResponse_CompleteBuilder) SetLease(value []byte) *UploadObjectResponse_CompleteBuilder {
@@ -771,7 +771,7 @@ type UploadObjectResponse_IncompleteBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UploadObjectResponse_IncompleteBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UploadObjectResponse_IncompleteBuilder)(nil)
 
 // SetContents sets field contents.
 func (b *UploadObjectResponse_IncompleteBuilder) SetContents(value []byte) *UploadObjectResponse_IncompleteBuilder {
@@ -904,7 +904,7 @@ type GetWatermarkResponseBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*GetWatermarkResponseBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*GetWatermarkResponseBuilder)(nil)
 
 // SetWatermark sets field watermark. Providing an unset value clears the field.
 func (b *GetWatermarkResponseBuilder) SetWatermark(value protorecord.Built[WatermarkView]) *GetWatermarkResponseBuilder {
@@ -1014,7 +1014,7 @@ type WatermarkBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*WatermarkBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*WatermarkBuilder)(nil)
 
 // SetWatermark sets field watermark. Providing an unset value clears the field.
 func (b *WatermarkBuilder) SetWatermark(value protorecord.Built[wellknown.TimestampView]) *WatermarkBuilder {
@@ -1131,7 +1131,7 @@ type LeaseValidationContextBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LeaseValidationContextBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LeaseValidationContextBuilder)(nil)
 
 // SetWatermark sets field watermark. Providing an unset value clears the field.
 func (b *LeaseValidationContextBuilder) SetWatermark(value protorecord.Built[WatermarkView]) *LeaseValidationContextBuilder {
@@ -1265,7 +1265,7 @@ type IncarnationsHashInputBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*IncarnationsHashInputBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*IncarnationsHashInputBuilder)(nil)
 
 // AddShards appends an element to repeated field shards.
 func (b *IncarnationsHashInputBuilder) AddShards(value protorecord.Built[IncarnationsHashInput_ShardView]) *IncarnationsHashInputBuilder {
@@ -1351,7 +1351,7 @@ type IncarnationsHashInput_ShardBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*IncarnationsHashInput_ShardBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*IncarnationsHashInput_ShardBuilder)(nil)
 
 // SetName sets field name.
 func (b *IncarnationsHashInput_ShardBuilder) SetName(value string) *IncarnationsHashInput_ShardBuilder {
@@ -1480,7 +1480,7 @@ type LimitBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LimitBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LimitBuilder)(nil)
 
 // SetCount sets field count.
 func (b *LimitBuilder) SetCount(value uint32) *LimitBuilder {

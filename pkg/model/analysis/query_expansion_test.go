@@ -245,7 +245,7 @@ func TestQueryExpansion(t *testing.T) {
 	newTargetLabelsParent := func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], firstLabel, lastLabel string, labels ...string) *model_analysis_pb.TargetLabelListBuilder {
 		return (&model_analysis_pb.TargetLabelListBuilder{}).
 			SetParent((&model_analysis_pb.TargetLabelList_ParentBuilder{}).
-				SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
+				SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 					return model_format.MessageListMarshaler[*model_analysis_pb.TargetLabelListBuilder]{}.NewMarshaler(newTargetLabels(labels...))
 				})).Build()).
 				SetSummary((&model_analysis_pb.TargetLabelListSummaryBuilder{}).

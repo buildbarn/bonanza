@@ -309,7 +309,7 @@ func newMacroExpansionContextsParent(patcher *model_core.ReferenceMessagePatcher
 	}
 	return (&model_starlark_pb.MacroExpansionContextListBuilder{}).
 		SetParent((&model_starlark_pb.MacroExpansionContextList_ParentBuilder{}).
-			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
+			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 				return model_format.MessageListMarshaler[*model_starlark_pb.MacroExpansionContextListBuilder]{}.NewMarshaler(children)
 			})).Build()).
 			SetSummary((&model_starlark_pb.MacroExpansionContextListSummaryBuilder{}).SetFirstNameSuffix(nameSuffixes[0]).Build()).Build())
@@ -335,7 +335,7 @@ func newMacroInstancesParent(patcher *model_core.ReferenceMessagePatcher[model_c
 	}
 	return (&model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{}).
 		SetParent((&model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNode_ParentBuilder{}).
-			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
+			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 				return model_format.MessageListMarshaler[*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder]{}.NewMarshaler(children)
 			})).Build()).Build())
 }

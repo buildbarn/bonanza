@@ -26,7 +26,7 @@ type Node[
 // builderNode is the constraint of the nodes that are processed by the
 // building blocks of Builder. It is only implemented by Node.
 type builderNode interface {
-	protorecord.MessageBuilder
+	protorecord.PayloadBuilder
 	IsParent() bool
 }
 

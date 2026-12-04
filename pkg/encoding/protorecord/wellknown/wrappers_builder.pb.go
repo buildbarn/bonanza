@@ -14,7 +14,7 @@ type DoubleValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DoubleValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DoubleValueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *DoubleValueBuilder) SetValue(value float64) *DoubleValueBuilder {
@@ -92,7 +92,7 @@ type FloatValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FloatValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FloatValueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *FloatValueBuilder) SetValue(value float32) *FloatValueBuilder {
@@ -170,7 +170,7 @@ type Int64ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Int64ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Int64ValueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *Int64ValueBuilder) SetValue(value int64) *Int64ValueBuilder {
@@ -248,7 +248,7 @@ type UInt64ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UInt64ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UInt64ValueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *UInt64ValueBuilder) SetValue(value uint64) *UInt64ValueBuilder {
@@ -326,7 +326,7 @@ type Int32ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Int32ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Int32ValueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *Int32ValueBuilder) SetValue(value int32) *Int32ValueBuilder {
@@ -404,7 +404,7 @@ type UInt32ValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*UInt32ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*UInt32ValueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *UInt32ValueBuilder) SetValue(value uint32) *UInt32ValueBuilder {
@@ -481,7 +481,7 @@ type BoolValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BoolValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BoolValueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *BoolValueBuilder) SetValue(value bool) *BoolValueBuilder {
@@ -563,7 +563,7 @@ type StringValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*StringValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StringValueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *StringValueBuilder) SetValue(value string) *StringValueBuilder {
@@ -641,7 +641,7 @@ type BytesValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BytesValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BytesValueBuilder)(nil)
 
 // SetValue sets field value.
 func (b *BytesValueBuilder) SetValue(value []byte) *BytesValueBuilder {

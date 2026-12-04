@@ -17,14 +17,14 @@ import (
 // using builders are marshaled identically. As every message has
 // exactly one encoding, this is the case if and only if the messages
 // are equal.
-func RequireEqualBuilders(t testing.TB, expected, actual protorecord.MessageBuilder, msgAndArgs ...any) {
+func RequireEqualBuilders(t testing.TB, expected, actual protorecord.PayloadBuilder, msgAndArgs ...any) {
 	t.Helper()
 	require.Equal(t, marshal(expected), marshal(actual), msgAndArgs...)
 }
 
 // marshal a builder. Nil builders yield nil, so that unset messages can
 // be compared against each other.
-func marshal(b protorecord.MessageBuilder) []byte {
+func marshal(b protorecord.PayloadBuilder) []byte {
 	if b == nil {
 		return nil
 	}
@@ -36,7 +36,7 @@ func marshal(b protorecord.MessageBuilder) []byte {
 
 // RequireEqualView asserts that a view refers to a message that is
 // marshaled identically to a message constructed using a builder.
-func RequireEqualView(t testing.TB, expected protorecord.MessageBuilder, actual interface{ Raw() []byte }, msgAndArgs ...any) {
+func RequireEqualView(t testing.TB, expected protorecord.PayloadBuilder, actual interface{ Raw() []byte }, msgAndArgs ...any) {
 	t.Helper()
 	require.Equal(t, marshal(expected), actual.Raw(), msgAndArgs...)
 }
@@ -54,7 +54,7 @@ func rawOf(t testing.TB, m any) []byte {
 	switch v := m.(type) {
 	case nil:
 		return nil
-	case protorecord.MessageBuilder:
+	case protorecord.PayloadBuilder:
 		if b := marshal(v); len(b) > 0 {
 			return b
 		}

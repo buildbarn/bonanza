@@ -54,7 +54,7 @@ func NewSimpleTopLevelMessage[TReference, TMessage any](m TMessage) TopLevelMess
 
 // ToMarshaler converts a TopLevelMessage to one that is marshalable,
 // using a given marshaler.
-func (m TopLevelMessage[TMessage, TReference]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) TopLevelMessage[protorecord.MessageBuilder, TReference] {
+func (m TopLevelMessage[TMessage, TReference]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) TopLevelMessage[protorecord.PayloadBuilder, TReference] {
 	return NewTopLevelMessage(marshaler.NewMarshaler(m.Message), m.OutgoingReferences)
 }
 

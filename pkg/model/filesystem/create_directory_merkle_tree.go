@@ -639,18 +639,18 @@ func (cd *CreatedDirectory[TDirectory]) Discard() {
 	cd.entries.Discard()
 }
 
-// ToMarshaler returns a MessageBuilder of the top level of the
+// ToMarshaler returns a PayloadBuilder of the top level of the
 // directory's B-tree, which can be used to store it in a separate
 // object. Ownership of the references is transferred to the returned
 // message.
-func (cd *CreatedDirectory[TDirectory]) ToMarshaler() model_core.PatchedMessage[protorecord.MessageBuilder, TDirectory] {
+func (cd *CreatedDirectory[TDirectory]) ToMarshaler() model_core.PatchedMessage[protorecord.PayloadBuilder, TDirectory] {
 	return cd.entries.Move().ToMarshaler(model_format.MessageListMarshaler[directoryEntry]{})
 }
 
-// NewInlineCandidateMarshaler returns a MessageBuilder of the top level
+// NewInlineCandidateMarshaler returns a PayloadBuilder of the top level
 // of the directory's B-tree, which shares its references with the
 // directory.
-func (cd *CreatedDirectory[TDirectory]) NewInlineCandidateMarshaler() model_core.PatchedMessage[protorecord.MessageBuilder, TDirectory] {
+func (cd *CreatedDirectory[TDirectory]) NewInlineCandidateMarshaler() model_core.PatchedMessage[protorecord.PayloadBuilder, TDirectory] {
 	return cd.entries.ToMarshaler(model_format.MessageListMarshaler[directoryEntry]{})
 }
 

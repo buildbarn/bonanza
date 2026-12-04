@@ -23,7 +23,7 @@ import (
 
 // toTestBuilder converts a regular message used by the tests to a
 // builder, so that it can be stored in the record layout.
-func toTestBuilder(m proto.Message) protorecord.MessageBuilder {
+func toTestBuilder(m proto.Message) protorecord.PayloadBuilder {
 	switch v := m.(type) {
 	case *wrapperspb.StringValue:
 		return wellknown.NewStringValueBuilderFromProto(v)

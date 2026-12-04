@@ -31,7 +31,7 @@ type field[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 	},
 	TOuterView messagetype.MessageView[TOuterView],
 	TInnerView messagetype.MessageView[TInnerView],
@@ -53,7 +53,7 @@ func NewField[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 	},
 	TOuterView messagetype.MessageView[TOuterView],
 	TInnerView messagetype.MessageView[TInnerView],
@@ -84,7 +84,7 @@ func NewListField[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 	},
 	TOuterView messagetype.MessageView[TOuterView],
 	TElementView messagetype.MessageView[TElementView],

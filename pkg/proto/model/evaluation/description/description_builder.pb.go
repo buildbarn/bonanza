@@ -13,7 +13,7 @@ type MessageDescriptionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MessageDescriptionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MessageDescriptionBuilder)(nil)
 
 // SetTemplate sets field template.
 func (b *MessageDescriptionBuilder) SetTemplate(value string) *MessageDescriptionBuilder {

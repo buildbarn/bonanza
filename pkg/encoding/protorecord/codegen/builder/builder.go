@@ -431,7 +431,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	g.P("}")
 	g.P()
 	if !isGeneric {
-		g.P("var _ ", gen.pv("MessageBuilder"), " = (*", builderName, ")(nil)")
+		g.P("var _ ", gen.pv("PayloadBuilder"), " = (*", builderName, ")(nil)")
 		g.P()
 	}
 

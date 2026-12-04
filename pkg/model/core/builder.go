@@ -153,7 +153,7 @@ func MarshalOpaque[TMetadata ReferenceMetadata](message PatchedMessage[protoreco
 // model_core_pb.TopLevelAny, given the full name of its message type.
 // This must only be called after the indices of references contained
 // in the message have been set.
-func PackAny(messageType protorecord.Built[messagetype_pb.TypeView], builder protorecord.MessageBuilder) model_core_pb.TopLevelAnyView {
+func PackAny(messageType protorecord.Built[messagetype_pb.TypeView], builder protorecord.PayloadBuilder) model_core_pb.TopLevelAnyView {
 	return protorecord.ToView(NewTopLevelAny(messageType, builder))
 }
 
@@ -162,7 +162,7 @@ func PackAny(messageType protorecord.Built[messagetype_pb.TypeView], builder pro
 // marshaled when the TopLevelAny is marshaled, meaning that indices of
 // references contained in the message may still be set afterwards
 // (e.g., by Unpatch()).
-func NewTopLevelAny(messageType protorecord.Built[messagetype_pb.TypeView], builder protorecord.MessageBuilder) protorecord.Built[model_core_pb.TopLevelAnyView] {
+func NewTopLevelAny(messageType protorecord.Built[messagetype_pb.TypeView], builder protorecord.PayloadBuilder) protorecord.Built[model_core_pb.TopLevelAnyView] {
 	return (&model_core_pb.TopLevelAnyBuilder{}).
 		SetFormat((&model_format_pb.FormatBuilder{}).SetProto(messageType).Build()).
 		SetValueDeferred(protorecord.BuildPayload(builder)).
@@ -174,7 +174,7 @@ func NewTopLevelAny(messageType protorecord.Built[messagetype_pb.TypeView], buil
 // process, parsing it is not expected to fail. This function is
 // intended to be used by tests. Messages may contain arbitrary
 // indices, as the outgoing references are provided separately.
-func MustBuildView[TView protorecord.View[TView]](b protorecord.MessageBuilder) TView {
+func MustBuildView[TView protorecord.View[TView]](b protorecord.PayloadBuilder) TView {
 	v, err := protorecord.Parse[TView](protorecord.Marshal(b), protorecord.UnknownLinkTableSize)
 	if err != nil {
 		panic(err)
@@ -188,7 +188,7 @@ func MustBuildView[TView protorecord.View[TView]](b protorecord.MessageBuilder) 
 func MustBuildRepeated[TView interface {
 	protorecord.RepeatedElement[TView]
 	protorecord.View[TView]
-}, TBuilder protorecord.MessageBuilder](builders ...TBuilder) protorecord.Repeated[TView] {
+}, TBuilder protorecord.PayloadBuilder](builders ...TBuilder) protorecord.Repeated[TView] {
 	views := make([]TView, 0, len(builders))
 	for _, b := range builders {
 		views = append(views, MustBuildView[TView](b))

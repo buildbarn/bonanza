@@ -87,7 +87,7 @@ func newSpilledPackageGroupOverrides(
 	build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.PackageGroup_PackageBuilder,
 ) protorecord.Built[model_core_spill_pb.SpillableListView[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]] {
 	return (&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
-		SetSpilled(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
+		SetSpilled(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 			return (&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
 				SetOverrides(newInlinePackageGroupOverrides(build(patcher)))
 		})).Build()).

@@ -20,7 +20,7 @@ type FilePropertiesBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FilePropertiesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilePropertiesBuilder)(nil)
 
 // SetContents sets field contents. Providing an unset value clears the field.
 func (b *FilePropertiesBuilder) SetContents(value protorecord.Built[btree.NodeView[FilePartView, FileSummaryView]]) *FilePropertiesBuilder {
@@ -119,7 +119,7 @@ type SymlinkPropertiesBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*SymlinkPropertiesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SymlinkPropertiesBuilder)(nil)
 
 // SetTarget sets field target.
 func (b *SymlinkPropertiesBuilder) SetTarget(value string) *SymlinkPropertiesBuilder {
@@ -186,7 +186,7 @@ type DirectoryPropertiesBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryPropertiesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryPropertiesBuilder)(nil)
 
 // SetDirectoriesCount sets field directories_count.
 func (b *DirectoryPropertiesBuilder) SetDirectoriesCount(value uint32) *DirectoryPropertiesBuilder {
@@ -253,7 +253,7 @@ type DirectoryLeafBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryLeafBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryLeafBuilder)(nil)
 
 // SetDirectoryContents sets field directory_contents. Providing an unset value clears the field.
 func (b *DirectoryLeafBuilder) SetDirectoryContents(value protorecord.Built[list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]]) *DirectoryLeafBuilder {
@@ -355,7 +355,7 @@ type DirectoryLeaf_NodeBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryLeaf_NodeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryLeaf_NodeBuilder)(nil)
 
 // SetName sets field name.
 func (b *DirectoryLeaf_NodeBuilder) SetName(value string) *DirectoryLeaf_NodeBuilder {
@@ -501,7 +501,7 @@ type DirectorySummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectorySummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectorySummaryBuilder)(nil)
 
 // SetFirstName sets field first_name.
 func (b *DirectorySummaryBuilder) SetFirstName(value string) *DirectorySummaryBuilder {
@@ -667,7 +667,7 @@ type DirectoryReferenceBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryReferenceBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryReferenceBuilder)(nil)
 
 // SetReference sets field reference. Providing an unset value clears the field.
 func (b *DirectoryReferenceBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *DirectoryReferenceBuilder {
@@ -788,7 +788,7 @@ type FileContentsStatsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileContentsStatsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileContentsStatsBuilder)(nil)
 
 // SetTotalSizeBytes sets field total_size_bytes.
 func (b *FileContentsStatsBuilder) SetTotalSizeBytes(value uint64) *FileContentsStatsBuilder {
@@ -880,7 +880,7 @@ type FilePartBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*FilePartBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilePartBuilder)(nil)
 
 // SetChunkReference sets field chunk_reference. Providing an unset value clears the field.
 func (b *FilePartBuilder) SetChunkReference(value protorecord.Built[core.DecodableReferenceView]) *FilePartBuilder {
@@ -1009,7 +1009,7 @@ type FileSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileSummaryBuilder)(nil)
 
 // SetStats sets field stats. Providing an unset value clears the field.
 func (b *FileSummaryBuilder) SetStats(value protorecord.Built[FileContentsStatsView]) *FileSummaryBuilder {
@@ -1109,7 +1109,7 @@ type MaybeInlineFileContentsBuilder struct {
 	state             uint8
 }
 
-var _ protorecord.MessageBuilder = (*MaybeInlineFileContentsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MaybeInlineFileContentsBuilder)(nil)
 
 // SetContentsInline sets field contents_inline.
 func (b *MaybeInlineFileContentsBuilder) SetContentsInline(value []byte) *MaybeInlineFileContentsBuilder {
@@ -1222,7 +1222,7 @@ type DirectoryAccessParametersBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryAccessParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryAccessParametersBuilder)(nil)
 
 // AddEncoders appends an element to repeated field encoders.
 func (b *DirectoryAccessParametersBuilder) AddEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *DirectoryAccessParametersBuilder {
@@ -1294,7 +1294,7 @@ type DirectoryCreationParametersBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryCreationParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryCreationParametersBuilder)(nil)
 
 // SetAccess sets field access. Providing an unset value clears the field.
 func (b *DirectoryCreationParametersBuilder) SetAccess(value protorecord.Built[DirectoryAccessParametersView]) *DirectoryCreationParametersBuilder {
@@ -1394,7 +1394,7 @@ type FileAccessParametersBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileAccessParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileAccessParametersBuilder)(nil)
 
 // AddChunkEncoders appends an element to repeated field chunk_encoders.
 func (b *FileAccessParametersBuilder) AddChunkEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *FileAccessParametersBuilder {
@@ -1496,7 +1496,7 @@ type FileCreationParametersBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileCreationParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileCreationParametersBuilder)(nil)
 
 // SetAccess sets field access. Providing an unset value clears the field.
 func (b *FileCreationParametersBuilder) SetAccess(value protorecord.Built[FileAccessParametersView]) *FileCreationParametersBuilder {

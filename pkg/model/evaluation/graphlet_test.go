@@ -80,7 +80,7 @@ func TestGraphletGetEvaluation(t *testing.T) {
 		require.NoError(t, err)
 
 		createdObject := util.Must(model_core.MarshalAndEncodeDeterministic(
-			model_core.NewPatchedMessage[protorecord.MessageBuilder](graphlet.Message, graphlet.Patcher),
+			model_core.NewPatchedMessage[protorecord.PayloadBuilder](graphlet.Message, graphlet.Patcher),
 			spillOptions.ReferenceFormat,
 			spillOptions.Encoder,
 		))

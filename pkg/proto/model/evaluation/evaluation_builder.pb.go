@@ -21,7 +21,7 @@ type ProgressCounterBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ProgressCounterBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ProgressCounterBuilder)(nil)
 
 // SetCurrent sets field current.
 func (b *ProgressCounterBuilder) SetCurrent(value uint64) *ProgressCounterBuilder {
@@ -137,7 +137,7 @@ type EvaluationBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EvaluationBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EvaluationBuilder)(nil)
 
 // SetValue sets field value. Providing an unset value clears the field.
 func (b *EvaluationBuilder) SetValue(value protorecord.Built[core.OpaqueView]) *EvaluationBuilder {
@@ -237,7 +237,7 @@ type GraphletBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*GraphletBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*GraphletBuilder)(nil)
 
 // SetEvaluation sets field evaluation. Providing an unset value clears the field.
 func (b *GraphletBuilder) SetEvaluation(value protorecord.Built[spill.SpillableView[GraphletView, EvaluationView]]) *GraphletBuilder {
@@ -336,7 +336,7 @@ type EvaluationsSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EvaluationsSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EvaluationsSummaryBuilder)(nil)
 
 // SetFirstKeyReference sets field first_key_reference.
 func (b *EvaluationsSummaryBuilder) SetFirstKeyReference(value []byte) *EvaluationsSummaryBuilder {
@@ -404,7 +404,7 @@ type EvaluatedKeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EvaluatedKeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EvaluatedKeyBuilder)(nil)
 
 // SetKeyReference sets field key_reference.
 func (b *EvaluatedKeyBuilder) SetKeyReference(value []byte) *EvaluatedKeyBuilder {
@@ -501,7 +501,7 @@ type ActionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ActionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionBuilder)(nil)
 
 // SetOverridesReference sets field overrides_reference. Providing an unset value clears the field.
 func (b *ActionBuilder) SetOverridesReference(value protorecord.Built[core.DecodableReferenceView]) *ActionBuilder {
@@ -634,7 +634,7 @@ type ProgressBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ProgressBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ProgressBuilder)(nil)
 
 // SetBlockedKeysCount sets field blocked_keys_count.
 func (b *ProgressBuilder) SetBlockedKeysCount(value uint64) *ProgressBuilder {
@@ -853,7 +853,7 @@ type Progress_EvaluatingKeyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Progress_EvaluatingKeyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Progress_EvaluatingKeyBuilder)(nil)
 
 // SetKey sets field key. Providing an unset value clears the field.
 func (b *Progress_EvaluatingKeyBuilder) SetKey(value protorecord.Built[core.AnyView]) *Progress_EvaluatingKeyBuilder {
@@ -1030,7 +1030,7 @@ type ResultBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ResultBuilder)(nil)
 
 // SetFailure sets field failure. Providing an unset value clears the field.
 func (b *ResultBuilder) SetFailure(value protorecord.Built[Result_FailureView]) *ResultBuilder {
@@ -1130,7 +1130,7 @@ type Result_FailureBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Result_FailureBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Result_FailureBuilder)(nil)
 
 // AddStackTraceKeys appends an element to repeated field stack_trace_keys.
 func (b *Result_FailureBuilder) AddStackTraceKeys(value protorecord.Built[core.AnyView]) *Result_FailureBuilder {

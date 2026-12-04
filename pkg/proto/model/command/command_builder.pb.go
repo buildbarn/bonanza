@@ -25,7 +25,7 @@ type CommandBuilder struct {
 	state uint16
 }
 
-var _ protorecord.MessageBuilder = (*CommandBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CommandBuilder)(nil)
 
 // SetArguments sets field arguments. Providing an unset value clears the field.
 func (b *CommandBuilder) SetArguments(value protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]]) *CommandBuilder {
@@ -284,7 +284,7 @@ type PathPatternBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PathPatternBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PathPatternBuilder)(nil)
 
 // SetChildren sets field children. Providing an unset value clears the field.
 func (b *PathPatternBuilder) SetChildren(value protorecord.Built[spill.SpillableView[PathPatternView, list.ListView[btree.NodeView[PathPattern_ChildView, wellknown.EmptyView]]]]) *PathPatternBuilder {
@@ -356,7 +356,7 @@ type PathPattern_ChildBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PathPattern_ChildBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PathPattern_ChildBuilder)(nil)
 
 // SetName sets field name.
 func (b *PathPattern_ChildBuilder) SetName(value string) *PathPattern_ChildBuilder {
@@ -452,7 +452,7 @@ type EnvironmentVariableBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*EnvironmentVariableBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EnvironmentVariableBuilder)(nil)
 
 // SetName sets field name.
 func (b *EnvironmentVariableBuilder) SetName(value string) *EnvironmentVariableBuilder {
@@ -544,7 +544,7 @@ type OutputsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*OutputsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*OutputsBuilder)(nil)
 
 // AddLogs appends an element to repeated field logs.
 func (b *OutputsBuilder) AddLogs(value protorecord.Built[LogView]) *OutputsBuilder {
@@ -644,7 +644,7 @@ type LogBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LogBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LogBuilder)(nil)
 
 // SetName sets field name.
 func (b *LogBuilder) SetName(value string) *LogBuilder {
@@ -741,7 +741,7 @@ type LogTimingBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LogTimingBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LogTimingBuilder)(nil)
 
 // SetTotalDelay sets field total_delay. Providing an unset value clears the field.
 func (b *LogTimingBuilder) SetTotalDelay(value protorecord.Built[wellknown.DurationView]) *LogTimingBuilder {
@@ -894,7 +894,7 @@ type ActionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ActionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ActionBuilder)(nil)
 
 // SetCommandReference sets field command_reference. Providing an unset value clears the field.
 func (b *ActionBuilder) SetCommandReference(value protorecord.Built[core.DecodableReferenceView]) *ActionBuilder {
@@ -994,7 +994,7 @@ type WorkerIdPropertyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*WorkerIdPropertyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*WorkerIdPropertyBuilder)(nil)
 
 // SetKey sets field key.
 func (b *WorkerIdPropertyBuilder) SetKey(value string) *WorkerIdPropertyBuilder {
@@ -1090,7 +1090,7 @@ type ResultBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ResultBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ResultBuilder)(nil)
 
 // SetStatus sets field status. Providing an unset value clears the field.
 func (b *ResultBuilder) SetStatus(value protorecord.Built[wellknown.StatusView]) *ResultBuilder {

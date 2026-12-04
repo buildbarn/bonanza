@@ -145,6 +145,6 @@ func (e *leakCheckingEnvironment[TReference, TMetadata]) GetObject(key model_cor
 	)
 }
 
-func (e *leakCheckingEnvironment[TReference, TMetadata]) ReportProgress(progress protorecord.MessageBuilder) {
+func (e *leakCheckingEnvironment[TReference, TMetadata]) ReportProgress(progress protorecord.PayloadBuilder) {
 	e.environment.ReportProgress(progress)
 }

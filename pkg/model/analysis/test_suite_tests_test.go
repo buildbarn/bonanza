@@ -156,7 +156,7 @@ func TestTestSuiteTests(t *testing.T) {
 				SetDefinition(testSuiteDefinition((&model_starlark_pb.TestSuiteBuilder{}).
 					AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 						SetParent((&model_starlark_pb.TestSuite_TestNode_ParentBuilder{}).
-							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
+							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 								return model_format.MessageListMarshaler[*model_starlark_pb.TestSuite_TestNodeBuilder]{}.NewMarshaler(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b"))
 							})).Build()).Build()).Build()).
 					AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).

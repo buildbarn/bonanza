@@ -21,7 +21,7 @@ type CompiledProgramFunctionListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompiledProgramFunctionListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompiledProgramFunctionListSummaryBuilder)(nil)
 
 // SetFirstName sets field first_name. Providing an unset value clears the field.
 func (b *CompiledProgramFunctionListSummaryBuilder) SetFirstName(value protorecord.Built[Function_NameView]) *CompiledProgramFunctionListSummaryBuilder {
@@ -118,7 +118,7 @@ type CompiledProgramBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompiledProgramBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompiledProgramBuilder)(nil)
 
 // SetGlobals sets field globals. Providing an unset value clears the field.
 func (b *CompiledProgramBuilder) SetGlobals(value protorecord.Built[spill.SpillableView[CompiledProgramView, Struct_FieldsView]]) *CompiledProgramBuilder {
@@ -271,7 +271,7 @@ type CompiledProgram_FunctionEntryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CompiledProgram_FunctionEntryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CompiledProgram_FunctionEntryBuilder)(nil)
 
 // SetName sets field name. Providing an unset value clears the field.
 func (b *CompiledProgram_FunctionEntryBuilder) SetName(value protorecord.Built[Function_NameView]) *CompiledProgram_FunctionEntryBuilder {
@@ -373,7 +373,7 @@ type ValueBuilder struct {
 	bools            uint8
 }
 
-var _ protorecord.MessageBuilder = (*ValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ValueBuilder)(nil)
 
 // SetAspect sets field aspect. Providing an unset value clears the field.
 func (b *ValueBuilder) SetAspect(value protorecord.Built[AspectView]) *ValueBuilder {
@@ -974,7 +974,7 @@ type AliasBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AliasBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AliasBuilder)(nil)
 
 // SetActual sets field actual. Providing an unset value clears the field.
 func (b *AliasBuilder) SetActual(value protorecord.Built[Select_GroupView]) *AliasBuilder {
@@ -1074,7 +1074,7 @@ type AspectBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*AspectBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AspectBuilder)(nil)
 
 // SetReference sets field reference.
 func (b *AspectBuilder) SetReference(value string) *AspectBuilder {
@@ -1187,7 +1187,7 @@ type Aspect_PropagationEdgesBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*Aspect_PropagationEdgesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Aspect_PropagationEdgesBuilder)(nil)
 
 // SetFixed sets field fixed. Providing an unset value clears the field.
 func (b *Aspect_PropagationEdgesBuilder) SetFixed(value protorecord.Built[Aspect_PropagationEdges_FixedView]) *Aspect_PropagationEdgesBuilder {
@@ -1305,7 +1305,7 @@ type Aspect_PropagationEdges_FixedBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Aspect_PropagationEdges_FixedBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Aspect_PropagationEdges_FixedBuilder)(nil)
 
 // AddNames appends an element to repeated field names.
 func (b *Aspect_PropagationEdges_FixedBuilder) AddNames(value string) *Aspect_PropagationEdges_FixedBuilder {
@@ -1385,7 +1385,7 @@ type Aspect_DefinitionBuilder struct {
 	state uint16
 }
 
-var _ protorecord.MessageBuilder = (*Aspect_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Aspect_DefinitionBuilder)(nil)
 
 // AddAttrs appends an element to repeated field attrs.
 func (b *Aspect_DefinitionBuilder) AddAttrs(value protorecord.Built[NamedAttrView]) *Aspect_DefinitionBuilder {
@@ -1762,7 +1762,7 @@ type AppliedAspectBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AppliedAspectBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AppliedAspectBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *AppliedAspectBuilder) SetIdentifier(value string) *AppliedAspectBuilder {
@@ -1858,7 +1858,7 @@ type BuildSettingOverrideBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildSettingOverrideBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSettingOverrideBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *BuildSettingOverrideBuilder) SetLabel(value string) *BuildSettingOverrideBuilder {
@@ -1953,7 +1953,7 @@ type BuildSettingOverrideListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildSettingOverrideListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSettingOverrideListSummaryBuilder)(nil)
 
 // SetFirstLabel sets field first_label.
 func (b *BuildSettingOverrideListSummaryBuilder) SetFirstLabel(value string) *BuildSettingOverrideListSummaryBuilder {
@@ -2021,7 +2021,7 @@ type TargetVariantBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetVariantBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetVariantBuilder)(nil)
 
 // SetConfigurationReference sets field configuration_reference. Providing an unset value clears the field.
 func (b *TargetVariantBuilder) SetConfigurationReference(value protorecord.Built[core.DecodableReferenceView]) *TargetVariantBuilder {
@@ -2121,7 +2121,7 @@ type AttrBuilder struct {
 	state            uint32
 }
 
-var _ protorecord.MessageBuilder = (*AttrBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AttrBuilder)(nil)
 
 // SetDefault sets field default. Providing an unset value clears the field.
 func (b *AttrBuilder) SetDefault(value protorecord.Built[ValueView]) *AttrBuilder {
@@ -2465,7 +2465,7 @@ type Attr_AllowFilesBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_AllowFilesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_AllowFilesBuilder)(nil)
 
 // SetFilenamePattern sets field filename_pattern.
 func (b *Attr_AllowFilesBuilder) SetFilenamePattern(value []byte) *Attr_AllowFilesBuilder {
@@ -2535,7 +2535,7 @@ type Attr_LabelOptionsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_LabelOptionsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_LabelOptionsBuilder)(nil)
 
 // AddProviders appends an element to repeated field providers.
 func (b *Attr_LabelOptionsBuilder) AddProviders(value protorecord.Built[ProviderSetView]) *Attr_LabelOptionsBuilder {
@@ -2688,7 +2688,7 @@ type Attr_CompositeOptionsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_CompositeOptionsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_CompositeOptionsBuilder)(nil)
 
 // SetAllowEmpty sets field allow_empty.
 func (b *Attr_CompositeOptionsBuilder) SetAllowEmpty(value bool) *Attr_CompositeOptionsBuilder {
@@ -2759,7 +2759,7 @@ type Attr_IntTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_IntTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_IntTypeBuilder)(nil)
 
 // AddValues appends an element to repeated field values.
 func (b *Attr_IntTypeBuilder) AddValues(value int32) *Attr_IntTypeBuilder {
@@ -2855,7 +2855,7 @@ type Attr_IntListTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_IntListTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_IntListTypeBuilder)(nil)
 
 // SetListOptions sets field list_options. Providing an unset value clears the field.
 func (b *Attr_IntListTypeBuilder) SetListOptions(value protorecord.Built[Attr_CompositeOptionsView]) *Attr_IntListTypeBuilder {
@@ -2926,7 +2926,7 @@ type Attr_LabelTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_LabelTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_LabelTypeBuilder)(nil)
 
 // SetValueOptions sets field value_options. Providing an unset value clears the field.
 func (b *Attr_LabelTypeBuilder) SetValueOptions(value protorecord.Built[Attr_LabelOptionsView]) *Attr_LabelTypeBuilder {
@@ -3082,7 +3082,7 @@ type Attr_LabelKeyedStringDictTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_LabelKeyedStringDictTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_LabelKeyedStringDictTypeBuilder)(nil)
 
 // SetDictOptions sets field dict_options. Providing an unset value clears the field.
 func (b *Attr_LabelKeyedStringDictTypeBuilder) SetDictOptions(value protorecord.Built[Attr_CompositeOptionsView]) *Attr_LabelKeyedStringDictTypeBuilder {
@@ -3182,7 +3182,7 @@ type Attr_LabelListTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_LabelListTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_LabelListTypeBuilder)(nil)
 
 // SetListOptions sets field list_options. Providing an unset value clears the field.
 func (b *Attr_LabelListTypeBuilder) SetListOptions(value protorecord.Built[Attr_CompositeOptionsView]) *Attr_LabelListTypeBuilder {
@@ -3281,7 +3281,7 @@ type Attr_OutputTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_OutputTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_OutputTypeBuilder)(nil)
 
 // SetFilenameTemplate sets field filename_template.
 func (b *Attr_OutputTypeBuilder) SetFilenameTemplate(value string) *Attr_OutputTypeBuilder {
@@ -3348,7 +3348,7 @@ type Attr_OutputListTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_OutputListTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_OutputListTypeBuilder)(nil)
 
 // SetListOptions sets field list_options. Providing an unset value clears the field.
 func (b *Attr_OutputListTypeBuilder) SetListOptions(value protorecord.Built[Attr_CompositeOptionsView]) *Attr_OutputListTypeBuilder {
@@ -3419,7 +3419,7 @@ type Attr_StringTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_StringTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_StringTypeBuilder)(nil)
 
 // AddValues appends an element to repeated field values.
 func (b *Attr_StringTypeBuilder) AddValues(value string) *Attr_StringTypeBuilder {
@@ -3489,7 +3489,7 @@ type Attr_StringDictTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_StringDictTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_StringDictTypeBuilder)(nil)
 
 // SetDictOptions sets field dict_options. Providing an unset value clears the field.
 func (b *Attr_StringDictTypeBuilder) SetDictOptions(value protorecord.Built[Attr_CompositeOptionsView]) *Attr_StringDictTypeBuilder {
@@ -3560,7 +3560,7 @@ type Attr_StringListTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_StringListTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_StringListTypeBuilder)(nil)
 
 // SetListOptions sets field list_options. Providing an unset value clears the field.
 func (b *Attr_StringListTypeBuilder) SetListOptions(value protorecord.Built[Attr_CompositeOptionsView]) *Attr_StringListTypeBuilder {
@@ -3632,7 +3632,7 @@ type Attr_StringKeyedLabelDictTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_StringKeyedLabelDictTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_StringKeyedLabelDictTypeBuilder)(nil)
 
 // SetDictOptions sets field dict_options. Providing an unset value clears the field.
 func (b *Attr_StringKeyedLabelDictTypeBuilder) SetDictOptions(value protorecord.Built[Attr_CompositeOptionsView]) *Attr_StringKeyedLabelDictTypeBuilder {
@@ -3731,7 +3731,7 @@ type Attr_StringListDictTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Attr_StringListDictTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Attr_StringListDictTypeBuilder)(nil)
 
 // SetDictOptions sets field dict_options. Providing an unset value clears the field.
 func (b *Attr_StringListDictTypeBuilder) SetDictOptions(value protorecord.Built[Attr_CompositeOptionsView]) *Attr_StringListDictTypeBuilder {
@@ -3802,7 +3802,7 @@ type BuildSettingBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildSettingBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSettingBuilder)(nil)
 
 // SetFlag sets field flag.
 func (b *BuildSettingBuilder) SetFlag(value bool) *BuildSettingBuilder {
@@ -3981,7 +3981,7 @@ type BuildSetting_ListTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildSetting_ListTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSetting_ListTypeBuilder)(nil)
 
 // SetRepeatable sets field repeatable.
 func (b *BuildSetting_ListTypeBuilder) SetRepeatable(value bool) *BuildSetting_ListTypeBuilder {
@@ -4054,7 +4054,7 @@ type DepsetBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DepsetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DepsetBuilder)(nil)
 
 // AddElements appends an element to repeated field elements.
 func (b *DepsetBuilder) AddElements(value protorecord.Built[btree.NodeView[ValueView, ValueListSummaryView]]) *DepsetBuilder {
@@ -4173,7 +4173,7 @@ type DictBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DictBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DictBuilder)(nil)
 
 // AddEntries appends an element to repeated field entries.
 func (b *DictBuilder) AddEntries(value protorecord.Built[btree.NodeView[Dict_EntryView, wellknown.EmptyView]]) *DictBuilder {
@@ -4245,7 +4245,7 @@ type Dict_EntryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Dict_EntryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Dict_EntryBuilder)(nil)
 
 // SetKey sets field key. Providing an unset value clears the field.
 func (b *Dict_EntryBuilder) SetKey(value protorecord.Built[ValueView]) *Dict_EntryBuilder {
@@ -4345,7 +4345,7 @@ type ExecGroupBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ExecGroupBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ExecGroupBuilder)(nil)
 
 // AddExecCompatibleWith appends an element to repeated field exec_compatible_with.
 func (b *ExecGroupBuilder) AddExecCompatibleWith(value string) *ExecGroupBuilder {
@@ -4444,7 +4444,7 @@ type FileBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileBuilder)(nil)
 
 // SetOwner sets field owner. Providing an unset value clears the field.
 func (b *FileBuilder) SetOwner(value protorecord.Built[File_OwnerView]) *FileBuilder {
@@ -4541,7 +4541,7 @@ type File_OwnerBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*File_OwnerBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*File_OwnerBuilder)(nil)
 
 // SetVariant sets field variant. Providing an unset value clears the field.
 func (b *File_OwnerBuilder) SetVariant(value protorecord.Built[TargetVariantView]) *File_OwnerBuilder {
@@ -4662,7 +4662,7 @@ type FunctionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FunctionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FunctionBuilder)(nil)
 
 // SetFilename sets field filename.
 func (b *FunctionBuilder) SetFilename(value string) *FunctionBuilder {
@@ -4786,7 +4786,7 @@ type Function_NameBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Function_NameBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Function_NameBuilder)(nil)
 
 // SetName sets field name.
 func (b *Function_NameBuilder) SetName(value string) *Function_NameBuilder {
@@ -4878,7 +4878,7 @@ type Function_ClosureBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Function_ClosureBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Function_ClosureBuilder)(nil)
 
 // AddDefaultParameters appends an element to repeated field default_parameters.
 func (b *Function_ClosureBuilder) AddDefaultParameters(value protorecord.Built[Function_Closure_DefaultParameterView]) *Function_ClosureBuilder {
@@ -4977,7 +4977,7 @@ type Function_Closure_DefaultParameterBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Function_Closure_DefaultParameterBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Function_Closure_DefaultParameterBuilder)(nil)
 
 // SetValue sets field value. Providing an unset value clears the field.
 func (b *Function_Closure_DefaultParameterBuilder) SetValue(value protorecord.Built[ValueView]) *Function_Closure_DefaultParameterBuilder {
@@ -5062,7 +5062,7 @@ type FuncodeBuilder struct {
 	f16   uint32
 }
 
-var _ protorecord.MessageBuilder = (*FuncodeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FuncodeBuilder)(nil)
 
 // SetColumn sets field column.
 func (b *FuncodeBuilder) SetColumn(value uint32) *FuncodeBuilder {
@@ -5603,7 +5603,7 @@ type Funcode_NestedFunctionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Funcode_NestedFunctionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Funcode_NestedFunctionBuilder)(nil)
 
 // SetName sets field name.
 func (b *Funcode_NestedFunctionBuilder) SetName(value string) *Funcode_NestedFunctionBuilder {
@@ -5726,7 +5726,7 @@ type InheritableAttrsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*InheritableAttrsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*InheritableAttrsBuilder)(nil)
 
 // SetDeprecation sets field deprecation.
 func (b *InheritableAttrsBuilder) SetDeprecation(value string) *InheritableAttrsBuilder {
@@ -5933,7 +5933,7 @@ type LabelSettingBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*LabelSettingBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*LabelSettingBuilder)(nil)
 
 // SetBuildSettingDefault sets field build_setting_default.
 func (b *LabelSettingBuilder) SetBuildSettingDefault(value string) *LabelSettingBuilder {
@@ -6137,7 +6137,7 @@ type BuildSettingScopeBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*BuildSettingScopeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*BuildSettingScopeBuilder)(nil)
 
 // SetTarget sets field target. Providing an unset value clears the field.
 func (b *BuildSettingScopeBuilder) SetTarget(value protorecord.Built[wellknown.EmptyView]) *BuildSettingScopeBuilder {
@@ -6284,7 +6284,7 @@ type ValueListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ValueListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ValueListSummaryBuilder)(nil)
 
 // SetCount sets field count.
 func (b *ValueListSummaryBuilder) SetCount(value uint64) *ValueListSummaryBuilder {
@@ -6352,7 +6352,7 @@ type MacroBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*MacroBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MacroBuilder)(nil)
 
 // SetReference sets field reference.
 func (b *MacroBuilder) SetReference(value string) *MacroBuilder {
@@ -6466,7 +6466,7 @@ type Macro_DefinitionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Macro_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Macro_DefinitionBuilder)(nil)
 
 // AddAttrs appends an element to repeated field attrs.
 func (b *Macro_DefinitionBuilder) AddAttrs(value protorecord.Built[NamedAttrView]) *Macro_DefinitionBuilder {
@@ -6594,7 +6594,7 @@ type MacroExpansionContextBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MacroExpansionContextBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MacroExpansionContextBuilder)(nil)
 
 // SetNameSuffix sets field name_suffix.
 func (b *MacroExpansionContextBuilder) SetNameSuffix(value string) *MacroExpansionContextBuilder {
@@ -6692,7 +6692,7 @@ type MacroExpansionContext_DefinitionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MacroExpansionContext_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MacroExpansionContext_DefinitionBuilder)(nil)
 
 // SetRootMacroInstanceDefinition sets field root_macro_instance_definition. Providing an unset value clears the field.
 func (b *MacroExpansionContext_DefinitionBuilder) SetRootMacroInstanceDefinition(value protorecord.Built[MacroInstance_DefinitionView]) *MacroExpansionContext_DefinitionBuilder {
@@ -6845,7 +6845,7 @@ type MacroExpansionContextListSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MacroExpansionContextListSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MacroExpansionContextListSummaryBuilder)(nil)
 
 // SetFirstNameSuffix sets field first_name_suffix.
 func (b *MacroExpansionContextListSummaryBuilder) SetFirstNameSuffix(value string) *MacroExpansionContextListSummaryBuilder {
@@ -6913,7 +6913,7 @@ type MacroInstanceBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MacroInstanceBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MacroInstanceBuilder)(nil)
 
 // SetNameSuffix sets field name_suffix.
 func (b *MacroInstanceBuilder) SetNameSuffix(value string) *MacroInstanceBuilder {
@@ -7011,7 +7011,7 @@ type MacroInstance_DefinitionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MacroInstance_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MacroInstance_DefinitionBuilder)(nil)
 
 // SetMacroIdentifier sets field macro_identifier.
 func (b *MacroInstance_DefinitionBuilder) SetMacroIdentifier(value string) *MacroInstance_DefinitionBuilder {
@@ -7159,7 +7159,7 @@ type ModuleExtensionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtensionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtensionBuilder)(nil)
 
 // SetImplementation sets field implementation. Providing an unset value clears the field.
 func (b *ModuleExtensionBuilder) SetImplementation(value protorecord.Built[FunctionView]) *ModuleExtensionBuilder {
@@ -7259,7 +7259,7 @@ type ModuleExtension_NamedTagClassBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ModuleExtension_NamedTagClassBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ModuleExtension_NamedTagClassBuilder)(nil)
 
 // SetName sets field name.
 func (b *ModuleExtension_NamedTagClassBuilder) SetName(value string) *ModuleExtension_NamedTagClassBuilder {
@@ -7354,7 +7354,7 @@ type PredeclaredOutputFileTargetBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PredeclaredOutputFileTargetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PredeclaredOutputFileTargetBuilder)(nil)
 
 // SetOwnerTargetName sets field owner_target_name.
 func (b *PredeclaredOutputFileTargetBuilder) SetOwnerTargetName(value string) *PredeclaredOutputFileTargetBuilder {
@@ -7421,7 +7421,7 @@ type PackageGroupPackageNodeSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackageGroupPackageNodeSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageGroupPackageNodeSummaryBuilder)(nil)
 
 // SetFirstComponent sets field first_component.
 func (b *PackageGroupPackageNodeSummaryBuilder) SetFirstComponent(value string) *PackageGroupPackageNodeSummaryBuilder {
@@ -7489,7 +7489,7 @@ type PackageGroupBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackageGroupBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageGroupBuilder)(nil)
 
 // SetTree sets field tree. Providing an unset value clears the field.
 func (b *PackageGroupBuilder) SetTree(value protorecord.Built[PackageGroup_SubpackagesView]) *PackageGroupBuilder {
@@ -7588,7 +7588,7 @@ type PackageGroup_PackageBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackageGroup_PackageBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageGroup_PackageBuilder)(nil)
 
 // SetComponent sets field component.
 func (b *PackageGroup_PackageBuilder) SetComponent(value string) *PackageGroup_PackageBuilder {
@@ -7711,7 +7711,7 @@ type PackageGroup_SubpackagesBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*PackageGroup_SubpackagesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*PackageGroup_SubpackagesBuilder)(nil)
 
 // SetIncludeSubpackages sets field include_subpackages.
 func (b *PackageGroup_SubpackagesBuilder) SetIncludeSubpackages(value bool) *PackageGroup_SubpackagesBuilder {
@@ -7812,7 +7812,7 @@ type ProviderBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ProviderBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ProviderBuilder)(nil)
 
 // SetInstanceProperties sets field instance_properties. Providing an unset value clears the field.
 func (b *ProviderBuilder) SetInstanceProperties(value protorecord.Built[Provider_InstancePropertiesView]) *ProviderBuilder {
@@ -7940,7 +7940,7 @@ type Provider_InstancePropertiesBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Provider_InstancePropertiesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Provider_InstancePropertiesBuilder)(nil)
 
 // SetProviderIdentifier sets field provider_identifier.
 func (b *Provider_InstancePropertiesBuilder) SetProviderIdentifier(value string) *Provider_InstancePropertiesBuilder {
@@ -8088,7 +8088,7 @@ type Provider_InstanceProperties_ComputedFieldBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Provider_InstanceProperties_ComputedFieldBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Provider_InstanceProperties_ComputedFieldBuilder)(nil)
 
 // SetName sets field name.
 func (b *Provider_InstanceProperties_ComputedFieldBuilder) SetName(value string) *Provider_InstanceProperties_ComputedFieldBuilder {
@@ -8184,7 +8184,7 @@ type StructBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*StructBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StructBuilder)(nil)
 
 // SetFields sets field fields. Providing an unset value clears the field.
 func (b *StructBuilder) SetFields(value protorecord.Built[Struct_FieldsView]) *StructBuilder {
@@ -8284,7 +8284,7 @@ type Struct_FieldsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Struct_FieldsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Struct_FieldsBuilder)(nil)
 
 // AddKeys appends an element to repeated field keys.
 func (b *Struct_FieldsBuilder) AddKeys(value string) *Struct_FieldsBuilder {
@@ -8382,7 +8382,7 @@ type TagClassBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TagClassBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TagClassBuilder)(nil)
 
 // AddAttrs appends an element to repeated field attrs.
 func (b *TagClassBuilder) AddAttrs(value protorecord.Built[NamedAttrView]) *TagClassBuilder {
@@ -8454,7 +8454,7 @@ type TargetReferenceBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetReferenceBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetReferenceBuilder)(nil)
 
 // SetOriginalLabel sets field original_label.
 func (b *TargetReferenceBuilder) SetOriginalLabel(value string) *TargetReferenceBuilder {
@@ -8550,7 +8550,7 @@ type TargetReference_ConfiguredBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetReference_ConfiguredBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetReference_ConfiguredBuilder)(nil)
 
 // SetLabel sets field label.
 func (b *TargetReference_ConfiguredBuilder) SetLabel(value string) *TargetReference_ConfiguredBuilder {
@@ -8645,7 +8645,7 @@ type ProviderSetBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ProviderSetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ProviderSetBuilder)(nil)
 
 // AddProviderIdentifiers appends an element to repeated field provider_identifiers.
 func (b *ProviderSetBuilder) AddProviderIdentifiers(value string) *ProviderSetBuilder {
@@ -8715,7 +8715,7 @@ type ToolchainTypeBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ToolchainTypeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ToolchainTypeBuilder)(nil)
 
 // SetToolchainType sets field toolchain_type.
 func (b *ToolchainTypeBuilder) SetToolchainType(value string) *ToolchainTypeBuilder {
@@ -8811,7 +8811,7 @@ type NamedAttrBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*NamedAttrBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*NamedAttrBuilder)(nil)
 
 // SetName sets field name.
 func (b *NamedAttrBuilder) SetName(value string) *NamedAttrBuilder {
@@ -8907,7 +8907,7 @@ type NamedExecGroupBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*NamedExecGroupBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*NamedExecGroupBuilder)(nil)
 
 // SetName sets field name.
 func (b *NamedExecGroupBuilder) SetName(value string) *NamedExecGroupBuilder {
@@ -9003,7 +9003,7 @@ type RepoBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepoBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepoBuilder)(nil)
 
 // SetName sets field name.
 func (b *RepoBuilder) SetName(value string) *RepoBuilder {
@@ -9099,7 +9099,7 @@ type Repo_DefinitionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Repo_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Repo_DefinitionBuilder)(nil)
 
 // SetRepositoryRuleIdentifier sets field repository_rule_identifier.
 func (b *Repo_DefinitionBuilder) SetRepositoryRuleIdentifier(value string) *Repo_DefinitionBuilder {
@@ -9195,7 +9195,7 @@ type RepositoryRuleBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepositoryRuleBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepositoryRuleBuilder)(nil)
 
 // SetReference sets field reference.
 func (b *RepositoryRuleBuilder) SetReference(value string) *RepositoryRuleBuilder {
@@ -9309,7 +9309,7 @@ type RepositoryRule_DefinitionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RepositoryRule_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RepositoryRule_DefinitionBuilder)(nil)
 
 // AddAttrs appends an element to repeated field attrs.
 func (b *RepositoryRule_DefinitionBuilder) AddAttrs(value protorecord.Built[NamedAttrView]) *RepositoryRule_DefinitionBuilder {
@@ -9409,7 +9409,7 @@ type RuleBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*RuleBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleBuilder)(nil)
 
 // SetReference sets field reference.
 func (b *RuleBuilder) SetReference(value string) *RuleBuilder {
@@ -9530,7 +9530,7 @@ type Rule_DefinitionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Rule_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Rule_DefinitionBuilder)(nil)
 
 // AddAttrs appends an element to repeated field attrs.
 func (b *Rule_DefinitionBuilder) AddAttrs(value protorecord.Built[NamedAttrView]) *Rule_DefinitionBuilder {
@@ -9826,7 +9826,7 @@ type RuleTargetBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RuleTargetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleTargetBuilder)(nil)
 
 // SetRuleIdentifier sets field rule_identifier.
 func (b *RuleTargetBuilder) SetRuleIdentifier(value string) *RuleTargetBuilder {
@@ -10087,7 +10087,7 @@ type RuleTarget_PublicAttrValueBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RuleTarget_PublicAttrValueBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleTarget_PublicAttrValueBuilder)(nil)
 
 // AddValueParts appends an element to repeated field value_parts.
 func (b *RuleTarget_PublicAttrValueBuilder) AddValueParts(value protorecord.Built[Select_GroupView]) *RuleTarget_PublicAttrValueBuilder {
@@ -10160,7 +10160,7 @@ type RuleTarget_BuildSettingBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RuleTarget_BuildSettingBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleTarget_BuildSettingBuilder)(nil)
 
 // SetDefault sets field default. Providing an unset value clears the field.
 func (b *RuleTarget_BuildSettingBuilder) SetDefault(value protorecord.Built[ValueView]) *RuleTarget_BuildSettingBuilder {
@@ -10290,7 +10290,7 @@ type RuleTarget_TestBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*RuleTarget_TestBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*RuleTarget_TestBuilder)(nil)
 
 // SetSize sets field size.
 func (b *RuleTarget_TestBuilder) SetSize(value TestSize) *RuleTarget_TestBuilder {
@@ -10497,7 +10497,7 @@ type TestSuiteBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TestSuiteBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TestSuiteBuilder)(nil)
 
 // AddTests appends an element to repeated field tests.
 func (b *TestSuiteBuilder) AddTests(value protorecord.Built[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]) *TestSuiteBuilder {
@@ -10732,7 +10732,7 @@ type SelectBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*SelectBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SelectBuilder)(nil)
 
 // AddGroups appends an element to repeated field groups.
 func (b *SelectBuilder) AddGroups(value protorecord.Built[Select_GroupView]) *SelectBuilder {
@@ -10828,7 +10828,7 @@ type Select_ConditionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Select_ConditionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Select_ConditionBuilder)(nil)
 
 // SetConditionIdentifier sets field condition_identifier.
 func (b *Select_ConditionBuilder) SetConditionIdentifier(value string) *Select_ConditionBuilder {
@@ -10925,7 +10925,7 @@ type Select_GroupBuilder struct {
 	state               uint8
 }
 
-var _ protorecord.MessageBuilder = (*Select_GroupBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Select_GroupBuilder)(nil)
 
 // AddConditions appends an element to repeated field conditions.
 func (b *Select_GroupBuilder) AddConditions(value protorecord.Built[Select_ConditionView]) *Select_GroupBuilder {
@@ -11066,7 +11066,7 @@ type SourceFileTargetBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*SourceFileTargetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SourceFileTargetBuilder)(nil)
 
 // SetVisibility sets field visibility. Providing an unset value clears the field.
 func (b *SourceFileTargetBuilder) SetVisibility(value protorecord.Built[PackageGroupView]) *SourceFileTargetBuilder {
@@ -11138,7 +11138,7 @@ type SubruleBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*SubruleBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SubruleBuilder)(nil)
 
 // SetReference sets field reference.
 func (b *SubruleBuilder) SetReference(value string) *SubruleBuilder {
@@ -11253,7 +11253,7 @@ type Subrule_DefinitionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Subrule_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Subrule_DefinitionBuilder)(nil)
 
 // AddAttrs appends an element to repeated field attrs.
 func (b *Subrule_DefinitionBuilder) AddAttrs(value protorecord.Built[NamedAttrView]) *Subrule_DefinitionBuilder {
@@ -11380,7 +11380,7 @@ type TargetBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*TargetBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TargetBuilder)(nil)
 
 // SetName sets field name.
 func (b *TargetBuilder) SetName(value string) *TargetBuilder {
@@ -11475,7 +11475,7 @@ type Target_DefinitionBuilder struct {
 	state            uint16
 }
 
-var _ protorecord.MessageBuilder = (*Target_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Target_DefinitionBuilder)(nil)
 
 // SetAlias sets field alias. Providing an unset value clears the field.
 func (b *Target_DefinitionBuilder) SetAlias(value protorecord.Built[AliasView]) *Target_DefinitionBuilder {
@@ -11662,7 +11662,7 @@ type TransitionBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*TransitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*TransitionBuilder)(nil)
 
 // SetExecGroup sets field exec_group.
 func (b *TransitionBuilder) SetExecGroup(value string) *TransitionBuilder {
@@ -11827,7 +11827,7 @@ type Transition_UserDefinedBuilder struct {
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*Transition_UserDefinedBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Transition_UserDefinedBuilder)(nil)
 
 // SetIdentifier sets field identifier.
 func (b *Transition_UserDefinedBuilder) SetIdentifier(value string) *Transition_UserDefinedBuilder {
@@ -11943,7 +11943,7 @@ type Transition_UserDefined_DefinitionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*Transition_UserDefined_DefinitionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*Transition_UserDefined_DefinitionBuilder)(nil)
 
 // SetImplementation sets field implementation. Providing an unset value clears the field.
 func (b *Transition_UserDefined_DefinitionBuilder) SetImplementation(value protorecord.Built[FunctionView]) *Transition_UserDefined_DefinitionBuilder {

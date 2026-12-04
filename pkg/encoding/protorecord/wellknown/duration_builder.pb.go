@@ -15,7 +15,7 @@ type DurationBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DurationBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DurationBuilder)(nil)
 
 // SetSeconds sets field seconds.
 func (b *DurationBuilder) SetSeconds(value int64) *DurationBuilder {

@@ -313,7 +313,7 @@ func (c *prollyChunker[TNode, TMetadata]) Discard() {
 }
 
 // messageSizeBytes returns the size of the marshaled form of a node.
-func messageSizeBytes(m protorecord.MessageBuilder) int {
+func messageSizeBytes(m protorecord.PayloadBuilder) int {
 	sizeBytes, _ := m.ComputeSize()
 	return sizeBytes
 }

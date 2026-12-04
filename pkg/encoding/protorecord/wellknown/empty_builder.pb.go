@@ -12,7 +12,7 @@ import (
 type EmptyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*EmptyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EmptyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.

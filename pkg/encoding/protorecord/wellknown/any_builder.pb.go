@@ -15,7 +15,7 @@ type AnyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AnyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AnyBuilder)(nil)
 
 // SetTypeUrl sets field type_url.
 func (b *AnyBuilder) SetTypeUrl(value string) *AnyBuilder {

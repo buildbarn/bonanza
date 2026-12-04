@@ -61,7 +61,7 @@ func (s *PreviousExecutionStats) Clone() *PreviousExecutionStats {
 }
 
 // Builder prepares a snapshot for serialization.
-func (s *PreviousExecutionStats) Builder() protorecord.MessageBuilder {
+func (s *PreviousExecutionStats) Builder() protorecord.PayloadBuilder {
 	builder := (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
 		SetLastSeenFailure(model_core.EmbedViewWithoutReferences(s.LastSeenFailure))
 	for _, sizeClass := range slices.Sorted(maps.Keys(s.SizeClasses)) {

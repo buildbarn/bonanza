@@ -373,7 +373,7 @@ type ContainerBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ContainerBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ContainerBuilder)(nil)
 
 // SetTree sets field tree. Providing an unset value clears the field.
 func (b *ContainerBuilder) SetTree(value protorecord.Built[TreeView[testmessages.ScalarsView, testmessages.AnnotationView]]) *ContainerBuilder {

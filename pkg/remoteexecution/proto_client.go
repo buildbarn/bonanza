@@ -17,7 +17,7 @@ import (
 )
 
 type protoClient[
-	TAction protorecord.MessageBuilder,
+	TAction protorecord.PayloadBuilder,
 	TEvent model_format.ViewParser[TEvent],
 	TResult model_format.ViewParser[TResult],
 ] struct {
@@ -35,7 +35,7 @@ type protoClient[
 // worker can reliably reject actions that are not the right type for
 // that kind of worker.
 func NewProtoClient[
-	TAction protorecord.MessageBuilder,
+	TAction protorecord.PayloadBuilder,
 	TEvent model_format.ViewParser[TEvent],
 	TResult model_format.ViewParser[TResult],
 ](base Client[[]byte, []byte, []byte], actionMessageType protorecord.Built[messagetype_pb.TypeView]) Client[TAction, TEvent, TResult] {

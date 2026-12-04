@@ -61,7 +61,7 @@ func Build[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 		Build() protorecord.Built[TOuterView]
 	},
 	TOuterView messagetype.MessageView[TOuterView],
@@ -89,7 +89,7 @@ type builder[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 		Build() protorecord.Built[TOuterView]
 	},
 	TOuterView messagetype.MessageView[TOuterView],
@@ -420,7 +420,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) createSpillObjec
 		patcher.Merge(field.getPatcher())
 	}
 	createdObject, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.NewPatchedMessage[protorecord.MessageBuilder](message, patcher),
+		model_core.NewPatchedMessage[protorecord.PayloadBuilder](message, patcher),
 		b.options.ReferenceFormat,
 		b.options.Encoder,
 	)
