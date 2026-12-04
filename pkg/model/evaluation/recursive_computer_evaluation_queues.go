@@ -64,6 +64,10 @@ func (q *simpleRecursiveComputerEvaluationQueues[TReference, TMetadata]) PickQue
 	return q.queue
 }
 
+func (q *simpleRecursiveComputerEvaluationQueues[TReference, TMetadata]) PickCacheLookupQueue() *RecursiveComputerEvaluationQueue[TReference, TMetadata] {
+	return q.queue
+}
+
 func (q *simpleRecursiveComputerEvaluationQueues[TReference, TMetadata]) ProcessAllEvaluatableKeys(group program.Group, computer *RecursiveComputer[TReference, TMetadata]) {
 	for i := uint32(0); i < q.concurrency; i++ {
 		group.Go(func(ctx context.Context, siblingsGroup, group program.Group) error {

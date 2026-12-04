@@ -245,6 +245,13 @@ func (q *queues[TReference, TMetadata]) PickQueue(keyFormat model_format.Format)
 	return q.local.PickQueue(keyFormat)
 }
 
+func (q *queues[TReference, TMetadata]) PickCacheLookupQueue() *model_evaluation.RecursiveComputerEvaluationQueue[TReference, TMetadata] {
+	// Cache lookups mostly wait for storage. Process them with the
+	// higher concurrency used for remote calls, so that they don't
+	// occupy the slots for CPU bound evaluation.
+	return q.remote.PickCacheLookupQueue()
+}
+
 func (q *queues[TReference, TMetadata]) ProcessAllEvaluatableKeys(group program.Group, computer *model_evaluation.RecursiveComputer[TReference, TMetadata]) {
 	q.local.ProcessAllEvaluatableKeys(group, computer)
 	q.remote.ProcessAllEvaluatableKeys(group, computer)

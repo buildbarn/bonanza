@@ -91,7 +91,9 @@ message ApplicationConfiguration {
   // The maximum number of times the evaluation function may be invoked
   // in parallel for evaluation steps that are performed remotely (e.g.,
   // running an action on bonanza_worker, or instructing bonanza_fetcher
-  // to download a file).
+  // to download a file). Cache lookups are also performed with this
+  // concurrency, as they mostly wait for storage. Keys only consume
+  // local evaluation concurrency once a cache lookup yields a miss.
   //
   // This option should be set to a value that is proportional to the
   // maximum number of workers a single build may utilize.
