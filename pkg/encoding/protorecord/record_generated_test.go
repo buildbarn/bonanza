@@ -19,8 +19,8 @@ func TestRecordGenerated(t *testing.T) {
 	t.Run("SingleElement", func(t *testing.T) {
 		// A repeated field holding a single element is stored
 		// as if the field were singular, without a list header.
-		data := protorecord.Marshal((&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions(failed().Build()))
+		data := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+			AddPreviousExecutions(failed().Build()).Build().Marshal()
 		require.Equal(t, []byte{0x04, 0x04}, data)
 
 		v, err := protorecord.Parse[model_initialsizeclass_pb.PerSizeClassStatsView](data, protorecord.UnknownLinkTableSize)
@@ -31,9 +31,9 @@ func TestRecordGenerated(t *testing.T) {
 	})
 
 	t.Run("MultipleElements", func(t *testing.T) {
-		data := protorecord.Marshal((&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+		data := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
 			AddPreviousExecutions(failed().Build()).
-			AddPreviousExecutions(failed().Build()))
+			AddPreviousExecutions(failed().Build()).Build().Marshal()
 		// Field 1 with link kind 2, holding a list of two elements.
 		require.Equal(t, []byte{0x06, 0x02, 0x02, 0x04, 0x04}, data)
 
@@ -51,9 +51,9 @@ func TestRecordGenerated(t *testing.T) {
 
 	t.Run("ReferenceSet", func(t *testing.T) {
 		for _, indices := range [][]uint32{{2}, {0, 2, 5}} {
-			data := protorecord.Marshal((&model_core_pb.OpaqueBuilder{}).
+			data := (&model_core_pb.OpaqueBuilder{}).
 				SetValue([]byte("x")).
-				SetReferences((&model_core_pb.ReferenceSetBuilder{}).SetIndices(indices).Build()))
+				SetReferences((&model_core_pb.ReferenceSetBuilder{}).SetIndices(indices).Build()).Build().Marshal()
 
 			v, err := protorecord.Parse[model_core_pb.OpaqueView](data, protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
@@ -76,9 +76,9 @@ func TestRecordGenerated(t *testing.T) {
 		// meaning the parent must flag them as such.
 		reference, err := protorecord.Parse[model_core_pb.ReferenceView]([]byte{0x02, 0x00, 0x00, 0x00}, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		data := protorecord.Marshal((&model_core_pb.DecodableReferenceBuilder{}).
+		data := (&model_core_pb.DecodableReferenceBuilder{}).
 			SetReference(protorecord.EmbedVerbatim(reference)).
-			SetDecodingParameters([]byte{0xaa}))
+			SetDecodingParameters([]byte{0xaa}).Build().Marshal()
 
 		v, err := protorecord.Parse[model_core_pb.DecodableReferenceView](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)

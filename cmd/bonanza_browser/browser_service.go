@@ -574,7 +574,7 @@ func renderEncoderSelector(registry *reflection.Registry, pageReference model_co
 		for _, encoder := range encoders {
 			message, err := reflection.ParseDynamicMessage(
 				binaryEncoderDescriptor,
-				protorecord.Marshal(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder)),
+				model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build().Marshal(),
 				/* degree = */ 0,
 			)
 			if err != nil {

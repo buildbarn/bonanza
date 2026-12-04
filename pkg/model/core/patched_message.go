@@ -130,7 +130,7 @@ func SortAndSetReferences[TView protorecord.ViewConstructor[TView], TMetadata Re
 // statically. The payload is returned in marshaled form.
 func SortAndSetPayloadReferences[TMetadata ReferenceMetadata](m PatchedMessage[protorecord.Built[[]byte], TMetadata]) (TopLevelMessage[[]byte, object.LocalReference], []TMetadata) {
 	references, metadata := m.Patcher.SortAndSetReferences()
-	return NewTopLevelMessage(protorecord.Marshal(m.Message), references), metadata
+	return NewTopLevelMessage(m.Message.Marshal(), references), metadata
 }
 
 // PatchedMessagesEqual returns true if two patched messages contain the
@@ -145,7 +145,7 @@ func PatchedMessagesEqual[
 	references1, _ := m1.Patcher.SortAndSetReferences()
 	references2, _ := m2.Patcher.SortAndSetReferences()
 	return slices.Equal(references1, references2) &&
-		bytes.Equal(protorecord.Marshal(m1.Message), protorecord.Marshal(m2.Message))
+		bytes.Equal(protorecord.BuildPayload[[]byte](m1.Message).Marshal(), protorecord.BuildPayload[[]byte](m2.Message).Marshal())
 }
 
 // marshalIntoObjectBuffer marshals a message into a newly allocated

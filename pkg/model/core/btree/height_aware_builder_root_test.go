@@ -87,7 +87,7 @@ func TestHeightAwareBuilderRootSize(t *testing.T) {
 		return root.Message
 	}
 	rootSizeBytes := func(root []btree.Node[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView, uint64]) int {
-		data := protorecord.Marshal(model_format.MessageListMarshaler[btree.Node[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView, uint64]]{}.NewMarshaler(root))
+		data := protorecord.BuildPayload[[]byte](model_format.MessageListMarshaler[btree.Node[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView, uint64]]{}.NewMarshaler(root)).Marshal()
 		return len(data)
 	}
 

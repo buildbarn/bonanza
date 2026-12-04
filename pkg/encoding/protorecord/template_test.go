@@ -88,7 +88,7 @@ func TestTemplate(t *testing.T) {
 		).
 		SetPlain(scalars("plain")).
 		Build()
-	data := protorecord.Marshal(container)
+	data := container.Marshal()
 
 	t.Run("Accessors", func(t *testing.T) {
 		v, err := protorecord.Parse[testtemplates.ContainerView](data, 1)
@@ -166,11 +166,9 @@ func TestTemplate(t *testing.T) {
 		// validated against the schema of the type argument.
 		// Field 1 of Annotation is a string, while it is a
 		// boolean for Scalars.
-		data := protorecord.Marshal(
-			(&testtemplates.TreeBuilder[testmessages.AnnotationView, testmessages.AnnotationView]{}).
-				SetLeaf(annotation("not a boolean")).
-				Build(),
-		)
+		data := (&testtemplates.TreeBuilder[testmessages.AnnotationView, testmessages.AnnotationView]{}).
+			SetLeaf(annotation("not a boolean")).
+			Build().Marshal()
 		_, err := protorecord.Parse[testtemplates.TreeView[testmessages.AnnotationView, testmessages.AnnotationView]](data, 0)
 		require.NoError(t, err)
 		_, err = protorecord.Parse[testtemplates.ScalarsTreeView](data, 0)
@@ -182,7 +180,7 @@ func TestTemplate(t *testing.T) {
 		// type argument should be detected. Field 4 of Scalars
 		// is unknown to Annotation.
 		unknownAnnotation := util.Must(protorecord.Parse[testmessages.AnnotationView](
-			protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetInt64(5).Build()),
+			(&testmessages.ScalarsBuilder{}).SetInt64(5).Build().Marshal(),
 			0,
 		))
 		pair := (&testtemplates.PairBuilder[testmessages.ScalarsView, testmessages.AnnotationView]{}).

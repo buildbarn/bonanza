@@ -275,7 +275,7 @@ func TestRecursiveComputer(t *testing.T) {
 						// Progress messages that marshal to an
 						// empty byte sequence should still be
 						// sent to the client.
-						marshaledProgress := protorecord.Marshal(progress.Message)
+						marshaledProgress := progress.Message.Build().Marshal()
 						receivedProgress, err := protorecord.Parse[model_evaluation_pb.ProgressView](marshaledProgress, protorecord.UnknownLinkTableSize)
 						require.NoError(t, err)
 						require.Equal(t, 1, receivedProgress.GetOldestEvaluatingKeys().Len())
@@ -292,7 +292,7 @@ func TestRecursiveComputer(t *testing.T) {
 
 						progress, err = recursiveComputer.GetProgress(ctx)
 						require.NoError(t, err)
-						marshaledProgress = protorecord.Marshal(progress.Message)
+						marshaledProgress = progress.Message.Build().Marshal()
 						progressView, err := protorecord.Parse[model_evaluation_pb.ProgressView](marshaledProgress, protorecord.UnknownLinkTableSize)
 						require.NoError(t, err)
 						require.True(t, progressView.GetOldestEvaluatingKeys().IsEmpty())
@@ -1305,7 +1305,7 @@ func getCycleTestStackTrace(t *testing.T, ctx context.Context, recursiveComputer
 }
 
 func lookupResultView(result *model_evaluation_cache_pb.LookupResultBuilder) model_core.Message[model_evaluation_cache_pb.LookupResultView, object.LocalReference] {
-	return model_core.NewSimpleMessage[object.LocalReference](util.Must(protorecord.Parse[model_evaluation_cache_pb.LookupResultView](protorecord.Marshal(result), protorecord.UnknownLinkTableSize)))
+	return model_core.NewSimpleMessage[object.LocalReference](util.Must(protorecord.Parse[model_evaluation_cache_pb.LookupResultView](result.Build().Marshal(), protorecord.UnknownLinkTableSize)))
 }
 
 // decodeTestKey converts a key used by the tests to a regular message.

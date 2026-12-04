@@ -24,10 +24,8 @@ type stringNodeView = model_core_btree_pb.NodeView[wellknown.StringValueView, we
 func newStringNodes(values ...string) model_core.Message[protorecord.Repeated[stringNodeView], object.LocalReference] {
 	nodes := make([]stringNodeView, 0, len(values))
 	for _, value := range values {
-		nodes = append(nodes, util.Must(protorecord.Parse[stringNodeView](protorecord.Marshal(
-			(&model_core_btree_pb.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]{}).
-				SetLeaf(wellknown.NewStringValue(value)),
-		), protorecord.UnknownLinkTableSize)))
+		nodes = append(nodes, util.Must(protorecord.Parse[stringNodeView]((&model_core_btree_pb.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]{}).
+			SetLeaf(wellknown.NewStringValue(value)).Build().Marshal(), protorecord.UnknownLinkTableSize)))
 	}
 	return model_core.NewSimpleMessage[object.LocalReference](protorecord.NewRepeatedFromSlice(nodes))
 }
@@ -49,9 +47,7 @@ func TestAllLeaves(t *testing.T) {
 		nodes := newStringNodes("a")
 		nodes.Message = protorecord.NewRepeatedFromSlice([]stringNodeView{
 			nodes.Message.At(0),
-			util.Must(protorecord.Parse[stringNodeView](protorecord.Marshal(
-				&model_core_btree_pb.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]{},
-			), protorecord.UnknownLinkTableSize)),
+			util.Must(protorecord.Parse[stringNodeView]((&model_core_btree_pb.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]{}).Build().Marshal(), protorecord.UnknownLinkTableSize)),
 		})
 		var values []string
 		var errIter error

@@ -28,8 +28,8 @@ func TestRepeated(t *testing.T) {
 	for i := uint32(1); i <= 5; i++ {
 		elements = append(elements, newElement(i).Build())
 	}
-	data := protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-		SetElements(elements))
+	data := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+		SetElements(elements).Build().Marshal()
 	list, err := protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
 
@@ -48,7 +48,7 @@ func TestRepeated(t *testing.T) {
 	var elementsData [][]byte
 	var elementSizes []int
 	for _, element := range elements {
-		elementData := protorecord.Marshal(element)
+		elementData := element.Marshal()
 		elementsData = append(elementsData, elementData)
 		elementSizes = append(elementSizes, len(elementData))
 	}
@@ -110,8 +110,8 @@ func TestRepeated(t *testing.T) {
 		// Repeated fields holding a single element are stored
 		// as if they were singular. Repeated obtained from the
 		// same message should still be identical.
-		data := protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-			SetElements(elements[:1]))
+		data := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+			SetElements(elements[:1]).Build().Marshal()
 		list, err := protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		require.Equal(t, 1, list.GetElements().Len())
@@ -151,7 +151,7 @@ func TestRepeated(t *testing.T) {
 		built := protorecord.BuildList(elements)
 		require.Equal(t, len(listData), built.SizeBytes())
 		require.True(t, built.ContainsLinks())
-		require.Equal(t, listData, protorecord.Marshal(built))
+		require.Equal(t, listData, built.Marshal())
 	})
 
 	t.Run("FromSlice", func(t *testing.T) {

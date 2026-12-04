@@ -7,7 +7,6 @@ import (
 	"fmt"
 
 	"bonanza.build/pkg/crypto"
-	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
@@ -74,10 +73,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeHTTPFileContentsValue(ctx c
 	// Compute a stable fingerprint for this action. Assume that
 	// only the URLs in the target to be fetched contribute to the
 	// amount of time it takes to fulfil the request.
-	stableFingerprint := sha256.Sum256(protorecord.Marshal(model_core.NewTopLevelAny(
+	stableFingerprint := sha256.Sum256(model_core.NewTopLevelAny(
 		model_fetch_pb.TargetView{}.Type(),
 		(&model_fetch_pb.TargetBuilder{}).SetUrls(target.GetUrls()),
-	)))
+	).Marshal())
 
 	actionReference := model_core.CopyDecodable(
 		createdAction,

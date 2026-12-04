@@ -145,7 +145,7 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 	var result httpArchiveContentsResult
 	e.EXPECT().ReportHTTPArchiveContentsProgress(gomock.Any()).
 		Do(func(progress *model_analysis_pb.HttpArchiveContents_ProgressBuilder) {
-			data := protorecord.Marshal(progress)
+			data := progress.Build().Marshal()
 			view, err := protorecord.Parse[model_analysis_pb.HttpArchiveContents_ProgressView](data, protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
 			result.progress = append(result.progress, view)

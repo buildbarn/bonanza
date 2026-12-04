@@ -20,7 +20,7 @@ import (
 )
 
 func marshalFileContentsList(entries []*model_filesystem_pb.FileContentsBuilder) []byte {
-	return protorecord.Marshal(model_format.MessageListMarshaler[*model_filesystem_pb.FileContentsBuilder]{}.NewMarshaler(entries))
+	return protorecord.BuildPayload[[]byte](model_format.MessageListMarshaler[*model_filesystem_pb.FileContentsBuilder]{}.NewMarshaler(entries)).Marshal()
 }
 
 func TestFileContentsListObjectParser(t *testing.T) {

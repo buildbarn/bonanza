@@ -91,11 +91,11 @@ func newBenchmarkCompiledProgram(globalsCount int) ([]byte, []string) {
 				(&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).SetContentsInline([]byte(strings.Repeat("x", i%100))).Build(),
 			).Build()).Build())
 	}
-	return protorecord.Marshal((&model_starlark_pb.CompiledProgramBuilder{}).SetGlobals(
+	return (&model_starlark_pb.CompiledProgramBuilder{}).SetGlobals(
 		(&model_core_spill_pb.SpillableBuilder[model_starlark_pb.CompiledProgramView, model_starlark_pb.Struct_FieldsView]{}).
 			SetInline(globals.Build()).
 			Build(),
-	)), keys
+	).Build().Marshal(), keys
 }
 
 func BenchmarkCompiledProgramGlobalLookup(b *testing.B) {

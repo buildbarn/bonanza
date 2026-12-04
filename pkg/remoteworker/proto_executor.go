@@ -70,7 +70,7 @@ func (e *protoExecutor[TAction, TEvent, TResult]) Execute(ctx context.Context, a
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() error {
 		for executionEventMessage := range executionEventMessages {
-			executionEvents <- protorecord.Marshal(executionEventMessage)
+			executionEvents <- protorecord.BuildPayload[[]byte](executionEventMessage).Marshal()
 		}
 		return nil
 	})
@@ -83,5 +83,5 @@ func (e *protoExecutor[TAction, TEvent, TResult]) Execute(ctx context.Context, a
 		return nil, 0, 0, err
 	}
 
-	return protorecord.Marshal(completedEvent), virtualExecutionDuration, result, nil
+	return protorecord.BuildPayload[[]byte](completedEvent).Marshal(), virtualExecutionDuration, result, nil
 }

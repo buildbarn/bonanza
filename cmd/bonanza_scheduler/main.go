@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"bonanza.build/pkg/crypto"
-	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_parser "bonanza.build/pkg/model/parser"
@@ -113,7 +112,7 @@ func main() {
 			for _, encoder := range storeConfiguration.GetObjectEncoders() {
 				previousExecutionStatsCommonKeyData.AddObjectEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
 			}
-			previousExecutionStatsCommonKeyDataReference, err = object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, protorecord.Marshal(previousExecutionStatsCommonKeyData))
+			previousExecutionStatsCommonKeyDataReference, err = object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, previousExecutionStatsCommonKeyData.Build().Marshal())
 			if err != nil {
 				return util.StatusWrap(err, "Failed to create common key data for PreviousExecutionStats")
 			}

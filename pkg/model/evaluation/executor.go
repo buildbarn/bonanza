@@ -271,7 +271,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			SetCommonTagKeyData(commonTagKeyData.Build()).
 			SetKeyReferencesWithOverridesHash(keyReferencesWithOverridesHasher.Sum(nil)).
 			SetChunkingParameters(model_core.EmbedViewWithoutReferences(actionMessage.Message.GetChunkingParameters()))
-		actionTagKeyReference, err := object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, protorecord.Marshal(actionTagKeyData))
+		actionTagKeyReference, err := object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, actionTagKeyData.Build().Marshal())
 		if err != nil {
 			setFailure(status.Convert(err))
 			return result

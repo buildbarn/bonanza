@@ -19,7 +19,7 @@ func TestRepoMapping(t *testing.T) {
 		require.Equal(t, util.Must(label.NewModule("rules_go")).ToModuleInstance(nil).GetBareCanonicalRepo().String(), defaultRepo)
 		mapping := newRepoMapping("rules_go", "rules_go+", defaultRepo)
 		require.Empty(t, mapping.GetToCanonicalRepo())
-		require.Equal(t, "rules_go+", getRepoMappingCanonicalRepo(util.Must(protorecord.Parse[model_analysis_pb.RepoMappingView](protorecord.Marshal(mapping), protorecord.UnknownLinkTableSize)), defaultRepo))
+		require.Equal(t, "rules_go+", getRepoMappingCanonicalRepo(util.Must(protorecord.Parse[model_analysis_pb.RepoMappingView](mapping.Build().Marshal(), protorecord.UnknownLinkTableSize)), defaultRepo))
 	})
 
 	t.Run("ModuleNonDefault", func(t *testing.T) {
@@ -32,7 +32,7 @@ func TestRepoMapping(t *testing.T) {
 			defaultRepo := getModuleRepoMappingDefault(tc[0])
 			mapping := newRepoMapping(tc[0], tc[1], defaultRepo)
 			require.Equal(t, tc[1], mapping.GetToCanonicalRepo())
-			require.Equal(t, tc[1], getRepoMappingCanonicalRepo(util.Must(protorecord.Parse[model_analysis_pb.RepoMappingView](protorecord.Marshal(mapping), protorecord.UnknownLinkTableSize)), defaultRepo))
+			require.Equal(t, tc[1], getRepoMappingCanonicalRepo(util.Must(protorecord.Parse[model_analysis_pb.RepoMappingView](mapping.Build().Marshal(), protorecord.UnknownLinkTableSize)), defaultRepo))
 		}
 	})
 
@@ -44,6 +44,6 @@ func TestRepoMapping(t *testing.T) {
 		require.Equal(t, moduleExtension.GetCanonicalRepoWithModuleExtension(util.Must(label.NewApparentRepo("repo"))).String(), defaultRepo)
 		mapping := newRepoMapping("repo", defaultRepo, defaultRepo)
 		require.Empty(t, mapping.GetToCanonicalRepo())
-		require.Equal(t, defaultRepo, getRepoMappingCanonicalRepo(util.Must(protorecord.Parse[model_analysis_pb.RepoMappingView](protorecord.Marshal(mapping), protorecord.UnknownLinkTableSize)), defaultRepo))
+		require.Equal(t, defaultRepo, getRepoMappingCanonicalRepo(util.Must(protorecord.Parse[model_analysis_pb.RepoMappingView](mapping.Build().Marshal(), protorecord.UnknownLinkTableSize)), defaultRepo))
 	})
 }

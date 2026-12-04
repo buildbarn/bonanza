@@ -31,7 +31,7 @@ func marshal(b protorecord.PayloadBuilder) []byte {
 	if v := reflect.ValueOf(b); v.Kind() == reflect.Pointer && v.IsNil() {
 		return nil
 	}
-	return protorecord.Marshal(b)
+	return protorecord.BuildPayload[[]byte](b).Marshal()
 }
 
 // RequireEqualView asserts that a view refers to a message that is

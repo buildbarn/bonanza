@@ -64,7 +64,7 @@ func NewBinaryEncoderViews(configurations []*model_encoding_pb.BinaryEncoder) (p
 	views := make([]model_encoding_pb.BinaryEncoderView, 0, len(configurations))
 	for _, configuration := range configurations {
 		// Configurations don't have any outgoing references.
-		view, err := protorecord.Parse[model_encoding_pb.BinaryEncoderView](protorecord.Marshal(model_encoding_pb.NewBinaryEncoderBuilderFromProto(configuration)), 0)
+		view, err := protorecord.Parse[model_encoding_pb.BinaryEncoderView](model_encoding_pb.NewBinaryEncoderBuilderFromProto(configuration).Build().Marshal(), 0)
 		if err != nil {
 			return protorecord.Repeated[model_encoding_pb.BinaryEncoderView]{}, util.StatusWrapWithCode(err, codes.InvalidArgument, "Invalid binary encoder")
 		}
@@ -104,7 +104,7 @@ func newBinaryEncoder[T any](
 			for j := range i {
 				additionalDataInput.AddAdditionalEncoders(protorecord.EmbedVerbatim(configurations.At(j)))
 			}
-			additionalData := sha256.Sum256(protorecord.Marshal(additionalDataInput))
+			additionalData := sha256.Sum256(additionalDataInput.Build().Marshal())
 
 			encoder, err := newEncryptingBinaryEncoder(configuration.GetEncrypting().GetEncryptionKey(), additionalData[:])
 			if err != nil {

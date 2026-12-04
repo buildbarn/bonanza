@@ -213,7 +213,7 @@ func TestMarshalAndEncodeDeterministic(t *testing.T) {
 				// separate steps.
 				expectedMessage := newReferenceListForTesting(referencesCount)
 				expectedReferences, _ := expectedMessage.Patcher.SortAndSetReferences()
-				data := protorecord.Marshal(referenceListMarshalerForTesting.NewMarshaler(expectedMessage.Message))
+				data := protorecord.BuildPayload[[]byte](referenceListMarshalerForTesting.NewMarshaler(expectedMessage.Message)).Marshal()
 				encodedData, expectedDecodingParameters, err := encoder.EncodeBinary(data, 0)
 				require.NoError(t, err)
 				expectedContents := object.MustNewContents(referenceFormat.ToProto(), expectedReferences, encodedData)

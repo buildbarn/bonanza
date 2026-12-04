@@ -43,9 +43,9 @@ func TestFlattenReferenceSet(t *testing.T) {
 		// Messages containing indices that are out of bounds
 		// are rejected when they are unmarshaled. Encountering
 		// them afterwards indicates a programming error.
-		data := protorecord.Marshal((&model_core_pb.ReferenceSetBuilder{}).
+		data := (&model_core_pb.ReferenceSetBuilder{}).
 			AddIndices(0).
-			AddIndices(3))
+			AddIndices(3).Build().Marshal()
 		_, err := model_format.NewProto[model_core_pb.ReferenceSetView]().Unmarshal(data, outer.GetDegree())
 		require.Equal(t, codes.InvalidArgument, status.Code(err))
 		require.ErrorContains(t, err, "link index 3 is out of range, as the link table only has 3 entries")

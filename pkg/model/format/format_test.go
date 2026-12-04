@@ -30,7 +30,7 @@ func TestProto(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data := protorecord.Marshal(model_format.Builder[*wellknown.StringValueBuilder]{}.NewMarshaler((&wellknown.StringValueBuilder{}).SetValue("a")))
+		data := protorecord.BuildPayload[[]byte](model_format.Builder[*wellknown.StringValueBuilder]{}.NewMarshaler((&wellknown.StringValueBuilder{}).SetValue("a"))).Marshal()
 		// Field 1 is stored in bit 2 of the presence mask.
 		require.Equal(t, []byte{0x04, 0x61}, data)
 
@@ -56,14 +56,14 @@ func TestDynamic(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		original := protorecord.Marshal((&wellknown.StringValueBuilder{}).SetValue("a"))
+		original := (&wellknown.StringValueBuilder{}).SetValue("a").Build().Marshal()
 		m, err := f.Unmarshal(original, 0)
 		require.NoError(t, err)
 		field, ok := m.Descriptor().FieldByJSONName("value")
 		require.True(t, ok)
 		require.Equal(t, "a", m.Get(field).String())
 
-		data := protorecord.Marshal(f.NewMarshaler(m))
+		data := protorecord.BuildPayload[[]byte](f.NewMarshaler(m)).Marshal()
 		require.Equal(t, original, data)
 	})
 
@@ -87,7 +87,7 @@ func TestProtoList(t *testing.T) {
 	})
 
 	t.Run("Empty", func(t *testing.T) {
-		data := protorecord.Marshal(m.NewMarshaler(nil))
+		data := protorecord.BuildPayload[[]byte](m.NewMarshaler(nil)).Marshal()
 		require.Empty(t, data)
 
 		elements, err := f.Unmarshal(nil, 0)
@@ -99,11 +99,11 @@ func TestProtoList(t *testing.T) {
 		// Lists are stored in the list layout: k = n - 1, the
 		// offsets at which the second and third element start,
 		// followed by the payloads.
-		data := protorecord.Marshal(m.NewMarshaler([]protorecord.PayloadBuilder{
+		data := protorecord.BuildPayload[[]byte](m.NewMarshaler([]protorecord.PayloadBuilder{
 			(&wellknown.StringValueBuilder{}).SetValue("a"),
 			(&wellknown.StringValueBuilder{}).SetValue("bc"),
 			&wellknown.StringValueBuilder{},
-		}))
+		})).Marshal()
 		require.Equal(t, []byte{
 			0x04, 0x04, 0x0a,
 			0x04, 0x61,
@@ -128,7 +128,7 @@ func TestProtoList(t *testing.T) {
 			elements = append(elements, (&wellknown.StringValueBuilder{}).SetValue(strings.Repeat("x", 2*i)))
 		}
 		marshaler := model_format.MessageListMarshaler[*wellknown.StringValueBuilder]{}.NewMarshaler(elements)
-		data := protorecord.Marshal(marshaler)
+		data := protorecord.BuildPayload[[]byte](marshaler).Marshal()
 		require.Equal(t, len(data), cap(data))
 
 		views, err := f.Unmarshal(data, 0)
@@ -165,7 +165,7 @@ func TestRaw(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data := protorecord.Marshal(model_format.Raw{}.NewMarshaler([]byte("Hello")))
+		data := protorecord.BuildPayload[[]byte](model_format.Raw{}.NewMarshaler([]byte("Hello"))).Marshal()
 		require.Equal(t, []byte("Hello"), data)
 
 		value, err := model_format.Raw{}.Unmarshal(data, 0)
@@ -207,7 +207,7 @@ func TestType(t *testing.T) {
 			// Conversions to and from messages should
 			// preserve the type.
 			protorecordtest.RequireEqual(t, tc.builder, tc.t.Built())
-			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](protorecord.Marshal(tc.t.Built()), protorecord.UnknownLinkTableSize))))
+			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](tc.t.Built().Marshal(), protorecord.UnknownLinkTableSize))))
 		})
 	}
 
@@ -242,11 +242,11 @@ func TestType(t *testing.T) {
 		// schema cannot be compared reliably, and are therefore
 		// rejected. Field 4 of Scalars is unknown to Type.
 		unknownType := util.Must(protorecord.Parse[messagetype_pb.TypeView](
-			protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetInt64(5).Build()),
+			(&testmessages.ScalarsBuilder{}).SetInt64(5).Build().Marshal(),
 			0,
 		))
 		formatWithUnknownFields := util.Must(protorecord.Parse[model_format_pb.FormatView](
-			protorecord.Marshal((&model_format_pb.FormatBuilder{}).SetProto(protorecord.EmbedVerbatim(unknownType)).Build()),
+			(&model_format_pb.FormatBuilder{}).SetProto(protorecord.EmbedVerbatim(unknownType)).Build().Marshal(),
 			0,
 		))
 		require.Equal(t, model_format.Format{}, model_format.NewFormatFromView(formatWithUnknownFields))
@@ -292,6 +292,6 @@ func BenchmarkMessageListMarshal(b *testing.B) {
 	marshaler := model_format.MessageListMarshaler[*wellknown.StringValueBuilder]{}.NewMarshaler(elements)
 	b.ReportAllocs()
 	for b.Loop() {
-		protorecord.Marshal(marshaler)
+		protorecord.BuildPayload[[]byte](marshaler).Marshal()
 	}
 }

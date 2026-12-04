@@ -39,7 +39,7 @@ func toTestBuilder(m proto.Message) protorecord.PayloadBuilder {
 // marshalTestMessage marshals a regular message used by the tests in
 // the record layout.
 func marshalTestMessage(m proto.Message) []byte {
-	return protorecord.Marshal(toTestBuilder(m))
+	return protorecord.BuildPayload[[]byte](toTestBuilder(m)).Marshal()
 }
 
 // unmarshalTestMessage unmarshals a message used by the tests that is

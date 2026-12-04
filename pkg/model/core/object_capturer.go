@@ -142,7 +142,7 @@ func UnpatchPayload[TReference any, TMetadata ReferenceMetadata](
 	m PatchedMessage[protorecord.Built[[]byte], TMetadata],
 ) TopLevelMessage[[]byte, TReference] {
 	outgoingReferences := unpatchReferences(referencer, m.Patcher)
-	return NewTopLevelMessage(protorecord.Marshal(m.Message), outgoingReferences)
+	return NewTopLevelMessage(m.Message.Marshal(), outgoingReferences)
 }
 
 // ObjectManager represents an environment in which references and

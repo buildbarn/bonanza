@@ -35,7 +35,7 @@ func analysisTestMessage(t *testing.T, fullName string, builder protorecord.Payl
 	t.Helper()
 	descriptor, ok := analysisRegistry.FindMessageByName(fullName)
 	require.True(t, ok, fullName)
-	message, err := reflection.ParseDynamicMessage(descriptor, protorecord.Marshal(builder), protorecord.UnknownLinkTableSize)
+	message, err := reflection.ParseDynamicMessage(descriptor, protorecord.BuildPayload[[]byte](builder).Marshal(), protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
 	return message
 }
@@ -63,7 +63,7 @@ func newSyntheticMessage(t *testing.T, option reflection.Option[model_evaluation
 	message := &data.Messages[len(data.Messages)-1]
 	message.Options = []codegen.OptionData{{
 		Name:  option.Name(),
-		Value: protorecord.Marshal((&model_evaluation_description_pb.MessageDescriptionBuilder{}).SetTemplate(template)),
+		Value: (&model_evaluation_description_pb.MessageDescriptionBuilder{}).SetTemplate(template).Build().Marshal(),
 	}}
 	raw, _, err := codegen.MarshalFileDescriptor(&data)
 	require.NoError(t, err)
@@ -333,7 +333,7 @@ func TestDescribeProgress(t *testing.T) {
 		})
 		counter := (&model_evaluation_pb.ProgressCounterBuilder{}).SetCurrent(3).SetTotal(10)
 		progress, err := reflection.ParseDynamicMessage(messageDescriptor, newRecord(
-			recordField{number: 1, payload: protorecord.Marshal(counter)},
+			recordField{number: 1, payload: counter.Build().Marshal()},
 		), protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 

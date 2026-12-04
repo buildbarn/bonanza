@@ -212,13 +212,13 @@ func TestPackageTargets(t *testing.T) {
 		require.NoError(t, err)
 		targets := toMessage(value)
 		require.Equal(t, 4, targets.Message.Len())
-		require.Equal(t, protorecord.Marshal((&model_analysis_pb.TargetList_ParentBuilder{}).
+		require.Equal(t, (&model_analysis_pb.TargetList_ParentBuilder{}).
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 				SetReference((&model_core_pb.ReferenceBuilder{}).
 					SetIndex(0).Build()).Build()).
 			SetSummary((&model_analysis_pb.TargetListSummaryBuilder{}).
 				SetFirstName("a").
-				SetLastName("b").Build())), targets.Message.At(0).GetParent().Raw())
+				SetLastName("b").Build()).Build().Marshal(), targets.Message.At(0).GetParent().Raw())
 		require.Equal(t, copiedObject.Value.GetLocalReference(), targets.OutgoingReferences.GetOutgoingReference(0).GetLocalReference())
 		names, _ := getAllLeaves(t, targets)
 		require.Equal(t, []string{"a", "b", "e", "m", "x"}, names)

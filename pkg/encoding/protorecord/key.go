@@ -40,7 +40,7 @@ func NewKey[TView ViewConstructor[TView]](m Built[TView]) (Key[TView], error) {
 	case m.flags&PayloadContainsLinksOrUnknownFields != 0:
 		return Key[TView]{}, errKeyHasUnknownFields
 	}
-	return Key[TView]{data: string(Marshal(m))}, nil
+	return Key[TView]{data: string(m.Marshal())}, nil
 }
 
 // raw returns the marshaled form of the message, without copying it.

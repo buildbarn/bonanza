@@ -46,11 +46,9 @@ func NewProtoClient[
 }
 
 func (c *protoClient[TAction, TEvent, TResult]) RunAction(ctx context.Context, platformECDHPublicKey *ecdh.PublicKey, action TAction, actionAdditionalData *encryptedaction_pb.Action_AdditionalData, resultOut *TResult, errOut *error) iter.Seq[ExecutionUpdate[TEvent]] {
-	actionData := protorecord.Marshal(
-		(&model_core_pb.TopLevelAnyBuilder{}).
-			SetFormat(model_format.NewProtoFormat(c.actionMessageType).Built()).
-			SetValue(protorecord.BuildPayload[[]byte](action)),
-	)
+	actionData := (&model_core_pb.TopLevelAnyBuilder{}).
+		SetFormat(model_format.NewProtoFormat(c.actionMessageType).Built()).
+		SetValue(protorecord.BuildPayload[[]byte](action)).Build().Marshal()
 
 	var resultData []byte
 	var baseErr error

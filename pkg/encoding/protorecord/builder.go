@@ -104,6 +104,12 @@ func (m Built[TView]) AppendTo(dst []byte) []byte {
 	return m.payload.AppendTo(dst)
 }
 
+// Marshal returns the marshaled payload. As the size of the payload is
+// already known, the resulting byte slice is allocated only once.
+func (m Built[TView]) Marshal() []byte {
+	return m.AppendTo(make([]byte, 0, m.sizeBytes))
+}
+
 // Untyped converts a payload to a Built[[]byte], so that it can be
 // processed by code that is not aware of its type.
 func (m Built[TView]) Untyped() Built[[]byte] {
@@ -163,7 +169,7 @@ func FieldNumberForSetter[
 ](setter func(TBuilderPtr, Built[TView]) TBuilderPtr) Number {
 	b := TBuilderPtr(new(TBuilder))
 	setter(b, Built[TView](BuildPayload[[]byte](emptyMessage{})))
-	for fieldNumber := range RecordFieldNumbers(Marshal(b)) {
+	for fieldNumber := range RecordFieldNumbers(BuildPayload[[]byte](b).Marshal()) {
 		if fieldNumber == 0 {
 			panic("setter sets a field whose number exceeds MaximumRecordFieldNumber")
 		}
@@ -204,7 +210,7 @@ func ToView[TView ViewConstructor[TView]](m Built[TView]) TView {
 	if !m.IsSet() {
 		return view
 	}
-	return view.FromValidatedMessage(NewValidatedMessage(Marshal(m)))
+	return view.FromValidatedMessage(NewValidatedMessage(m.Marshal()))
 }
 
 // bytesBuilder is a PayloadBuilder for a payload that has already been
@@ -492,12 +498,6 @@ func EmbedVerbatim[TView VerbatimEmbeddable](view TView) Built[TView] {
 		data:  view.Raw(),
 		flags: viewFlags(view.ContainsLinks(), view),
 	})
-}
-
-// Marshal a message.
-func Marshal(b PayloadBuilder) []byte {
-	sizeBytes, _ := b.ComputeSize()
-	return b.AppendTo(make([]byte, 0, sizeBytes))
 }
 
 // IsZeroFloat32 returns whether a float field holds a value that is

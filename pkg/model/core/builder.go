@@ -175,7 +175,7 @@ func NewTopLevelAny(messageType protorecord.Built[messagetype_pb.TypeView], buil
 // intended to be used by tests. Messages may contain arbitrary
 // indices, as the outgoing references are provided separately.
 func MustBuildView[TView protorecord.View[TView]](b protorecord.PayloadBuilder) TView {
-	v, err := protorecord.Parse[TView](protorecord.Marshal(b), protorecord.UnknownLinkTableSize)
+	v, err := protorecord.Parse[TView](protorecord.BuildPayload[[]byte](b).Marshal(), protorecord.UnknownLinkTableSize)
 	if err != nil {
 		panic(err)
 	}

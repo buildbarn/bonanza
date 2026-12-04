@@ -64,7 +64,7 @@ func toDynamicWithName(messageName string, b protorecord.PayloadBuilder) reflect
 	if !ok {
 		panic("message type " + messageName + " not found")
 	}
-	return util.Must(reflection.ParseDynamicMessage(descriptor, protorecord.Marshal(b), protorecord.UnknownLinkTableSize))
+	return util.Must(reflection.ParseDynamicMessage(descriptor, protorecord.BuildPayload[[]byte](b).Marshal(), protorecord.UnknownLinkTableSize))
 }
 
 // toDynamicFromBuilt converts a message that has been built to a
@@ -78,7 +78,7 @@ func toDynamicFromBuilt[TView messagetype.MessageView[TView]](b protorecord.Buil
 	if !ok {
 		panic("message type " + messageName + " not found")
 	}
-	return util.Must(reflection.ParseDynamicMessage(descriptor, protorecord.Marshal(b), protorecord.UnknownLinkTableSize))
+	return util.Must(reflection.ParseDynamicMessage(descriptor, b.Marshal(), protorecord.UnknownLinkTableSize))
 }
 
 func renderMessage(m protorecord.PayloadBuilder, pretty bool, options render.LayoutOptions) string {

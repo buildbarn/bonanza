@@ -320,7 +320,7 @@ b := (&model_starlark_pb.ListBuilder{}).
 	AddElements((&model_starlark_pb.List_ElementBuilder{}).
 		SetLeaf((&model_starlark_pb.ValueBuilder{}).SetBuiltin("print").Build()).
 		Build())
-data := protorecord.Marshal(b)
+data := b.Build().Marshal()
 
 v, err := protorecord.Parse[model_starlark_pb.ListView](data) // Validates once.
 for element := range v.GetElements().Values() { // Accessors don't fail.

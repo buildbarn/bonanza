@@ -18,7 +18,7 @@ func TestKey(t *testing.T) {
 	// A message containing field 16, which is unknown to message
 	// Nested.
 	unknownNested := util.Must(protorecord.Parse[testmessages.NestedView](
-		protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetColor(testmessages.Color_COLOR_RED).Build()),
+		(&testmessages.ScalarsBuilder{}).SetColor(testmessages.Color_COLOR_RED).Build().Marshal(),
 		0,
 	))
 

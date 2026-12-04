@@ -24,7 +24,7 @@ func protosToViews[TView model_format.ListViewParser[TView], TBuilder protorecor
 }
 
 func builderToView[TView model_format.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
-	return util.Must(protorecord.Parse[TView](protorecord.Marshal(builder), protorecord.UnknownLinkTableSize))
+	return util.Must(protorecord.Parse[TView](protorecord.BuildPayload[[]byte](builder).Marshal(), protorecord.UnknownLinkTableSize))
 }
 
 func testMessageBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.PayloadBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
@@ -57,7 +57,7 @@ func addTestProtoMessages[TBuilder any, TMessage protorecord.PayloadBuilder, TVa
 
 func requireEqualBuilders(t *testing.T, want, got protorecord.PayloadBuilder) {
 	t.Helper()
-	require.Equal(t, protorecord.Marshal(want), protorecord.Marshal(got))
+	require.Equal(t, protorecord.BuildPayload[[]byte](want).Marshal(), protorecord.BuildPayload[[]byte](got).Marshal())
 }
 
 func buildersToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.Repeated[TView] {

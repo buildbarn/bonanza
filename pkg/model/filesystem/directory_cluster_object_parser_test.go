@@ -47,7 +47,7 @@ func TestDirectoryClusterObjectParser(t *testing.T) {
 			directoryNodeEntry("a", 1),
 			directoryNodeEntry("c", 0),
 		}
-		data := protorecord.Marshal(model_format.MessageListMarshaler[*model_filesystem_pb.DirectoryEntryBuilder]{}.NewMarshaler(entries))
+		data := protorecord.BuildPayload[[]byte](model_format.MessageListMarshaler[*model_filesystem_pb.DirectoryEntryBuilder]{}.NewMarshaler(entries)).Marshal()
 
 		// Directory "c" refers to the object holding its
 		// entries.

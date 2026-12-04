@@ -8,7 +8,6 @@ go_library(
     visibility = ["//visibility:private"],
     deps = [
         "//pkg/crypto",
-        "//pkg/encoding/protorecord",
         "//pkg/model/core",
         "//pkg/model/encoding",
         "//pkg/model/parser",

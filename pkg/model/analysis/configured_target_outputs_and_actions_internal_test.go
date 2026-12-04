@@ -132,7 +132,7 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 		require.Greater(t, parentsSeen, 1)
 		require.Len(t, leaves, len(expectedOutputs))
 		for i := range expectedOutputs {
-			require.Equal(t, protorecord.Marshal(expectedOutputs[i]), leaves[i].Raw(), "Output %d", i)
+			require.Equal(t, expectedOutputs[i].Build().Marshal(), leaves[i].Raw(), "Output %d", i)
 		}
 	})
 
@@ -164,7 +164,7 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 		require.Greater(t, parentsSeen, 1)
 		require.Len(t, leaves, len(expectedActions))
 		for i := range expectedActions {
-			require.Equal(t, protorecord.Marshal(expectedActions[i]), leaves[i].Raw(), "Action %d", i)
+			require.Equal(t, expectedActions[i].Build().Marshal(), leaves[i].Raw(), "Action %d", i)
 		}
 	})
 }
