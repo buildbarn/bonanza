@@ -3910,7 +3910,7 @@ type TargetActionDefinitionBuilder struct {
 	f4    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[ArgsView, wellknown.EmptyView]]]]
 	f5    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, command.PathPatternView]]
 	f6    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]]
-	f7    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]
+	f7    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]]
 	state uint16
 }
 
@@ -3959,7 +3959,7 @@ func (b *TargetActionDefinitionBuilder) SetInitialOutputDirectory(value protorec
 }
 
 // SetEnv sets field env. Providing an unset value clears the field.
-func (b *TargetActionDefinitionBuilder) SetEnv(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]) *TargetActionDefinitionBuilder {
+func (b *TargetActionDefinitionBuilder) SetEnv(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f7 = value
 	return b
@@ -17094,7 +17094,7 @@ func (b *RegisteredRepoPlatform_KeyBuilder) Build() protorecord.Built[Registered
 type RegisteredRepoPlatform_ValueBuilder struct {
 	f1    []byte
 	f2    string
-	f3    protorecord.Built[spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]
+	f3    protorecord.Built[spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]]
 	f4    string
 	state uint8
 }
@@ -17116,7 +17116,7 @@ func (b *RegisteredRepoPlatform_ValueBuilder) SetRepositoryOsArch(value string) 
 }
 
 // SetRepositoryOsEnviron sets field repository_os_environ. Providing an unset value clears the field.
-func (b *RegisteredRepoPlatform_ValueBuilder) SetRepositoryOsEnviron(value protorecord.Built[spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]) *RegisteredRepoPlatform_ValueBuilder {
+func (b *RegisteredRepoPlatform_ValueBuilder) SetRepositoryOsEnviron(value protorecord.Built[spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]]) *RegisteredRepoPlatform_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f3 = value
 	return b

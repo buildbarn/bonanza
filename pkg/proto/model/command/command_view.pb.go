@@ -67,7 +67,7 @@ func (CommandView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.model.command.Command", "arguments", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, EnvironmentVariableListSummaryView]]]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.command.Command", "environment_variables", err)
 			}
 		case 3:
@@ -134,8 +134,8 @@ func (v CommandView) GetArguments() spill.SpillableView[CommandView, list.ListVi
 }
 
 // GetEnvironmentVariables returns the value of field environment_variables.
-func (v CommandView) GetEnvironmentVariables() spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]] {
-	return spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+func (v CommandView) GetEnvironmentVariables() spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, EnvironmentVariableListSummaryView]]] {
+	return spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, EnvironmentVariableListSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
 }
 
 // GetDirectoryCreationParameters returns the value of field directory_creation_parameters.
@@ -193,7 +193,7 @@ func (v CommandView) HasUnknownFields() bool {
 		case 1:
 			return spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 2:
-			return spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, EnvironmentVariableListSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 3:
 			return filesystem.DirectoryCreationParametersView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 4:
@@ -524,6 +524,103 @@ func (v EnvironmentVariableView) ContainsLinks() bool {
 // it.
 func (v EnvironmentVariableView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+}
+
+// EnvironmentVariableListSummaryView is a read-only view of message bonanza.model.command.EnvironmentVariableListSummary.
+type EnvironmentVariableListSummaryView struct {
+	protorecord.Message
+}
+
+// FromValidatedMessage creates a view of a message that has already
+// been validated. It is provided, so that generic code can create
+// views of a given type.
+func (EnvironmentVariableListSummaryView) FromValidatedMessage(m protorecord.Message) EnvironmentVariableListSummaryView {
+	return EnvironmentVariableListSummaryView{Message: m}
+}
+
+// Type returns the type of message bonanza.model.command.EnvironmentVariableListSummary. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (EnvironmentVariableListSummaryView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.command").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("EnvironmentVariableListSummary").Build()).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.model.command.EnvironmentVariableListSummary,
+// and returns a view of it. The view refers to the data provided,
+// which must therefore not be modified while the view is in use. As
+// it has a value receiver, it can be called against the zero value of
+// the view.
+//
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v EnvironmentVariableListSummaryView) Parse(b []byte, maximumDepth, linkTableSize int) (EnvironmentVariableListSummaryView, error) {
+	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+		return EnvironmentVariableListSummaryView{}, err
+	}
+	return EnvironmentVariableListSummaryView{Message: protorecord.NewValidatedMessage(b)}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.command.EnvironmentVariableListSummary.
+func (EnvironmentVariableListSummaryView) validate(b []byte, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
+		return err
+	}
+	r, err := protorecord.ParseRecord(b)
+	if err != nil {
+		return err
+	}
+	for num, field := range r.Fields() {
+		payload := field.Payload
+		switch num {
+		case 1:
+			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
+				return protorecord.FieldError("bonanza.model.command.EnvironmentVariableListSummary", "first_name", protorecord.ErrImplicitZeroPresent)
+			}
+			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element)
+			}); err != nil {
+				return protorecord.FieldError("bonanza.model.command.EnvironmentVariableListSummary", "first_name", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetFirstName returns the value of field first_name.
+func (v EnvironmentVariableListSummaryView) GetFirstName() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	return protorecord.StringFromBytes(payload)
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v EnvironmentVariableListSummaryView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
+	return dst
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v EnvironmentVariableListSummaryView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Raw())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v EnvironmentVariableListSummaryView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
 }
 
 // OutputsView is a read-only view of message bonanza.model.command.Outputs.
@@ -1238,11 +1335,11 @@ func (v ResultView) HasUnknownFields() bool {
 	})
 }
 
-// EnvironmentVariableListView is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.
-type EnvironmentVariableListView = btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]
+// EnvironmentVariableListView is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,bonanza.model.command.EnvironmentVariableListSummary>.
+type EnvironmentVariableListView = btree.NodeView[EnvironmentVariableView, EnvironmentVariableListSummaryView]
 
-// EnvironmentVariableList_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.Parent.
-type EnvironmentVariableList_ParentView = btree.Node_ParentView[EnvironmentVariableView, wellknown.EmptyView]
+// EnvironmentVariableList_ParentView is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,bonanza.model.command.EnvironmentVariableListSummary>.Parent.
+type EnvironmentVariableList_ParentView = btree.Node_ParentView[EnvironmentVariableView, EnvironmentVariableListSummaryView]
 
 // Command_ArgumentNodeView is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
 type Command_ArgumentNodeView = btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]

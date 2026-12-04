@@ -1979,7 +1979,7 @@ type (
 	argumentListNode = btree.Node[wellknown.StringValueView, wellknown.EmptyView, struct{}]
 	// environmentVariableListNode is a node of a B-tree of type
 	// EnvironmentVariableList that is under construction.
-	environmentVariableListNode = btree.Node[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}]
+	environmentVariableListNode = btree.Node[model_command_pb.EnvironmentVariableView, model_command_pb.EnvironmentVariableListSummaryView, string]
 )
 
 // buildAllPatched converts the nodes of the root of a B-tree to their

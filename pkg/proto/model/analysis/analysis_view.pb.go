@@ -5140,7 +5140,7 @@ func (TargetActionDefinitionView) validate(b []byte, maximumDepth, linkTableSize
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "initial_output_directory", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "env", err)
 			}
 		case 8:
@@ -5197,8 +5197,8 @@ func (v TargetActionDefinitionView) GetInitialOutputDirectory() spill.SpillableV
 }
 
 // GetEnv returns the value of field env.
-func (v TargetActionDefinitionView) GetEnv() spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]] {
-	return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 7)}
+func (v TargetActionDefinitionView) GetEnv() spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]] {
+	return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 7)}
 }
 
 // GetUseDefaultShellEnv returns the value of field use_default_shell_env.
@@ -5237,7 +5237,7 @@ func (v TargetActionDefinitionView) HasUnknownFields() bool {
 		case 6:
 			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		case 7:
-			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})
@@ -23472,7 +23472,7 @@ func (RegisteredRepoPlatform_ValueView) validate(b []byte, maximumDepth, linkTab
 				return protorecord.FieldError("bonanza.model.analysis.RegisteredRepoPlatform.Value", "repository_os_arch", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.RegisteredRepoPlatform.Value", "repository_os_environ", err)
 			}
 		case 4:
@@ -23511,8 +23511,8 @@ func (v RegisteredRepoPlatform_ValueView) GetRepositoryOsArch() string {
 }
 
 // GetRepositoryOsEnviron returns the value of field repository_os_environ.
-func (v RegisteredRepoPlatform_ValueView) GetRepositoryOsEnviron() spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]] {
-	return spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
+func (v RegisteredRepoPlatform_ValueView) GetRepositoryOsEnviron() spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]] {
+	return spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
 }
 
 // GetRepositoryOsName returns the value of field repository_os_name.
@@ -23541,7 +23541,7 @@ func (v RegisteredRepoPlatform_ValueView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3c, 0x10, func(num protorecord.Number, element []byte) bool {
 		switch num {
 		case 3:
-			return spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return spill.SpillableView[RegisteredRepoPlatform_ValueView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
 		}
 		return false
 	})

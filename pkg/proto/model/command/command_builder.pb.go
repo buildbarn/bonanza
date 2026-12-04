@@ -16,7 +16,7 @@ import (
 // CommandBuilder constructs message bonanza.model.command.Command.
 type CommandBuilder struct {
 	f1    protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]]
-	f2    protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]]
+	f2    protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, EnvironmentVariableListSummaryView]]]]
 	f3    protorecord.Built[filesystem.DirectoryCreationParametersView]
 	f4    protorecord.Built[filesystem.FileCreationParametersView]
 	f5    protorecord.Built[spill.SpillableView[CommandView, PathPatternView]]
@@ -35,7 +35,7 @@ func (b *CommandBuilder) SetArguments(value protorecord.Built[spill.SpillableVie
 }
 
 // SetEnvironmentVariables sets field environment_variables. Providing an unset value clears the field.
-func (b *CommandBuilder) SetEnvironmentVariables(value protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]]) *CommandBuilder {
+func (b *CommandBuilder) SetEnvironmentVariables(value protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, EnvironmentVariableListSummaryView]]]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
@@ -535,6 +535,73 @@ func (b *EnvironmentVariableBuilder) Build() protorecord.Built[EnvironmentVariab
 	}
 	b.state |= 0x1
 	return protorecord.NewBuilt[EnvironmentVariableView](b)
+}
+
+// EnvironmentVariableListSummaryBuilder constructs message bonanza.model.command.EnvironmentVariableListSummary.
+type EnvironmentVariableListSummaryBuilder struct {
+	f1    string
+	state uint8
+}
+
+var _ protorecord.MessageBuilder = (*EnvironmentVariableListSummaryBuilder)(nil)
+
+// SetFirstName sets field first_name.
+func (b *EnvironmentVariableListSummaryBuilder) SetFirstName(value string) *EnvironmentVariableListSummaryBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// GetFirstName returns the value of field first_name.
+func (b *EnvironmentVariableListSummaryBuilder) GetFirstName() string {
+	return b.f1
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *EnvironmentVariableListSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+	var mask uint64
+	payloadsSize := 0
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += len(b.f1)
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *EnvironmentVariableListSummaryBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [1]int
+	var kinds [1]protorecord.LinkKind
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *EnvironmentVariableListSummaryBuilder) Build() protorecord.Built[EnvironmentVariableListSummaryView] {
+	if b == nil {
+		return protorecord.Built[EnvironmentVariableListSummaryView]{}
+	}
+	b.state |= 0x1
+	return protorecord.NewBuilt[EnvironmentVariableListSummaryView](b)
 }
 
 // OutputsBuilder constructs message bonanza.model.command.Outputs.
@@ -1291,11 +1358,11 @@ func (b *ResultBuilder) Build() protorecord.Built[ResultView] {
 	return protorecord.NewBuilt[ResultView](b)
 }
 
-// EnvironmentVariableListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.
-type EnvironmentVariableListBuilder = btree.NodeBuilder[EnvironmentVariableView, wellknown.EmptyView]
+// EnvironmentVariableListBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,bonanza.model.command.EnvironmentVariableListSummary>.
+type EnvironmentVariableListBuilder = btree.NodeBuilder[EnvironmentVariableView, EnvironmentVariableListSummaryView]
 
-// EnvironmentVariableList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.Parent.
-type EnvironmentVariableList_ParentBuilder = btree.Node_ParentBuilder[EnvironmentVariableView, wellknown.EmptyView]
+// EnvironmentVariableList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,bonanza.model.command.EnvironmentVariableListSummary>.Parent.
+type EnvironmentVariableList_ParentBuilder = btree.Node_ParentBuilder[EnvironmentVariableView, EnvironmentVariableListSummaryView]
 
 // Command_ArgumentNodeBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
 type Command_ArgumentNodeBuilder = btree.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]

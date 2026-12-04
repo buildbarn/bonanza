@@ -10,7 +10,6 @@ import (
 
 	"bonanza.build/pkg/crypto"
 	"bonanza.build/pkg/encoding/protorecord"
-	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -107,6 +106,17 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRawActionResultValue(ctx co
 	}), nil
 }
 
+// environmentVariableListSummarizer is the summarizer of B-trees of
+// type EnvironmentVariableList, whose parent nodes hold the name of the
+// first environment variable contained in them.
+var environmentVariableListSummarizer = btree.FirstKeySummarizer[model_command_pb.EnvironmentVariableView, model_command_pb.EnvironmentVariableListSummaryView, string]{
+	LeafKey:   model_command_pb.EnvironmentVariableView.GetName,
+	ParentKey: model_command_pb.EnvironmentVariableListSummaryView.GetFirstName,
+	BuildKey: func(firstName string) protorecord.Built[model_command_pb.EnvironmentVariableListSummaryView] {
+		return (&model_command_pb.EnvironmentVariableListSummaryBuilder{}).SetFirstName(firstName).Build()
+	},
+}
+
 func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
 	environment map[string]string,
@@ -117,7 +127,7 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 	environmentVariablesBuilder := btree.NewBuilder(
 		ctx,
 		newActionBTreeOptions(actionEncoder, referenceFormat, capturer),
-		btree.Summarizer[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_command_pb.EnvironmentVariableView]{}),
+		btree.Summarizer[model_command_pb.EnvironmentVariableView, model_command_pb.EnvironmentVariableListSummaryView, string](environmentVariableListSummarizer),
 	)
 	defer environmentVariablesBuilder.Discard()
 	for _, name := range slices.Sorted(maps.Keys(environment)) {
@@ -128,7 +138,7 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 					SetValue(environment[name]).
 					Build(),
 			),
-			struct{}{},
+			name,
 		); err != nil {
 			return model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata]{}, err
 		}

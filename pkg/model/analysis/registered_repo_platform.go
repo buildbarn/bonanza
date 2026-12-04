@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
@@ -60,12 +61,14 @@ func decodeStringDict[TReference object.BasicReference](ctx context.Context, val
 func (c *baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(ctx context.Context, key model_analysis_pb.RegisteredRepoPlatform_KeyView, e RegisteredRepoPlatformEnvironment[TReference, TMetadata]) (PatchedRegisteredRepoPlatformValue[TMetadata], error) {
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 	fileReader, gotFileReader := getFileReader(e)
+	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
+	analysisEncoders, gotAnalysisEncoders := e.GetAnalysisEncodersObject(&model_analysis_pb.AnalysisEncoders_KeyBuilder{})
 
 	// Obtain the label of the repo platform that was provided by
 	// the client through the --repo_platform command line flag.
 	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
 	repoPlatformLabelValue := e.GetRepoPlatformLabelValue(&model_analysis_pb.RepoPlatformLabel_KeyBuilder{})
-	if !rootModuleValue.IsSet() || !repoPlatformLabelValue.IsSet() || !gotValueReaders || !gotFileReader {
+	if !rootModuleValue.IsSet() || !repoPlatformLabelValue.IsSet() || !gotValueReaders || !gotFileReader || !gotActionEncoders || !gotAnalysisEncoders {
 		return PatchedRegisteredRepoPlatformValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
@@ -173,11 +176,6 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue
 
 	// Store environment variables in the same format as used by
 	// commands, so that they can be embedded into commands as is.
-	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
-	analysisEncoders, gotAnalysisEncoders := e.GetAnalysisEncodersObject(&model_analysis_pb.AnalysisEncoders_KeyBuilder{})
-	if !gotActionEncoders || !gotAnalysisEncoders {
-		return PatchedRegisteredRepoPlatformValue[TMetadata]{}, evaluation.ErrMissingDependency
-	}
 	environmentVariableList, err := convertDictToEnvironmentVariableList(
 		ctx,
 		repositoryOSEnviron,
@@ -248,20 +246,23 @@ func (rpe *repoPlatformEnviron[TReference]) all(ctx context.Context, errOut *err
 
 // lookup returns the value of a single environment variable of the
 // repo platform.
-//
-// TODO: The B-tree of environment variables has no summaries, meaning
-// that btree.Find() cannot be used. Environment variable lists tend to
-// be small, so a linear scan suffices for now.
 func (rpe *repoPlatformEnviron[TReference]) lookup(ctx context.Context, name string) (string, bool, error) {
-	var errIter error
-	for variable := range rpe.all(ctx, &errIter) {
-		if variableName := variable.Message.GetName(); variableName == name {
-			return variable.Message.GetValue(), true, nil
-		} else if variableName > name {
-			break
-		}
+	variable, err := btree.Find(
+		ctx,
+		rpe.reader,
+		rpe.root,
+		environmentVariableListSummarizer,
+		func(leaf model_command_pb.EnvironmentVariableView) int {
+			return strings.Compare(name, leaf.GetName())
+		},
+		func(firstName string) int {
+			return strings.Compare(name, firstName)
+		},
+	)
+	if err != nil || !variable.IsSet() {
+		return "", false, err
 	}
-	return "", false, errIter
+	return variable.Message.GetValue(), true, nil
 }
 
 // toMap returns all environment variables of the repo platform as a
