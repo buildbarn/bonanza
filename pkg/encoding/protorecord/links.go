@@ -179,15 +179,17 @@ func ValidateLinksOfLayout(payload Region, layout FieldLayout, maximumDepth, lin
 }
 
 func validateSingleLinks(payload Region, maximumDepth, linkTableSize int) error {
-	if err := CheckDepth(maximumDepth); err != nil {
-		return err
-	}
+	// Links don't count as a level of nesting, as is the case for
+	// known fields holding links.
 	b := payload.Raw()
 	if len(b) == LinkSizeBytes {
 		return ValidateLinkIndex(b, linkTableSize)
 	}
 	if len(b) < LinkSizeBytes {
 		return fmt.Errorf("payload of %d bytes is marked as containing links, which is too small to hold a link", len(b))
+	}
+	if err := CheckDepth(maximumDepth); err != nil {
+		return err
 	}
 	r, err := ParseRecord(payload)
 	if err != nil {

@@ -68,12 +68,11 @@ func ParseDynamicMessageFromRegion(descriptor MessageDescriptor, r protorecord.R
 }
 
 func validateDynamicMessage(descriptor MessageDescriptor, region protorecord.Region, maximumDepth, linkTableSize int) error {
+	if getMessageEncoding(descriptor) == messageEncodingLink {
+		return protorecord.ValidateLinkIndex(region.Raw(), linkTableSize)
+	}
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
-	}
-	switch getMessageEncoding(descriptor) {
-	case messageEncodingLink:
-		return protorecord.ValidateLinkIndex(region.Raw(), linkTableSize)
 	}
 	r, err := protorecord.ParseRecord(region)
 	if err != nil {

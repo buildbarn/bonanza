@@ -204,8 +204,8 @@ func TestParseMaximumDepth(t *testing.T) {
 	t.Run("UnknownFields", func(t *testing.T) {
 		// Unknown fields containing links are known to hold
 		// messages, meaning they are subject to the same limit.
-		// Links contained in unknown fields count as a level,
-		// whereas links in known fields don't.
+		// Links don't count as a level, as is the case for
+		// known fields.
 		links := func() *testlinks_pb.LinksBuilder {
 			return &testlinks_pb.LinksBuilder{}
 		}
@@ -216,7 +216,7 @@ func TestParseMaximumDepth(t *testing.T) {
 		require.NoError(t, err)
 		_, err = (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
-		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 3, protorecord.UnknownLinkTableSize))
-		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 2, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")
+		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 2, protorecord.UnknownLinkTableSize))
+		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 1, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")
 	})
 }
