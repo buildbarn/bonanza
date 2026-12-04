@@ -15,7 +15,7 @@ type Region struct {
 	span   span
 }
 
-var errBufferTooLarge = fmt.Errorf("data exceeds maximum size of %d bytes", math.MaxUint32)
+var errBufferTooLarge = fmt.Errorf("data exceeds maximum size of %d bytes", uint32(math.MaxUint32))
 
 // NewRegion places data in a new Buffer, and returns a region spanning
 // all of it. The data must not be modified while the region, or any
