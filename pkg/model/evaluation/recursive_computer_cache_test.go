@@ -188,8 +188,8 @@ type cacheTestHarness struct {
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
 	builds                    int
 
-	// Queues to use for the next build. If unset, a single queue
-	// with a concurrency of 4 is used.
+	// Queues to use for the next build. If unset, build() creates
+	// its own.
 	queues model_evaluation.RecursiveComputerEvaluationQueues[object.LocalReference, model_core.ReferenceMetadata]
 }
 
