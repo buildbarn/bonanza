@@ -48,7 +48,7 @@
             "VisibleTarget"
          ]
       },
-      "BuildSpecification": { },
+      "BuildSpecification": {},
       "BuiltinsModuleNames": {
          "dependsOn": [
             "BuildSpecification"
@@ -576,6 +576,8 @@
       },
       "RegisteredRepoPlatform": {
          "dependsOn": [
+            "ActionEncoders",
+            "AnalysisEncoders",
             "CanonicalRepoName",
             "FileAccessParameters",
             "RepoPlatformLabel",
@@ -609,6 +611,7 @@
          "dependsOn": [
             "ActionEncoders",
             "ActionResult",
+            "AnalysisEncoders",
             "BuiltinsModuleNames",
             "CanonicalRepoName",
             "CompiledBzlFile",
@@ -646,6 +649,7 @@
       "RepoPlatformHostPath": {
          "dependsOn": [
             "ActionEncoders",
+            "AnalysisEncoders",
             "DirectoryAccessParameters",
             "DirectoryCreationParameters",
             "FileCreationParameters",
@@ -722,6 +726,7 @@
       "StableInputRootPath": {
          "dependsOn": [
             "ActionEncoders",
+            "AnalysisEncoders",
             "DirectoryAccessParameters",
             "DirectoryCreationParameters",
             "FileAccessParameters",

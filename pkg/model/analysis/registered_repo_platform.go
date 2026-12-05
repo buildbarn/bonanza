@@ -5,16 +5,20 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
+	"iter"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/btree"
+	"bonanza.build/pkg/model/core/spill"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
+	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
+	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
@@ -54,15 +58,17 @@ func decodeStringDict[TReference object.BasicReference](ctx context.Context, val
 	return o, nil
 }
 
-func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(ctx context.Context, key model_analysis_pb.RegisteredRepoPlatform_KeyView, e RegisteredRepoPlatformEnvironment[TReference, TMetadata]) (PatchedRegisteredRepoPlatformValue[TMetadata], error) {
+func (c *baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(ctx context.Context, key model_analysis_pb.RegisteredRepoPlatform_KeyView, e RegisteredRepoPlatformEnvironment[TReference, TMetadata]) (PatchedRegisteredRepoPlatformValue[TMetadata], error) {
 	valueReaders, gotValueReaders := getStarlarkValueReaders(e)
 	fileReader, gotFileReader := getFileReader(e)
+	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
+	analysisEncoders, gotAnalysisEncoders := e.GetAnalysisEncodersObject(&model_analysis_pb.AnalysisEncoders_KeyBuilder{})
 
 	// Obtain the label of the repo platform that was provided by
 	// the client through the --repo_platform command line flag.
 	rootModuleValue := e.GetRootModuleValue(&model_analysis_pb.RootModule_KeyBuilder{})
 	repoPlatformLabelValue := e.GetRepoPlatformLabelValue(&model_analysis_pb.RepoPlatformLabel_KeyBuilder{})
-	if !rootModuleValue.IsSet() || !repoPlatformLabelValue.IsSet() || !gotValueReaders || !gotFileReader {
+	if !rootModuleValue.IsSet() || !repoPlatformLabelValue.IsSet() || !gotValueReaders || !gotFileReader || !gotActionEncoders || !gotAnalysisEncoders {
 		return PatchedRegisteredRepoPlatformValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
@@ -104,7 +110,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(c
 	// by the toolchain resolution process of regular build rules.
 	var execPKIXPublicKey []byte
 	var repositoryOSArch, repositoryOSName string
-	var repositoryOSEnviron []*model_analysis_pb.RegisteredRepoPlatform_Value_EnvironmentVariableBuilder
+	var repositoryOSEnviron map[string]string
 	var errIter error
 	for key, value := range model_starlark.AllStructFields(
 		ctx,
@@ -139,10 +145,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(c
 			if err != nil {
 				return PatchedRegisteredRepoPlatformValue[TMetadata]{}, fmt.Errorf("repository_os_environ field of PlatformInfo of repo platform %#v: %w", repoPlatformLabelStr, err)
 			}
-			repositoryOSEnviron = make([]*model_analysis_pb.RegisteredRepoPlatform_Value_EnvironmentVariableBuilder, 0, len(p))
-			for _, name := range slices.Sorted(maps.Keys(p)) {
-				repositoryOSEnviron = append(repositoryOSEnviron, (&model_analysis_pb.RegisteredRepoPlatform_Value_EnvironmentVariableBuilder{}).SetName(name).SetValue(p[name]))
-			}
+			repositoryOSEnviron = p
 		case "repository_os_name":
 			str, ok, err := getStringValue(ctx, fileReader, value)
 			if err != nil {
@@ -171,10 +174,97 @@ func (*baseComputer[TReference, TMetadata]) ComputeRegisteredRepoPlatformValue(c
 		return PatchedRegisteredRepoPlatformValue[TMetadata]{}, fmt.Errorf("repository_os_name field of PlatformInfo of repo platform %#v is not set to a non-empty string", repoPlatformLabelStr)
 	}
 
-	value := (&model_analysis_pb.RegisteredRepoPlatform_ValueBuilder{}).
-		SetExecPkixPublicKey(execPKIXPublicKey).
-		SetRepositoryOsArch(repositoryOSArch).
-		SetRepositoryOsName(repositoryOSName)
-	value.SetRepositoryOsEnviron(protorecord.BuildAll(repositoryOSEnviron))
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	// Store environment variables in the same format as used by
+	// commands, so that they can be embedded into commands as is.
+	environmentVariableList, err := convertDictToEnvironmentVariableList(
+		ctx,
+		repositoryOSEnviron,
+		actionEncoders.Encoder,
+		c.referenceFormat,
+		e,
+	)
+	if err != nil {
+		return PatchedRegisteredRepoPlatformValue[TMetadata]{}, err
+	}
+
+	return spill.Build(
+		ctx,
+		spill.Options[TMetadata]{
+			Capturer:         e,
+			Encoder:          analysisEncoders.Encoder,
+			ReferenceFormat:  c.referenceFormat,
+			MinimumSizeBytes: c.chunkingParameters.GetMinimumSizeBytes(),
+		},
+		model_core.NewSimplePatchedMessage[TMetadata](
+			(&model_analysis_pb.RegisteredRepoPlatform_ValueBuilder{}).
+				SetExecPkixPublicKey(execPKIXPublicKey).
+				SetRepositoryOsArch(repositoryOSArch).
+				SetRepositoryOsName(repositoryOSName),
+		),
+		spill.NewListField(
+			(*model_analysis_pb.RegisteredRepoPlatform_ValueBuilder).SetRepositoryOsEnviron,
+			environmentVariableList,
+		),
+	)
+}
+
+type repoPlatformEnvironEnvironment[TReference any] interface {
+	ActionEncodersObjectGetter[TReference]
+	AnalysisEncodersObjectGetter[TReference]
+}
+
+// repoPlatformEnviron provides access to the environment variables
+// of the registered repo platform.
+type repoPlatformEnviron[TReference any] struct {
+	root   model_core.Message[protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView], TReference]
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_command_pb.EnvironmentVariableListView]]
+}
+
+// getRepoPlatformEnviron obtains the root of the B-tree containing the
+// environment variables of the registered repo platform.
+func getRepoPlatformEnviron[TReference any](ctx context.Context, e repoPlatformEnvironEnvironment[TReference], repoPlatform model_core.Message[model_analysis_pb.RegisteredRepoPlatform_ValueView, TReference]) (repoPlatformEnviron[TReference], error) {
+	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
+	analysisReaders, gotAnalysisReaders := getAnalysisReaders(e)
+	if !gotActionEncoders || !gotAnalysisReaders {
+		return repoPlatformEnviron[TReference]{}, evaluation.ErrMissingDependency
+	}
+	root, err := spill.GetList(ctx, analysisReaders.RegisteredRepoPlatformValue, repoPlatform, model_analysis_pb.RegisteredRepoPlatform_ValueView.GetRepositoryOsEnviron)
+	if err != nil {
+		return repoPlatformEnviron[TReference]{}, fmt.Errorf("failed to get environment variables of repo platform: %w", err)
+	}
+	return repoPlatformEnviron[TReference]{
+		root:   root,
+		reader: actionEncoders.Readers.CommandEnvironmentVariableList,
+	}, nil
+}
+
+// all returns all environment variables of the repo platform, sorted
+// by name.
+func (rpe *repoPlatformEnviron[TReference]) all(ctx context.Context, errOut *error) iter.Seq[model_core.Message[model_command_pb.EnvironmentVariableView, TReference]] {
+	return btree.AllLeaves(ctx, rpe.reader, rpe.root, errOut)
+}
+
+// toMap returns all environment variables of the repo platform as a
+// map, so that they can be merged with other environment variables.
+func (rpe *repoPlatformEnviron[TReference]) toMap(ctx context.Context) (map[string]string, error) {
+	environment := map[string]string{}
+	var errIter error
+	for variable := range rpe.all(ctx, &errIter) {
+		environment[variable.Message.GetName()] = variable.Message.GetValue()
+	}
+	return environment, errIter
+}
+
+// embedRepoPlatformEnviron returns the environment variables of the
+// repo platform in a form that can be embedded into commands. As the
+// B-tree is created using the action encoder and is in normal form,
+// its root can be copied as is.
+func embedRepoPlatformEnviron[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](rpe repoPlatformEnviron[TReference], capturer model_core.ExistingObjectCapturer[TReference, TMetadata]) model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView]], TMetadata] {
+	patcher := model_core.NewReferencePatcher[TMetadata]()
+	createMetadata := model_core.NewExistingObjectMetadataCreator(rpe.root.OutgoingReferences, capturer)
+	var environmentVariables []protorecord.Built[model_command_pb.EnvironmentVariableListView]
+	for variable := range rpe.root.Message.Values() {
+		environmentVariables = append(environmentVariables, model_core.EmbedView(patcher, model_core.Nested(rpe.root, variable), createMetadata))
+	}
+	return model_core.NewPatchedMessage(protorecord.BuildRepeatedMessage(environmentVariables...), patcher)
 }

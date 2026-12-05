@@ -112,8 +112,18 @@ message EnvironmentVariable {
   string value = 2;
 }
 
-// The environment variables of a command, stored as a B-tree.
-alias EnvironmentVariableList = bonanza.model.core.btree.Node<EnvironmentVariable, google.protobuf.Empty>;
+// Summary of the environment variables contained in parent nodes of
+// EnvironmentVariableList.
+message EnvironmentVariableListSummary {
+  // The name of the first environment variable contained in this
+  // B-tree. This field can be used to efficiently look up environment
+  // variables by name.
+  string first_name = 1;
+}
+
+// The environment variables of a command, stored as a B-tree sorted
+// alphabetically by name. Names MUST be unique.
+alias EnvironmentVariableList = bonanza.model.core.btree.Node<EnvironmentVariable, EnvironmentVariableListSummary>;
 
 message Outputs {
   // Logs captured while running the command. The standard output and

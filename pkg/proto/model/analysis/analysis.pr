@@ -2439,14 +2439,6 @@ message RegisteredRepoPlatform {
   }
 
   message Value {
-    message EnvironmentVariable {
-      // The name of the environment variable.
-      string name = 1;
-
-      // The value of the environment variable.
-      string value = 2;
-    }
-
     // The elliptic-curve public key that identifies the platform that
     // should be used to execute the action in PKIX, ASN.1 DER form.
     bytes exec_pkix_public_key = 1;
@@ -2454,8 +2446,15 @@ message RegisteredRepoPlatform {
     // The name of the architecture to announce via repository_os.arch.
     string repository_os_arch = 2;
 
-    // Environment variables to announce via repository_os.environ.
-    repeated EnvironmentVariable repository_os_environ = 3;
+    // Environment variables to announce via repository_os.environ,
+    // to return via repository_ctx.getenv() and module_ctx.getenv(),
+    // and to set when running commands. The B-tree is created using
+    // the action encoder, meaning it can be embedded into commands as
+    // is.
+    bonanza.model.core.spill.SpillableList<
+      RegisteredRepoPlatform.Value,
+      bonanza.model.command.EnvironmentVariableList
+    > repository_os_environ = 3;
 
     // The name of the operating system to announce via
     // repository_os.name.

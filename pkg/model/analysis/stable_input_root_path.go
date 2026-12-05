@@ -38,21 +38,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 
 	// Construct a command that simply invokes "pwd" inside of the
 	// stable input root path.
-	environment := map[string]string{}
-	for environmentVariable := range repoPlatform.Message.GetRepositoryOsEnviron().Values() {
-		environment[environmentVariable.GetName()] = environmentVariable.GetValue()
-	}
-	referenceFormat := c.referenceFormat
-	environmentVariableList, err := convertDictToEnvironmentVariableList(
-		ctx,
-		environment,
-		actionEncoders.Encoder,
-		referenceFormat,
-		e,
-	)
+	environ, err := getRepoPlatformEnviron(ctx, e, repoPlatform)
 	if err != nil {
 		return PatchedStableInputRootPathValue[TMetadata]{}, err
 	}
+	environmentVariableList := embedRepoPlatformEnviron(environ, e)
+	referenceFormat := c.referenceFormat
 
 	command, err := buildCommand(
 		ctx,
