@@ -20,8 +20,9 @@ import (
 
 // ExistingRulesResolverKey is the key under which an instance of
 // ExistingRulesResolver is stored in the thread local variables of a
-// Starlark thread that is expanding a finalizer. It is used by
-// native.existing_rule() and native.existing_rules().
+// Starlark thread that is expanding a finalizer or evaluating a module
+// extension. It is used by native.existing_rule() and
+// native.existing_rules().
 const ExistingRulesResolverKey = "existing_rules_resolver"
 
 // ExistingRulesResolver is used by native.existing_rule() and
