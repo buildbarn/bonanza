@@ -163,8 +163,8 @@ func (ls *layoutState) fits(first layoutItem, rest []layoutItem) bool {
 	return false
 }
 
-func (ls *layoutState) layout(doc Doc, indent int) {
-	stack := []layoutItem{{indent: indent, broken: true, doc: doc}}
+func (ls *layoutState) layout(doc Doc, indent int, a attributes) {
+	stack := []layoutItem{{indent: indent, broken: true, attributes: a, doc: doc}}
 	for len(stack) > 0 {
 		item := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
@@ -237,12 +237,12 @@ func (ls *layoutState) layout(doc Doc, indent int) {
 				doc:        d.child,
 			})
 		case tableDoc:
-			ls.layoutTable(d, item.indent)
+			ls.layoutTable(d, item.indent, item.attributes)
 		}
 	}
 }
 
-func (ls *layoutState) layoutTable(d tableDoc, indent int) {
+func (ls *layoutState) layoutTable(d tableDoc, indent int, a attributes) {
 	// Tables always start on a line of their own. If the table is
 	// preceded by text on the current line (e.g., the name of a
 	// field), ensure the table is indented relative to that line,
@@ -263,7 +263,10 @@ func (ls *layoutState) layoutTable(d tableDoc, indent int) {
 			cellState := layoutState{
 				options: LayoutOptions{SingleLine: true},
 			}
-			cellState.layout(cell, 0)
+			// Apply the attributes of the enclosing
+			// document, so that tables can be part of
+			// links and secrets.
+			cellState.layout(cell, 0, a)
 			cells = append(cells, cellState.current.Segments)
 		}
 		table.Rows = append(table.Rows, cells)
@@ -277,7 +280,7 @@ func (ls *layoutState) layoutTable(d tableDoc, indent int) {
 // Layout a document, converting it to a sequence of lines and tables.
 func Layout(doc Doc, options LayoutOptions) []Block {
 	ls := layoutState{options: options}
-	ls.layout(doc, 0)
+	ls.layout(doc, 0, attributes{})
 	if len(ls.current.Segments) > 0 || len(ls.blocks) == 0 {
 		ls.blocks = append(ls.blocks, ls.current)
 	}

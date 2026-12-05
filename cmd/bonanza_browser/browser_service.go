@@ -18,7 +18,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"bonanza.build/pkg/crypto"
 	"bonanza.build/pkg/encoding/protorecord"
@@ -1356,8 +1355,6 @@ func renderWarningAlert(message string) []g.Node {
 	}
 }
 
-var bytesValueTypeName = messagetype_pb.Name(wellknown.BytesValueView{}.Type())
-
 // doObject displays an object containing a message of a given type.
 // The type is identified by its canonical name.
 func (s *BrowserService) doObject(w http.ResponseWriter, r *http.Request) (g.Node, error) {
@@ -1367,11 +1364,6 @@ func (s *BrowserService) doObject(w http.ResponseWriter, r *http.Request) (g.Nod
 		decodedPayloadRenderer{},
 		messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: false},
 		messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
-	}
-	if messageName == bytesValueTypeName {
-		// Objects containing a BytesValue are typically chunks
-		// of files, which are best displayed as text.
-		payloadRenderers = append(payloadRenderers, textPayloadRenderer{})
 	}
 	defaultPayloadRendererIndex := len(payloadRenderers) - 1
 	titlePrefix := messageName + " "
@@ -2399,97 +2391,6 @@ func (decodedPayloadRenderer) render(r *http.Request, o model_core.Decodable[*ob
 	return []g.Node{
 		h.Pre(g.Text(hex.Dump(decodedObject))),
 	}, usedEncoderIndex, nil
-}
-
-// textPayloadRenderer renders the value of a google.protobuf.BytesValue
-// contained in an object, such as a chunk of a file, assuming it is
-// UTF-8 encoded text. Any non-UTF-8 byte sequences are replaced with
-// U+FFFD "�". If the number of invalid characters is too high, output
-// is suppressed.
-type textPayloadRenderer struct{}
-
-var _ payloadRenderer = textPayloadRenderer{}
-
-func (textPayloadRenderer) queryParameter() string { return "text" }
-func (textPayloadRenderer) name() string           { return "Text" }
-
-func (textPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView) ([]g.Node, int, []browser_pb.RecentlyObservedEncoderView) {
-	decodedObject, usedEncoderIndex, err := decodeObject(o, recentlyObservedEncoders)
-	if err != nil {
-		return renderErrorAlert(err), -1, nil
-	}
-	bytesValue, err := protorecord.Parse[wellknown.BytesValueView](decodedObject, 0)
-	if err != nil {
-		return renderErrorAlert(err), usedEncoderIndex, nil
-	}
-	decodedObject = bytesValue.GetValue()
-
-	if utf8.Valid(decodedObject) {
-		// Fast path: byte slice is already valid UTF-8.
-		return renderTextWithLineNumbers(string(decodedObject)), usedEncoderIndex, nil
-	}
-
-	// Slow path: byte slice contains one or more invalid sequences.
-	runeCount, badRuneCount := 0, 0
-	var sb strings.Builder
-	for {
-		r, size := utf8.DecodeRune(decodedObject)
-		if size == 0 {
-			break
-		}
-
-		runeCount++
-		if size == 1 && r == utf8.RuneError {
-			badRuneCount++
-		}
-
-		sb.WriteRune(r)
-		decodedObject = decodedObject[size:]
-	}
-
-	if badRuneCount > runeCount/10 {
-		return renderErrorAlert(errors.New("object contains binary data, or the encoder configuration is incorrect")), usedEncoderIndex, nil
-	}
-
-	return renderTextWithLineNumbers(sb.String()), usedEncoderIndex, nil
-}
-
-// renderTextWithLineNumbers renders plain text, prefixed with line
-// numbers. Line numbers are placed in a separate column, so that they
-// are not included when copying the text. Each line number is a link
-// to an anchor placed on the corresponding line of text, so that
-// individual lines can be referenced and highlighted.
-func renderTextWithLineNumbers(text string) []g.Node {
-	lines := strings.SplitAfter(text, "\n")
-	if lines[len(lines)-1] == "" {
-		lines = lines[:len(lines)-1]
-	}
-
-	lineNumberNodes := make([]g.Node, 0, 2*len(lines)+1)
-	lineNumberNodes = append(lineNumberNodes, h.Class("text-right text-gray-500 select-none"))
-	lineNodes := make([]g.Node, 0, len(lines)+1)
-	lineNodes = append(lineNodes, h.Class("text-lines"))
-	for i, line := range lines {
-		lineNumber := strconv.Itoa(i + 1)
-		anchor := "L" + lineNumber
-		lineNumberNodes = append(
-			lineNumberNodes,
-			h.A(h.Href("#"+anchor), g.Text(lineNumber)),
-			g.Text("\n"),
-		)
-		lineNodes = append(
-			lineNodes,
-			h.Span(h.ID(anchor), g.Text(line)),
-		)
-	}
-
-	return []g.Node{
-		h.Div(
-			h.Class("flex"),
-			h.Pre(lineNumberNodes...),
-			h.Pre(lineNodes...),
-		),
-	}
 }
 
 // messagePayloadRenderer renders the decoded payload of an object,

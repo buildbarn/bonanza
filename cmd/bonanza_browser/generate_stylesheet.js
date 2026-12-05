@@ -47,6 +47,14 @@ async function main() {
       padding: 0 8px;
     }
 
+    /*
+     * Compact tables may contain lines of text or hex dumps, whose
+     * indentation and alignment need to be preserved.
+     */
+    .message-contents table.compact tr td {
+      white-space: pre;
+    }
+
     .message-contents table.compact tr > :last-child:not([colspan]) {
       width: 100%;
     }
@@ -64,23 +72,6 @@ async function main() {
 
     .secret:not(:hover)::selection {
       color: transparent;
-    }
-
-    .text-lines {
-      flex-grow: 1;
-      min-width: max-content;
-      padding-left: 1rem;
-    }
-
-    .text-lines > span {
-      display: block;
-      min-height: 1lh;
-      /* Prevent horizontal scrolling when jumping to a line. */
-      scroll-margin-left: 100vw;
-    }
-
-    .text-lines > span:target {
-      background-color: rgb(255 255 255 / 0.15);
     }
   `, {
     base: process.cwd(),
@@ -148,7 +139,6 @@ async function main() {
     'p-4',
     'rounded-box',
     'secret',
-    'select-none',
     'shadow-sm',
     'shadow',
     'space-x-4',
@@ -167,7 +157,6 @@ async function main() {
     'text-fuchsia-300',
     'text-gray-500',
     'text-left',
-    'text-lines',
     'text-neutral-content!',
     'text-neutral-content',
     'text-primary-content',

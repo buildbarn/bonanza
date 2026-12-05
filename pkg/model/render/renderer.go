@@ -152,6 +152,21 @@ var (
 	// arbitrary instances of these templates.
 	spillableTemplateName = mustGetTemplateName(messagetype_pb.Name((model_core_spill_pb.SpillableView[wellknown.EmptyView, wellknown.EmptyView]{}).Type()))
 	listTemplateName      = mustGetTemplateName(messagetype_pb.Name((list_pb.ListView[wellknown.EmptyView]{}).Type()))
+
+	// Names of the messages declared in
+	// google/protobuf/wrappers.proto. When pretty printing is
+	// enabled, these are rendered as the value they contain.
+	wrapperFullNames = map[string]struct{}{
+		messagetype_pb.Name((wellknown.BoolValueView{}).Type()):   {},
+		messagetype_pb.Name((wellknown.BytesValueView{}).Type()):  {},
+		messagetype_pb.Name((wellknown.DoubleValueView{}).Type()): {},
+		messagetype_pb.Name((wellknown.FloatValueView{}).Type()):  {},
+		messagetype_pb.Name((wellknown.Int32ValueView{}).Type()):  {},
+		messagetype_pb.Name((wellknown.Int64ValueView{}).Type()):  {},
+		messagetype_pb.Name((wellknown.StringValueView{}).Type()): {},
+		messagetype_pb.Name((wellknown.UInt32ValueView{}).Type()): {},
+		messagetype_pb.Name((wellknown.UInt64ValueView{}).Type()): {},
+	}
 )
 
 // getTemplateName returns the full name of the template of which a
@@ -201,6 +216,9 @@ func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value
 	case reflection.StringKind:
 		return jsonValue(v.String())
 	case reflection.BytesKind:
+		if r.Pretty {
+			return renderBytes(v.Bytes())
+		}
 		return jsonValue(v.Bytes())
 
 	case reflection.MessageKind:
@@ -517,6 +535,9 @@ func (r *Renderer) renderPretty(m model_core.Message[reflection.DynamicMessage, 
 		}
 		return renderFunctionEntryLeaf(leaf)
 	}
+	if _, ok := wrapperFullNames[fullName]; ok {
+		return r.renderWrapper(m)
+	}
 	if templateName, ok := getTemplateName(fullName); ok {
 		switch templateName {
 		case spillableTemplateName:
@@ -526,6 +547,16 @@ func (r *Renderer) renderPretty(m model_core.Message[reflection.DynamicMessage, 
 		}
 	}
 	return renderStarlark(m)
+}
+
+// renderWrapper renders an instance of one of the messages declared in
+// google/protobuf/wrappers.proto as the value it contains.
+func (r *Renderer) renderWrapper(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
+	valueField, ok := m.Message.Descriptor().FieldByJSONName("value")
+	if !ok {
+		return nil
+	}
+	return r.renderField(valueField, model_core.Nested(m, m.Message.Get(valueField)))
 }
 
 // renderSpillable renders an instance of

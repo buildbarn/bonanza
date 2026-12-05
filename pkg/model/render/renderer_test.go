@@ -953,12 +953,14 @@ func TestRendererSpillable(t *testing.T) {
 		blocks := renderOuter(true)
 		require.Equal(
 			t,
-			`{"a": {"data": "aW5saW5l"}, "b": spilled into "ixqZU8RhEpaoJ6v4xHgE1-bEnGssTn4_XWp7jJ0OHyB7AAABAgAAAA.", "name": "hello"}`,
+			"{\"a\": {\"data\": \n"+
+				"1\tinline\n"+
+				"}, \"b\": spilled into \"ixqZU8RhEpaoJ6v4xHgE1-bEnGssTn4_XWp7jJ0OHyB7AAABAgAAAA.\", \"name\": \"hello\"}",
 			render.PlainText(blocks, ""),
 		)
 
 		var links []*render.LinkTarget
-		for _, segment := range blocks[0].Segments {
+		for _, segment := range blocks[len(blocks)-1].Segments {
 			if segment.Link != nil {
 				links = append(links, segment.Link)
 			}
@@ -1014,5 +1016,175 @@ func TestRendererSpillableList(t *testing.T) {
 			`{"functions": {"inline": {"elements": [{"parent": {"summary": {"functionCount": 3}}}, {"parent": {"summary": {"functionCount": 4}}}]}}, "topLevelFunctionLines": [1, 2]}`,
 			renderMessage(compiledProgram, false, render.LayoutOptions{SingleLine: true}),
 		)
+	})
+}
+
+func renderPrettyDynamic(m reflection.DynamicMessage) string {
+	r := render.Renderer{Pretty: true, Registry: testRegistry}
+	return render.PlainText(
+		render.Layout(
+			r.Message(model_core.NewSimpleMessage[object.LocalReference](m)),
+			render.LayoutOptions{Width: 80, IndentWidth: 4},
+		),
+		"    ",
+	)
+}
+
+func TestRendererWrappers(t *testing.T) {
+	// When pretty printing is enabled, messages declared in
+	// google/protobuf/wrappers.proto should be rendered as the
+	// value they contain.
+	t.Run("StringValue", func(t *testing.T) {
+		require.Equal(
+			t,
+			`"Hello"`,
+			renderPrettyDynamic(toDynamicOf[wellknown.StringValueView]((&wellknown.StringValueBuilder{}).SetValue("Hello"))),
+		)
+	})
+
+	t.Run("UInt64Value", func(t *testing.T) {
+		require.Equal(
+			t,
+			`42`,
+			renderPrettyDynamic(toDynamicOf[wellknown.UInt64ValueView]((&wellknown.UInt64ValueBuilder{}).SetValue(42))),
+		)
+	})
+
+	t.Run("EmptyBoolValue", func(t *testing.T) {
+		// Absent values should be rendered as the default
+		// value.
+		require.Equal(
+			t,
+			`false`,
+			renderPrettyDynamic(toDynamicOf[wellknown.BoolValueView](&wellknown.BoolValueBuilder{})),
+		)
+	})
+
+	t.Run("BytesValue", func(t *testing.T) {
+		require.Equal(
+			t,
+			"1\tHello\n"+
+				"2\tworld",
+			renderPrettyDynamic(toDynamicOf[wellknown.BytesValueView]((&wellknown.BytesValueBuilder{}).SetValue([]byte("Hello\nworld\n")))),
+		)
+	})
+
+	t.Run("JSON", func(t *testing.T) {
+		r := render.Renderer{Registry: testRegistry}
+		require.Equal(
+			t,
+			`{"value": "SGVsbG8="}`,
+			render.PlainText(
+				render.Layout(
+					r.Message(model_core.NewSimpleMessage[object.LocalReference](
+						toDynamicOf[wellknown.BytesValueView]((&wellknown.BytesValueBuilder{}).SetValue([]byte("Hello"))),
+					)),
+					render.LayoutOptions{SingleLine: true},
+				),
+				"",
+			),
+		)
+	})
+}
+
+func TestRendererBytes(t *testing.T) {
+	renderBytes := func(data []byte) string {
+		return renderPrettyDynamic(toDynamicOf[wellknown.BytesValueView]((&wellknown.BytesValueBuilder{}).SetValue(data)))
+	}
+
+	t.Run("Empty", func(t *testing.T) {
+		require.Equal(t, `""`, renderBytes(nil))
+	})
+
+	t.Run("Text", func(t *testing.T) {
+		// Text should be rendered with line numbers. Carriage
+		// returns preceding newlines should be removed, and
+		// lines may be empty.
+		require.Equal(
+			t,
+			"1\tfoo\n"+
+				"2\t\tbar\n"+
+				"3\t\n"+
+				"4\tbaz",
+			renderBytes([]byte("foo\r\n\tbar\n\nbaz")),
+		)
+	})
+
+	t.Run("PartialRunes", func(t *testing.T) {
+		// Chunks of files may start and end in the middle of a
+		// rune. These should still be rendered as text.
+		require.Equal(
+			t,
+			"1\t� caf�",
+			renderBytes([]byte("\xa9 caf\xc3")),
+		)
+	})
+
+	t.Run("Binary", func(t *testing.T) {
+		// Binary data should be rendered as a hex dump.
+		require.Equal(
+			t,
+			"00000000\t00 01 02 41 42 43 44 45  46 47 48 49 4a 4b 4c 4d\t...ABCDEFGHIJKLM\n"+
+				"00000010\t4e 4f ff                                        \tNO.",
+			renderBytes([]byte("\x00\x01\x02ABCDEFGHIJKLMNO\xff")),
+		)
+	})
+
+	t.Run("ControlCharacters", func(t *testing.T) {
+		// Control characters other than NUL should not cause
+		// text to be rendered as a hex dump, so that escape
+		// sequences can be interpreted. Carriage returns that
+		// don't precede a newline should be retained.
+		require.Equal(
+			t,
+			"1\t\x1b[31mred\x1b[m\n"+
+				"2\tfoo\rbar\r",
+			renderBytes([]byte("\x1b[31mred\x1b[m\r\nfoo\rbar\r")),
+		)
+	})
+
+	t.Run("Field", func(t *testing.T) {
+		// Bytes fields of other messages should be rendered in
+		// the same way.
+		require.Equal(
+			t,
+			"{\n"+
+				"    \"data\": \n"+
+				"        1\tHello\n"+
+				"}",
+			renderMessage(
+				(&model_core_spill_testmessages_pb.InnerBuilder{}).SetData([]byte("Hello")),
+				true,
+				render.LayoutOptions{Width: 80},
+			),
+		)
+	})
+
+	t.Run("Secret", func(t *testing.T) {
+		// Tables of fields annotated with [debug_redact = true]
+		// should have their contents marked as secret.
+		r := render.Renderer{Pretty: true}
+		blocks := render.Layout(
+			r.Message(model_core.NewSimpleMessage[object.LocalReference](
+				toDynamic((&model_encoding_pb.EncryptingBinaryEncoderBuilder{}).
+					SetEncryptionKey([]byte{0x00, 0xff})),
+			)),
+			render.LayoutOptions{SingleLine: true},
+		)
+		var tables int
+		for _, block := range blocks {
+			if block.Table == nil {
+				continue
+			}
+			tables++
+			for _, row := range block.Table.Rows {
+				for _, cell := range row {
+					for _, segment := range cell {
+						require.True(t, segment.Secret, segment.Text)
+					}
+				}
+			}
+		}
+		require.Equal(t, 1, tables)
 	})
 }
