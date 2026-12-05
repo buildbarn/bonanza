@@ -77,7 +77,7 @@ func TestStringStorage(t *testing.T) {
 			store,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](fileCreationParameters.GetChunkEncoder()),
-				model_parser.NewRawObjectParser[object.LocalReference](),
+				model_parser.NewBytesValueObjectParser[object.LocalReference](),
 			),
 		),
 		semaphore.NewWeighted(1),

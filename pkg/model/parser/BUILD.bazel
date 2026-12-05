@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "parser",
     srcs = [
+        "bytes_value_object_parser.go",
         "chained_object_parser.go",
         "configuration.go",
         "decoding_object_reader.go",
@@ -17,12 +18,12 @@ go_library(
         "parsed_object_pool.go",
         "parsed_object_reader.go",
         "proto_object_parser.go",
-        "raw_object_parser.go",
     ],
     importpath = "bonanza.build/pkg/model/parser",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/wellknown",
         "//pkg/model/core",
         "//pkg/model/encoding",
         "//pkg/model/format",

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"io"
 
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
@@ -76,15 +77,18 @@ func (p *FileCreationParameters) NewChunkingReader(r io.Reader) *bufio.Reader {
 }
 
 // EncodeChunk encodes the data of a small file, or a region of a large
-// file into an object that can be written to storage.
+// file into an object that can be written to storage. The object
+// contains a google.protobuf.BytesValue holding the data.
 func (p *FileCreationParameters) EncodeChunk(data []byte) (model_core.Decodable[*object.Contents], error) {
 	// Callers like CreateFileMerkleTree() reuse the buffer
 	// containing the data, while encoders take ownership of the
 	// buffer provided to them, and the resulting object may outlive
 	// this call. Copy the data into a buffer that has enough
 	// capacity to encode it in place.
-	buf := make([]byte, 0, max(len(data), p.chunkEncoder.GetEncodingCapacityBytes(len(data))))
-	encodedChunk, decodingParameters, err := p.chunkEncoder.EncodeBinary(append(buf, data...), 0)
+	chunk := (&wellknown.BytesValueBuilder{}).SetValue(data)
+	chunkSizeBytes, _ := chunk.ComputeSize()
+	buf := make([]byte, 0, max(int(chunkSizeBytes), p.chunkEncoder.GetEncodingCapacityBytes(int(chunkSizeBytes))))
+	encodedChunk, decodingParameters, err := p.chunkEncoder.EncodeBinary(chunk.AppendTo(buf), 0)
 	if err != nil {
 		return model_core.Decodable[*object.Contents]{}, err
 	}

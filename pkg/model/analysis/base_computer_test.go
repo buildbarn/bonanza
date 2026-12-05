@@ -171,7 +171,7 @@ func (bct *baseComputerTester) newFileReader() *model_filesystem.FileReader[mode
 		),
 		model_parser.LookupParsedObjectReader(
 			bct.parsedObjectPoolIngester,
-			model_parser.NewRawObjectParser[model_core.CreatedObjectTree](),
+			model_parser.NewBytesValueObjectParser[model_core.CreatedObjectTree](),
 		),
 		semaphore.NewWeighted(1),
 	)

@@ -73,7 +73,7 @@ func TestCreateFileMerkleTree(t *testing.T) {
 		metadata1 := NewMockReferenceMetadata(ctrl)
 		capturer.EXPECT().CaptureChunk(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(ctx context.Context, contents *object.Contents) (model_core.ReferenceMetadata, error) {
-				require.Equal(t, object.MustNewSHA256V1LocalReference("185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969", 5, 0, 0, 0), contents.GetLocalReference())
+				require.Equal(t, object.MustNewSHA256V1LocalReference("7d27b804bcf8980229bfab2ec517d6730610a2302c9ae3c194b5159cc4aeae59", 6, 0, 0, 0), contents.GetLocalReference())
 				return metadata1, nil
 			})
 
@@ -89,7 +89,7 @@ func TestCreateFileMerkleTree(t *testing.T) {
 		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
 			SetReference(new(model_core_pb.Reference(0))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(5).SetUtf8Stat(1).Build()).Build()), rootFileContents.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{
-			object.MustNewSHA256V1LocalReference("185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969", 5, 0, 0, 0),
+			object.MustNewSHA256V1LocalReference("7d27b804bcf8980229bfab2ec517d6730610a2302c9ae3c194b5159cc4aeae59", 6, 0, 0, 0),
 		}, references)
 		require.Equal(t, []model_core.ReferenceMetadata{metadata1}, metadata)
 	})
@@ -153,7 +153,7 @@ func TestCreateFileMerkleTree(t *testing.T) {
 		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 			SetReference(new(model_core_pb.Reference(0))).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(1<<30).Build()).SetSparse(false).Build()).Build()), rootFileContents.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{
-			object.MustNewSHA256V1LocalReference("bff7071019c8c155e038f3c0700a7f5a24ac7d00394ec6425958088faa2377ce", 6823, 2, 123, 8102),
+			object.MustNewSHA256V1LocalReference("8a7220b7efa2bfb84aa5a3a5eda62b02b8cd373f2a4b915ef055ba664d550696", 6659, 2, 120, 8156),
 		}, references)
 	})
 

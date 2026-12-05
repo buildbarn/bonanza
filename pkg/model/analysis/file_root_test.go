@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_analysis "bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -588,7 +588,7 @@ func TestFileRoot(t *testing.T) {
 													Name: "foo.o",
 													Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
 														SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-															return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
+															return (&wellknown.BytesValueBuilder{}).SetValue([]byte("File contents go here"))
 														})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).SetUtf8Stat(1).Build()).Build()).Build()),
 												},
 											},
@@ -637,7 +637,7 @@ func TestFileRoot(t *testing.T) {
 												Name: "foo.o",
 												Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
 													SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-														return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
+														return (&wellknown.BytesValueBuilder{}).SetValue([]byte("File contents go here"))
 													})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).SetUtf8Stat(1).Build()).Build()).Build()),
 											}},
 										}),
@@ -661,7 +661,7 @@ func TestFileRoot(t *testing.T) {
 									Name: "foo.o",
 									Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
 										SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-											return model_format.Raw{}.NewMarshaler([]byte("File contents go here"))
+											return (&wellknown.BytesValueBuilder{}).SetValue([]byte("File contents go here"))
 										})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).SetUtf8Stat(1).Build()).Build()).Build()),
 								},
 							},
@@ -1371,7 +1371,7 @@ func TestFileRoot(t *testing.T) {
 										Name: "template",
 										Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
 											SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-												return model_format.Raw{}.NewMarshaler([]byte("{{first_name}} {{last_name}}"))
+												return (&wellknown.BytesValueBuilder{}).SetValue([]byte("{{first_name}} {{last_name}}"))
 											})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(28).SetUtf8Stat(1).Build()).Build()).Build()),
 									},
 								},
@@ -1419,7 +1419,7 @@ func TestFileRoot(t *testing.T) {
 													Name: "output",
 													Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
 														SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-															return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
+															return (&wellknown.BytesValueBuilder{}).SetValue([]byte("Albert Einstein"))
 														})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(15).SetUtf8Stat(1).Build()).Build()).Build()).
 														SetIsExecutable(true),
 												},
@@ -1445,7 +1445,7 @@ func TestFileRoot(t *testing.T) {
 									Name: "output",
 									Properties: (&model_filesystem_pb.FilePropertiesBuilder{}).
 										SetContents((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-											return model_format.Raw{}.NewMarshaler([]byte("Albert Einstein"))
+											return (&wellknown.BytesValueBuilder{}).SetValue([]byte("Albert Einstein"))
 										})).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(15).SetUtf8Stat(1).Build()).Build()).Build()).
 										SetIsExecutable(true),
 								},

@@ -70,7 +70,7 @@ func NewFileReaderFromView[TReference object.BasicReference](
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[TReference](fileAccessParameters.GetChunkEncoder()),
-				model_parser.NewRawObjectParser[TReference](),
+				model_parser.NewBytesValueObjectParser[TReference](),
 			),
 		),
 		fileChunkReaderConcurrency,

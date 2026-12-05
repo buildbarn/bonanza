@@ -441,7 +441,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](fileCreationParameters.GetChunkEncoder()),
-					model_parser.NewRawObjectParser[object.LocalReference](),
+					model_parser.NewBytesValueObjectParser[object.LocalReference](),
 				),
 			),
 			e.objectStoreSemaphore,

@@ -101,7 +101,7 @@ func TestMaybeInlineFileContents(t *testing.T) {
 		// same way as file contents.
 		capturer := NewMockFileMerkleTreeCapturerForTesting(ctrl)
 		metadata1 := NewMockReferenceMetadata(ctrl)
-		chunkReference := object.MustNewSHA256V1LocalReference("185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969", 5, 0, 0, 0)
+		chunkReference := object.MustNewSHA256V1LocalReference("7d27b804bcf8980229bfab2ec517d6730610a2302c9ae3c194b5159cc4aeae59", 6, 0, 0, 0)
 		capturer.EXPECT().CaptureChunk(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(ctx context.Context, contents *object.Contents) (model_core.ReferenceMetadata, error) {
 				require.Equal(t, chunkReference, contents.GetLocalReference())

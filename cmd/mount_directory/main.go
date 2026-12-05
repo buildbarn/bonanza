@@ -110,7 +110,7 @@ func main() {
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](smallFileEncoder),
-				model_parser.NewRawObjectParser[object.LocalReference](),
+				model_parser.NewBytesValueObjectParser[object.LocalReference](),
 			),
 		)
 
