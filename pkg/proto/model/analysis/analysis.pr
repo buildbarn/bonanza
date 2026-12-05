@@ -298,9 +298,32 @@ message BuildResult {
     // which only applies to output groups that are requested
     // explicitly.
     repeated string required_output_groups = 6;
+
+    // If set, the test rules yielded by tests(query) are executed
+    // after building, and their results are returned. This is used to
+    // implement "bazel test".
+    bool run_tests = 7;
   }
 
-  message Value {}
+  message Value {
+    message Test {
+      // The canonical label of the test.
+      string label = 1;
+
+      // The result of executing the test.
+      TestResult.Value result = 2;
+    }
+
+    // A node of a B-tree containing the results of tests, sorted by
+    // label in the order defined by label.CanonicalLabel.Compare(),
+    // and subsequently by the order of the configurations in which
+    // they were executed.
+    alias TestNode = bonanza.model.core.btree.Node<Test, google.protobuf.Empty>;
+
+    // The results of the tests that were executed, if run_tests was
+    // set.
+    repeated TestNode tests = 1;
+  }
 }
 
 // CanonicalRepoName resolves the canonical name of a repo, given its
@@ -950,6 +973,31 @@ message ConfiguredTarget {
     // are not checked against the providers specified in
     // attr.label(providers = ...).
     bool is_file_target = 4;
+
+    message Test {
+      // The executable of the test and its runfiles, as provided by
+      // the rule through DefaultInfo. Unset if the rule did not
+      // provide an executable.
+      FilesToRunProvider files_to_run = 1;
+
+      // The public key of the platform on which the test needs to be
+      // executed, being the execution platform of the "test"
+      // execution group.
+      bytes platform_pkix_public_key = 2;
+
+      // Environment variables that need to be set when executing the
+      // test, as provided by the rule through RunEnvironmentInfo,
+      // sorted by name.
+      repeated bonanza.model.command.EnvironmentVariable environment = 3;
+
+      // The size and timeout of the test.
+      bonanza.model.starlark.TestSize size = 4;
+      bonanza.model.starlark.TestTimeout timeout = 5;
+    }
+
+    // If the target is a test rule, the properties that are needed to
+    // execute the test.
+    Test test = 5;
   }
 }
 
@@ -3059,6 +3107,52 @@ message TargetProviders {
     // Whether the target is a file target, being either a source file
     // or a predeclared output file.
     bool is_file_target = 2;
+  }
+}
+
+// TestResult executes a test rule target, and returns its result.
+message TestResult {
+  message Key {
+    option (bonanza.model.evaluation.description.key_description) = {
+      template: "Testing {label}"
+    };
+    // The canonical label of the test rule target.
+    string label = 1;
+
+    // The configuration in which the test is executed, prior to
+    // applying the target's incoming edge transition.
+    bonanza.model.core.DecodableReference configuration_reference = 2
+        [(bonanza.model.core.object_type) = bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList>];
+  }
+
+  message Value {
+    enum Status {
+      // The status of the test is unknown.
+      UNKNOWN = 0;
+
+      // The test exited with exit code zero.
+      PASSED = 1;
+
+      // The test exited with a non-zero exit code.
+      FAILED = 2;
+
+      // The test did not complete within its timeout.
+      TIMEOUT = 3;
+    }
+
+    // The outcome of executing the test.
+    Status status = 1;
+
+    // The exit code of the test, if it completed.
+    int64 exit_code = 2;
+
+    // The tail of the combined standard output and standard error of
+    // the test.
+    string log = 3;
+
+    // Whether the log was truncated, because it exceeded the maximum
+    // size that is returned.
+    bool log_truncated = 4;
   }
 }
 

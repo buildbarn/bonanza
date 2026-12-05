@@ -182,6 +182,7 @@ var (
 	toolchainsAttrIdentifier        = util.Must(pg_label.NewStarlarkIdentifier("toolchains"))
 	targetPlatformAttrIdentifier    = util.Must(pg_label.NewStarlarkIdentifier("__target_platform"))
 	commandLineOptionPlatformsLabel = util.Must(pg_label.NewCanonicalLabel("@@bazel_tools+//command_line_option:platforms"))
+	defaultTestToolchainTypeLabel   = util.Must(pg_label.NewCanonicalLabel("@@bazel_tools+//tools/test:default_test_toolchain_type"))
 
 	// Provider sets that are satisfied by any target. This is the
 	// default for label attrs that don't specify any providers.
@@ -2015,6 +2016,18 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 					execGroups[""] = NewExecGroup(execCompatibleWith, toolchains)
 				} else if len(execCompatibleWith) > 0 || len(toolchains) > 0 {
 					return nil, fmt.Errorf("default_exec_group=False is incompatible with the exec_compatible_with and toolchains options")
+				}
+
+				// Like Bazel, give test rules a "test" exec
+				// group if they don't declare one. Tests are
+				// executed on its platform.
+				if _, ok := execGroups["test"]; test && !ok {
+					execGroups["test"] = NewExecGroup(
+						nil,
+						[]*ToolchainType[TReference, TMetadata]{
+							NewToolchainType[TReference, TMetadata](defaultTestToolchainTypeLabel.AsResolved(), false),
+						},
+					)
 				}
 
 				// Convert predeclared outputs to

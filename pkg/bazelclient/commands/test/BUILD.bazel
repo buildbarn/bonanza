@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "test",
+    srcs = ["do_test.go"],
+    importpath = "bonanza.build/pkg/bazelclient/commands/test",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/bazelclient/arguments",
+        "//pkg/bazelclient/commands",
+        "//pkg/bazelclient/commands/build",
+        "//pkg/bazelclient/formatted",
+        "//pkg/bazelclient/logging",
+        "//pkg/model/core",
+        "//pkg/model/core/btree",
+        "//pkg/model/parser",
+        "//pkg/proto/encoding/protorecord/list",
+        "//pkg/proto/model/analysis",
+        "//pkg/storage/object",
+        "@com_github_buildbarn_bb_storage//pkg/filesystem/path",
+    ],
+)
+
+go_test(
+    name = "test_test",
+    srcs = ["do_test_internal_test.go"],
+    embed = [":test"],
+    deps = [
+        "//pkg/bazelclient/arguments",
+        "//pkg/encoding/protorecord",
+        "//pkg/proto/model/analysis",
+        "@com_github_stretchr_testify//require",
+    ],
+)

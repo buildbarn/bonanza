@@ -134,6 +134,33 @@ func NewPackagesQuery[
 		fmt.Stringer
 	},
 ](query Query[TTargetPattern]) Query[TTargetPattern] {
+	return wrapQuery(query, func(operand int) QueryExpression[TTargetPattern] {
+		return &QueryPackages[TTargetPattern]{Expression: operand}
+	})
+}
+
+// NewTestsQuery returns a query in normal form that yields the test
+// rules among the targets yielded by another query, written as
+// "tests(x)".
+func NewTestsQuery[
+	TTargetPattern interface {
+		comparable
+		fmt.Stringer
+	},
+](query Query[TTargetPattern]) Query[TTargetPattern] {
+	return wrapQuery(query, func(operand int) QueryExpression[TTargetPattern] {
+		return &QueryTests[TTargetPattern]{Expression: operand}
+	})
+}
+
+// wrapQuery returns a query in normal form whose top-level expression
+// takes the top-level expression of another query as its operand.
+func wrapQuery[
+	TTargetPattern interface {
+		comparable
+		fmt.Stringer
+	},
+](query Query[TTargetPattern], newExpression func(operand int) QueryExpression[TTargetPattern]) Query[TTargetPattern] {
 	b := newQueryBuilder[TTargetPattern]()
 	identity := func(targetPattern TTargetPattern) (TTargetPattern, error) {
 		return targetPattern, nil
@@ -142,12 +169,12 @@ func NewPackagesQuery[
 	if err != nil {
 		panic(err)
 	}
-	root := b.add(&QueryPackages[TTargetPattern]{Expression: operand})
-	packagesQuery, err := buildQuery(b.expressions, root, identity, compareQueryTargetPatterns[TTargetPattern], nil)
+	root := b.add(newExpression(operand))
+	wrappedQuery, err := buildQuery(b.expressions, root, identity, compareQueryTargetPatterns[TTargetPattern], nil)
 	if err != nil {
 		panic(err)
 	}
-	return packagesQuery
+	return wrappedQuery
 }
 
 // ReplaceQuerySets replaces sets of target patterns contained in a
