@@ -111,3 +111,9 @@ go_library(
     importpath = "bonanza.build/pkg/bazelclient/embeddedmodules",
     visibility = ["//visibility:public"],
 )
+
+# Used to generate the parser of Bazel's native command line flags.
+exports_files(
+    ["bazel_tools/command_line_option/BUILD.tools"],
+    visibility = ["//pkg/bazelclient/arguments:__pkg__"],
+)

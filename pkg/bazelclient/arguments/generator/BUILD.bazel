@@ -6,9 +6,11 @@ go_library(
         "definitions.go",
         "flag_type.go",
         "main.go",
+        "native_build_options.go",
     ],
     importpath = "bonanza.build/pkg/bazelclient/arguments/generator",
     visibility = ["//visibility:private"],
+    deps = ["//pkg/starlark/syntax"],
 )
 
 go_binary(
