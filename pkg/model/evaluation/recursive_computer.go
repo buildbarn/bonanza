@@ -443,6 +443,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) evaluatedKeyState(ks *KeySta
 		}
 	}
 	ks.blocking = nil
+	ks.hasLargeHoistedClosure = hasLargeHoistedClosure(ks.valueState.getHoistedDependencies())
 
 	if ks.evaluatedWait != nil {
 		close(ks.evaluatedWait)
@@ -1169,18 +1170,9 @@ func (g *variableDependenciesGatherer[TReference, TMetadata]) gatherDependencies
 				g.hoistedVariableDependencies[ksDep] = struct{}{}
 			}
 		} else if cmp > 0 {
-			if ksDep.isLookup /* TODO: || ksDep.value.getError() != nil */ {
-				// Keys that only have acyclic dependencies
-				// and only look up data within their parents
-				// are better hoisted, as they mostly just
-				// cause churn.
-				//
-				// Keys that are in an error state are also
-				// better hoisted. The idea behind nesting
-				// dependencies is that it allows us to
-				// perform cache lookups for larger parts of
-				// the build graph. As errors are not cached,
-				// there is no point in nesting them.
+			if ksDep.isAlwaysHoisted() {
+				// Some dependencies are better hoisted,
+				// even if their key reference is lower.
 				if g.hoistedVariableDependencies != nil {
 					g.hoistedVariableDependencies[ksDep] = struct{}{}
 				}
@@ -1195,6 +1187,62 @@ func (g *variableDependenciesGatherer[TReference, TMetadata]) gatherDependencies
 			// storing it once is enough.
 		}
 	}
+}
+
+// isAlwaysHoisted returns whether a key is hoisted by all of its
+// parents, regardless of their key references. It must be called with
+// the RecursiveComputer's lock held.
+//
+// Keys that only have acyclic dependencies and only look up data within
+// their parents are better hoisted, as they mostly just cause churn.
+//
+// Keys with a large hoisted closure are hoisted as well. Nesting them
+// would copy that closure into the graphlet of every parent.
+//
+// Keys that are in an error state should also be hoisted. The idea
+// behind nesting dependencies is that it allows us to perform cache
+// lookups for larger parts of the build graph. As errors are not
+// cached, there is no point in nesting them.
+func (ks *KeyState[TReference, TMetadata]) isAlwaysHoisted() bool {
+	return ks.isLookup || ks.hasLargeHoistedClosure /* TODO: || ks.value.getError() != nil */
+}
+
+// maximumNestedHoistedClosureSize is the maximum number of keys that
+// nesting a key into the graphlet of a parent may copy into it, namely
+// the key itself and its hoisted closure.
+//
+// TODO: Tune this against more build graphs.
+const maximumNestedHoistedClosureSize = 4
+
+// hasLargeHoistedClosure returns whether a key with the given hoisted
+// dependencies has a hoisted closure exceeding
+// maximumNestedHoistedClosureSize. Keys that are always hoisted are not
+// counted. As the outcome is computed once per key and not per parent,
+// keys whose reference is higher than that of the parent are counted as
+// well. It must be called with the RecursiveComputer's lock held.
+func hasLargeHoistedClosure[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](hoistedVariableDependencies []*KeyState[TReference, TMetadata]) bool {
+	closure := map[*KeyState[TReference, TMetadata]]struct{}{}
+	pending := [][]*KeyState[TReference, TMetadata]{hoistedVariableDependencies}
+	for len(pending) > 0 {
+		dependencies := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		for _, ks := range dependencies {
+			if ks.isAlwaysHoisted() {
+				continue
+			}
+			if _, ok := closure[ks]; ok {
+				continue
+			}
+			// Nesting copies the closure, which would then
+			// contain len(closure)+1 keys, and the key itself.
+			if len(closure)+2 > maximumNestedHoistedClosureSize {
+				return true
+			}
+			closure[ks] = struct{}{}
+			pending = append(pending, ks.valueState.getHoistedDependencies())
+		}
+	}
+	return false
 }
 
 func (e *recursivelyComputingEnvironment[TReference, TMetadata]) getVariableDependenciesComputedValueState(ks *KeyState[TReference, TMetadata], value model_core.TopLevelMessage[[]byte, TReference]) *variableDependenciesComputedValueState[TReference, TMetadata] {
@@ -1334,6 +1382,11 @@ type KeyState[TReference object.BasicReference, TMetadata model_core.ReferenceMe
 	cacheLookupQueue *RecursiveComputerEvaluationQueue[TReference, TMetadata]
 	evaluatedWait    chan struct{}
 	valueState       valueState[TReference, TMetadata]
+
+	// Whether the hoisted closure of this key exceeds
+	// maximumNestedHoistedClosureSize, meaning it is always
+	// hoisted. Set when the key is evaluated.
+	hasLargeHoistedClosure bool
 
 	// The object derived from the value, if requested. It is
 	// stored here instead of in valueState, as the value state is

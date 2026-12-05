@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -192,6 +193,10 @@ type cacheTestHarness struct {
 	// Queues to use for the next build. If unset, build() creates
 	// its own.
 	queues model_evaluation.RecursiveComputerEvaluationQueues[object.LocalReference, model_core.ReferenceMetadata]
+
+	// If set, called by build() after evaluation completes and
+	// before results are uploaded.
+	inspect func(recursiveComputer *model_evaluation.RecursiveComputer[object.LocalReference, model_core.ReferenceMetadata])
 }
 
 const cacheTestIndirectionMaximumAge = time.Hour
@@ -322,6 +327,9 @@ func (h *cacheTestHarness) build(
 		queues.ProcessAllEvaluatableKeys(dependenciesGroup, recursiveComputer)
 		return recursiveComputer.WaitForEvaluation(ctx, probeKeyState)
 	}))
+	if h.inspect != nil {
+		h.inspect(recursiveComputer)
+	}
 
 	// Upload all results into the cache.
 	recursiveComputer.GracefullyStopUploading()
@@ -699,6 +707,105 @@ func TestRecursiveComputerCacheLookupQueue(t *testing.T) {
 	require.Equal(t, uint32(13), value)
 	require.NotZero(t, evaluations[keyB])
 	require.NotZero(t, evaluations[keyRoot])
+}
+
+func TestRecursiveComputerCacheLargeHoistedClosure(t *testing.T) {
+	// Key D depends on key T, which adds up keys F1 to Fn. Each Fi
+	// doubles the value of overridden key i. Key references are
+	// picked such that D may nest T, and T hoists F1 to Fn. As
+	// overridden keys are lookup keys, they are always hoisted, and
+	// are not part of the hoisted closure of T.
+	ctx := context.Background()
+	rawReference := func(n uint32) []byte {
+		return cacheTestKeyReference(n).GetRawReference()
+	}
+
+	// isHoisted returns whether T is hoisted by D, meaning that it
+	// is part of the evaluations of D at the top level, as opposed
+	// to being nested into the graphlet of D. It also checks that a
+	// subsequent build picks up a change to one of the inputs.
+	isHoisted := func(t *testing.T, inputs uint32) bool {
+		hoistsAllInputs := func(keyT uint32) bool {
+			for i := uint32(1); i <= inputs; i++ {
+				if bytes.Compare(rawReference(keyT), rawReference(100+i)) >= 0 {
+					return false
+				}
+			}
+			return true
+		}
+		keyT := uint32(1000)
+		for !hoistsAllInputs(keyT) {
+			keyT++
+		}
+		keyD := keyT + 1
+		for bytes.Compare(rawReference(keyD), rawReference(keyT)) <= 0 {
+			keyD++
+		}
+		functions := map[uint32]func(get func(uint32) (uint32, bool)) (uint32, bool){
+			keyT: func(get func(uint32) (uint32, bool)) (uint32, bool) {
+				total, allOK := uint32(0), true
+				for i := uint32(1); i <= inputs; i++ {
+					v, ok := get(100 + i)
+					total += v
+					allOK = allOK && ok
+				}
+				return total, allOK
+			},
+			keyD: func(get func(uint32) (uint32, bool)) (uint32, bool) {
+				v, ok := get(keyT)
+				return 2 * v, ok
+			},
+		}
+		overrides := map[uint32]uint32{}
+		for i := uint32(1); i <= inputs; i++ {
+			functions[100+i] = func(get func(uint32) (uint32, bool)) (uint32, bool) {
+				v, ok := get(i)
+				return 2 * v, ok
+			}
+			overrides[i] = i
+		}
+
+		h := newCacheTestHarness(t)
+		var topLevelKeys [][]byte
+		h.inspect = func(recursiveComputer *model_evaluation.RecursiveComputer[object.LocalReference, model_core.ReferenceMetadata]) {
+			ksD, err := recursiveComputer.GetOrCreateKeyState(cacheTestKey(keyD))
+			require.NoError(t, err)
+			evaluations, err := recursiveComputer.GetEvaluations(ctx, []*model_evaluation.KeyState[object.LocalReference, model_core.ReferenceMetadata]{ksD})
+			require.NoError(t, err)
+			for _, node := range evaluations.Message {
+				topLevelKeys = append(topLevelKeys, node.Summary)
+			}
+			evaluations.Discard()
+		}
+		value, _ := h.build(ctx, t, functions, overrides, keyD)
+		require.Equal(t, 2*inputs*(inputs+1), value)
+		require.Contains(t, topLevelKeys, rawReference(keyD))
+
+		// Incrementing input 1 increases F1 and T by 2, and D
+		// by 4. Only the keys depending on input 1 should be
+		// recomputed.
+		h.inspect = nil
+		overrides[1]++
+		value, evaluations := h.build(ctx, t, functions, overrides, keyD)
+		require.Equal(t, 2*inputs*(inputs+1)+4, value)
+		require.Equal(t, map[uint32]int{101: 1, keyT: 1, keyD: 1}, evaluations)
+
+		return slices.ContainsFunc(topLevelKeys, func(k []byte) bool {
+			return bytes.Equal(k, rawReference(keyT))
+		})
+	}
+
+	t.Run("SmallClosure", func(t *testing.T) {
+		// T is nested into the graphlet of D, together with F1
+		// to Fn.
+		require.False(t, isHoisted(t, model_evaluation.MaximumNestedHoistedClosureSize-1))
+	})
+
+	t.Run("LargeClosure", func(t *testing.T) {
+		// Nesting T would copy F1 to Fn into the graphlet of
+		// D. T is hoisted instead.
+		require.True(t, isHoisted(t, model_evaluation.MaximumNestedHoistedClosureSize))
+	})
 }
 
 func TestRecursiveComputerConcurrentUploadAndGetEvaluations(t *testing.T) {
