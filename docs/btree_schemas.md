@@ -172,8 +172,8 @@ The design consists of the following layers:
    field that is either stored inline or in an object containing a
    message of the same type as the one containing the field (not
    implemented yet).
-   Together with a version of `bonanza.model.format.Format` that uses
-   type expressions, this is all that is needed to describe B-trees in
+   Together with the `object_type` option, whose value is a type
+   expression, this is all that is needed to describe B-trees in
    schemas.
 5. **Go support** in `pkg/model/core/btree`:
    - As templates are lowered to generic Go types, B-trees can be
@@ -288,12 +288,12 @@ else. It is used for:
   the storage layer. These are also compiled by `protoc-gen-go`. Both
   are free of links and have no need for templates.
 - **Files declaring custom options**, such as `protorecord.proto` and
-  `core.proto` (which declares `object_format`). Options remain
+  `core.pr` (which declares `object_type`). Options remain
   declared by extending `google.protobuf.MessageOptions` and
   `google.protobuf.FieldOptions`, and can be used from files written in
   either language.
 - **Storage schemas that don't need templates.** Schemas such as those
-  in `pkg/proto/model/format`, `pkg/proto/model/tag` and
+  in `pkg/proto/model/tag` and
   `pkg/proto/model/evaluation/description` have not been converted.
   Converting a file to the schema language is only needed once it uses
   features that `.proto` lacks.
@@ -319,11 +319,11 @@ are inconvenient:
   packages.
 - **Options.** In `.proto` files, type names in options are written as
   strings (e.g.,
-  `[(bonanza.model.core.object_format) = { proto: { package: "..." messages: { name: "..." } } }]`).
+  `[(bonanza.model.core.object_type) = { package: "..." messages: { name: "..." } }]`).
   In `.pr` files, type expressions are written as types instead (e.g.,
-  `{ proto: List<Node<TLeaf, TSummary>> }`). Most uses of
-  `object_format` disappeared anyway, as they are part of the `Node`
-  template.
+  `[(bonanza.model.core.object_type) = List<Node<TLeaf, TSummary>>]`).
+  Most uses of `object_type` disappeared anyway, as they are part of
+  the `Node` template.
 
 Other parts, such as imports by pathname, name resolution, and the
 syntax for explicit presence, were deliberately kept the same as in
@@ -566,7 +566,7 @@ applies the following substitutions:
 - References to the template itself, instantiated with its own type
   parameters, are replaced by the instance. This allows templates to be
   recursive, both through fields and through options (e.g., an
-  `object_format` referring to a list of nodes of the same B-tree).
+  `object_type` referring to a list of nodes of the same B-tree).
 
 Type expressions in option values are found generically, by walking
 the values of all options and substituting every value of type
@@ -582,8 +582,9 @@ place where it is stored. Its encoding is identical to that of `Type`,
 except for an additional field holding the index of a type parameter.
 Type expressions that don't refer to type parameters are therefore
 valid `Type` messages, meaning that the option values of templates
-are stored with their declared types (e.g., `Format`), in which `Type`
-values are replaced by `TypeExpression`s. Expansion replaces every
+are stored with their declared types, in which `Type` values are
+replaced by `TypeExpression`s. Options whose type is `Type` itself
+(e.g., `object_type`) are replaced as a whole. Expansion replaces every
 `TypeExpression` referring to a type parameter by the `Type` of the
 corresponding type argument, after which the option value is a valid
 concrete value.
@@ -641,12 +642,12 @@ instantiation. It is currently constructed on every call. Views provide
 `Type()` instead of a method returning a string, so that callers can
 see that it is not necessarily cheap. `messagetype.TypeView.String()`
 returns the canonical string form, which is also what
-`model_format.TypeName()` returns.
+`messagetype.Name()` returns.
 
 ### Canonical names
 
 Messages are identified by name in stored data. The most important
-example is `bonanza.model.format.Format`, which is stored as part of
+example is the `type` field of `TopLevelAny`, which is stored as part of
 `TopLevelAny` messages (and thereby part of evaluation keys, whose
 references are hashes) and in actions sent to workers. If the same
 type could be named in more than one way, values that should be equal
@@ -656,8 +657,8 @@ expression.
 
 - `Type()` of the views and builders of an instance returns the
   canonical form of its type expression, not its alias. This means
-  that `model_format.NewProto[list_pb.ListView[...]]().Format()` yields the
-  canonical form automatically.
+  that `list_pb.ListView[...]{}.Type()` yields the canonical form
+  automatically.
 - Type expressions in option values are stored in the IR in resolved
   form, never mentioning aliases.
 - Nested messages of instances are named by appending the names of
@@ -693,56 +694,63 @@ compile time and shared by all registries. Expansion takes place
 either when `FieldDescriptor.Message()` is called on a field whose type
 is an instance, or when `Registry.FindMessageByName()` is called with
 the canonical form of a type expression. This means that
-`bonanza_browser` and `model_format.NewDynamicFromName()` can process
+`bonanza_browser` and `model_core.NewDynamicMessageUnmarshalerFromName()` can process
 instances of templates whose arguments are known to the registry.
 
 Aliases are not recorded in descriptors yet, meaning that tools display
 instances using the canonical form of their types.
 
-## A generics-aware `object_format`
+## A generics-aware `object_type`
 
-`bonanza.model.format.Format` is changed to use type expressions:
+The type of the message contained in a referenced object is declared
+using the `object_type` field option, whose value is a
+`bonanza.encoding.protorecord.messagetype.Type`. In `.pr` files it is
+written as a type expression:
 
 ```
-message Format {
-  oneof format {
-    google.protobuf.Empty raw = 1;
-
-    // The payload contains a single message of the provided type.
-    bonanza.encoding.protorecord.messagetype.Type proto = 2;
-  }
-}
+bonanza.model.core.DecodableReference reference = 1
+    [(bonanza.model.core.object_type) = bonanza.encoding.protorecord.list.List<Element>];
 ```
 
-Payloads containing a list of messages don't need a separate format.
-They contain a single message of type
-`bonanza.encoding.protorecord.list.List<T>`, whose only field holds
-the elements.
+Every object contains a single message. Payloads containing a list of
+messages contain a message of type
+`bonanza.encoding.protorecord.list.List<T>`, whose only field holds the
+elements. Chunks of files contain a `google.protobuf.BytesValue`. As a
+record containing a single field doesn't store the offsets of its
+fields, this only adds a single byte (the presence mask) to every
+chunk.
+
+The same message is used to describe types in stored data, such as the
+`type` field of `TopLevelAny` and the `action_type` field of actions
+using the "executewithstorage" protocol.
 
 As `Type` is declared by `protorecord`, expansion substitutes type
-parameters in `object_format` options without knowing about them.
+parameters in `object_type` options without knowing about them.
 
-The native `model_format.Format` remains comparable using `==`, as it
-is an alias of `protorecord.Key[model_format_pb.FormatView]`. A key holds the
+Most Go code compares types using their canonical string form (e.g.,
+when selecting the computer function for an evaluation key). Where a
+comparable value holding the message is needed (e.g., the type of the
+action of `executewithstorage.Action`),
+`protorecord.Key[messagetype.TypeView]` is used. A key holds the
 marshaled form of a message as a string. As the encoding of messages is
 canonical, keys are equal if and only if the messages are. Only messages
 without links and without fields unknown to the schema can be converted
 to keys: `protorecord.Built` tracks this using a flag that propagates from
 fields to the messages containing them, and views provide
-`HasUnknownFields()`. This means that no separate canonical string form
-of type expressions is needed to compare formats. Such a form is only
-used for display purposes.
+`HasUnknownFields()`.
 
-The path form of formats used by `bonanza_browser` contains the
-marshaled `Format` message in base64 form, so that it does not need to
-be extended to support type arguments.
-`pkg/model/render` and `TopLevelAny` decoding resolve types through the
-registry, which handles type expressions as described above.
+`bonanza_browser` identifies the type of an object by the canonical
+string form of its type, which it resolves through the registry.
+References to objects whose type is unknown (e.g., those contained in
+a `bonanza.model.core.Opaque`) are displayed in raw form.
 
 This change is independent of templates. As a first step, `Type` only
-held the full name of a message, and `Format` and `object_format` were
-changed to use it. The package, the list of messages and type
-arguments were added together with templates.
+held the full name of a message, and the `object_format` option (whose
+value was a message with a oneof containing either a `Type` or a
+marker for raw data) was changed to use it. The package, the list of
+messages and type arguments were added together with templates. Once
+all objects contained a single message, `object_format` was replaced
+by `object_type`.
 
 ## B-trees and spillable messages as templates
 
@@ -758,9 +766,7 @@ message Node<TLeaf, TSummary> {
   message Parent {
     // Reference to an object containing the children of this node.
     bonanza.model.core.DecodableReference reference = 1 [
-      (bonanza.model.core.object_format) = {
-        proto: bonanza.encoding.protorecord.list.List<Node<TLeaf, TSummary>>
-      }
+      (bonanza.model.core.object_type) = bonanza.encoding.protorecord.list.List<Node<TLeaf, TSummary>>
     ];
 
     // Summary of the leaves contained in the children.
@@ -851,7 +857,7 @@ message Spillable<TOuter, TInner> {
     // Reference to an object containing a message of type TOuter,
     // in which the value of the field is stored inline.
     bonanza.model.core.DecodableReference spilled = 2 [
-      (bonanza.model.core.object_format) = { proto: TOuter }
+      (bonanza.model.core.object_type) = TOuter
     ];
   }
 }
@@ -1299,7 +1305,7 @@ which is typically:
 1. `model_parser.NewEncodedObjectParser()`, which decodes the object
    (e.g., decrypts and decompresses it).
 2. `model_parser.NewProtoObjectParser()` for `list_pb.ListView[...]`,
-   which calls `model_format.Proto.Unmarshal()`. This validates the
+   which calls `model_core.ViewUnmarshaler.Unmarshal()`. This validates the
    `List<T>` message and every element contained in it, and returns a
    view that refers to the decoded data. The elements are accessed as a
    `protorecord.RepeatedMessage` of views by calling `GetElements()`
@@ -1772,7 +1778,7 @@ An earlier version of this design marked messages as B-tree nodes using
 an option, and had `codegen` add the `Parent` message and the `parent`
 member of the `level` oneof. This requires the code generators to know
 about `bonanza.model.core.DecodableReference` and
-`bonanza.model.core.object_format`, coupling `protorecord` to the data
+`bonanza.model.core.object_type`, coupling `protorecord` to the data
 model. Every further pattern (e.g., spillable messages) would have
 needed another option with dedicated support in the code generators.
 Templates move this knowledge into schemas owned by the model layer.

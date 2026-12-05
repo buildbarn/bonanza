@@ -5,7 +5,6 @@ import (
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -152,7 +151,7 @@ func PackAny(messageType protorecord.Built[messagetype_pb.TypeView], builder pro
 // (e.g., by Unpatch()).
 func NewTopLevelAny(messageType protorecord.Built[messagetype_pb.TypeView], builder protorecord.PayloadBuilder) protorecord.Built[model_core_pb.TopLevelAnyView] {
 	return (&model_core_pb.TopLevelAnyBuilder{}).
-		SetFormat((&model_format_pb.FormatBuilder{}).SetProto(messageType).Build()).
+		SetType(messageType).
 		SetValue(protorecord.BuildPayload[[]byte](builder)).
 		Build()
 }

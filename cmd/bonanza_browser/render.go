@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/url"
 	"path"
 	"strconv"
 	"strings"
@@ -9,7 +10,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
 	browser_pb "bonanza.build/pkg/proto/browser"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -31,7 +31,7 @@ const messageRenderWidth = 100
 // is significantly narrower than the main column.
 const sidebarMessageRenderWidth = 40
 
-var binaryEncoderFullName = model_format.TypeName((model_encoding_pb.BinaryEncoderView{}).Type())
+var binaryEncoderFullName = messagetype_pb.Name((model_encoding_pb.BinaryEncoderView{}).Type())
 
 // messageRenderer renders Protobuf messages as HTML, either as JSON or
 // pretty printed. Any references to other objects contained in these
@@ -117,7 +117,7 @@ type typedView interface {
 
 // renderView renders a message that was obtained through a view.
 func (mr *messageRenderer) renderView(m model_core.Message[typedView, object.LocalReference]) []g.Node {
-	message, err := mr.renderer.Registry.DynamicMessageFromView(model_format.TypeName(m.Message.Type()), m.Message)
+	message, err := mr.renderer.Registry.DynamicMessageFromView(messagetype_pb.Name(m.Message.Type()), m.Message)
 	if err != nil {
 		return renderErrorAlert(err)
 	}
@@ -239,24 +239,22 @@ func (mr *messageRenderer) renderSegments(segments []render.Segment) []g.Node {
 		}
 
 		if link := segment.Link; link != nil && mr.basePath != "" {
-			if formatSegment, ok := model_format.ToPathSegment(link.ObjectFormat); ok {
-				// Links are styled uniformly, regardless
-				// of the role of the text.
-				href := path.Join(
-					mr.basePath,
-					model_core.DecodableLocalReferenceToString(link.Reference),
-					formatSegment,
-				) + "?format=" + mr.linkFormat
-				nodes = append(nodes, h.A(
-					append(
-						attributes,
-						h.Class("link link-accent"+secretClass),
-						h.Href(href),
-						g.Text(segment.Text),
-					)...,
-				))
-				continue
-			}
+			// Links are styled uniformly, regardless of the
+			// role of the text.
+			href := path.Join(
+				mr.basePath,
+				model_core.DecodableLocalReferenceToString(link.Reference),
+				url.PathEscape(link.ObjectType),
+			) + "?format=" + mr.linkFormat
+			nodes = append(nodes, h.A(
+				append(
+					attributes,
+					h.Class("link link-accent"+secretClass),
+					h.Href(href),
+					g.Text(segment.Text),
+				)...,
+			))
+			continue
 		}
 
 		if class := roleClasses[segment.Role] + secretClass; class != "" {

@@ -5,7 +5,8 @@ import (
 	"time"
 
 	"bonanza.build/pkg/encoding/protorecord"
-	model_format "bonanza.build/pkg/model/format"
+	model_core "bonanza.build/pkg/model/core"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
 
@@ -17,7 +18,7 @@ import (
 )
 
 type protoExecutor[
-	TAction model_format.ViewParser[TAction],
+	TAction model_core.ViewParser[TAction],
 	TEvent protorecord.PayloadBuilder,
 	TResult protorecord.PayloadBuilder,
 ] struct {
@@ -35,7 +36,7 @@ type protoExecutor[
 // bonanza.model.core.TopLevelAny, so that incorrectly routed requests
 // can be denied reliably.
 func NewProtoExecutor[
-	TAction model_format.ViewParser[TAction],
+	TAction model_core.ViewParser[TAction],
 	TEvent protorecord.PayloadBuilder,
 	TResult protorecord.PayloadBuilder,
 ](
@@ -53,10 +54,10 @@ func (e *protoExecutor[TAction, TEvent, TResult]) Execute(ctx context.Context, a
 	if err != nil {
 		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse action")
 	}
-	if actionType, expectedType := model_format.NewFormatFromView(actionAny.GetFormat()), model_format.NewProtoFormat((*new(TAction)).Type()); actionType != expectedType {
-		return nil, 0, 0, status.Errorf(codes.InvalidArgument, "Action is of type %#v, while %#v was expected", actionType.View().GetProto().String(), expectedType.View().GetProto().String())
+	if actionType, expectedType := actionAny.GetType().String(), messagetype_pb.Name((*new(TAction)).Type()); actionType != expectedType {
+		return nil, 0, 0, status.Errorf(codes.InvalidArgument, "Action is of type %#v, while %#v was expected", actionType, expectedType)
 	}
-	actionMessage, err := model_format.NewProto[TAction]().Unmarshal(actionAny.GetValue(), 0)
+	actionMessage, err := model_core.NewViewUnmarshaler[TAction]().Unmarshal(actionAny.GetValue(), 0)
 	if err != nil {
 		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse action")
 	}

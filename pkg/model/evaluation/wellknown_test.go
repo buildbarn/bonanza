@@ -7,11 +7,11 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
+
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/wrapperspb"
@@ -93,5 +93,9 @@ func marshalTestTopLevelAny[TMessage proto.Message, TReference any](m model_core
 func protoMessageType(descriptor protoreflect.MessageDescriptor) protorecord.Built[messagetype_pb.TypeView] {
 	packageName := string(descriptor.ParentFile().Package())
 	relativeName := strings.TrimPrefix(string(descriptor.FullName()), packageName+".")
-	return model_format.NewType(packageName, strings.Split(relativeName, ".")...)
+	var messages []protorecord.Built[messagetype_pb.Type_MessageView]
+	for _, messageName := range strings.Split(relativeName, ".") {
+		messages = append(messages, messagetype_pb.NewMessage(messageName))
+	}
+	return messagetype_pb.NewType(packageName, messages...)
 }

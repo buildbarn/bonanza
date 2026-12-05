@@ -18,7 +18,6 @@ import (
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_tag "bonanza.build/pkg/model/tag"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -70,7 +69,7 @@ type RecursiveComputerEvaluationQueuePicker[TReference object.BasicReference, TM
 	// processed with a higher concurrency than evaluation of keys
 	// that is CPU bound. Upon a cache miss, the key is moved to the
 	// queue returned with isCacheLookup unset to be evaluated.
-	PickQueue(keyFormat model_format.Format, isCacheLookup bool) *RecursiveComputerEvaluationQueue[TReference, TMetadata]
+	PickQueue(keyTypeName string, isCacheLookup bool) *RecursiveComputerEvaluationQueue[TReference, TMetadata]
 }
 
 // RecursiveComputer can be used to compute values, taking dependencies
@@ -466,17 +465,17 @@ func (rc *RecursiveComputer[TReference, TMetadata]) forceUnblockKeyState(ks *Key
 	rc.blockedKeys.remove(ks)
 }
 
-func (rc *RecursiveComputer[TReference, TMetadata]) getOrCreateKeyStateLocked(keyReference object.LocalReference, keyMessageFetcher messageFetcher[TReference, TMetadata], keyFormat model_format.Format) *KeyState[TReference, TMetadata] {
+func (rc *RecursiveComputer[TReference, TMetadata]) getOrCreateKeyStateLocked(keyReference object.LocalReference, keyMessageFetcher messageFetcher[TReference, TMetadata], keyTypeName string) *KeyState[TReference, TMetadata] {
 	ks, ok := rc.keys[keyReference]
 	if !ok {
 		// Brand new key.
 		ks = &KeyState[TReference, TMetadata]{
 			keyReference:      keyReference,
 			keyMessageFetcher: keyMessageFetcher,
-			isLookup:          rc.base.IsLookup(keyFormat),
+			isLookup:          rc.base.IsLookup(keyTypeName),
 			valueState:        initialValueState[TReference, TMetadata]{},
-			evaluationQueue:   rc.evaluationQueuePicker.PickQueue(keyFormat, false),
-			cacheLookupQueue:  rc.evaluationQueuePicker.PickQueue(keyFormat, true),
+			evaluationQueue:   rc.evaluationQueuePicker.PickQueue(keyTypeName, false),
+			cacheLookupQueue:  rc.evaluationQueuePicker.PickQueue(keyTypeName, true),
 		}
 		rc.keys[keyReference] = ks
 		rc.enqueueForEvaluation(ks)
@@ -510,7 +509,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) GetOrCreateKeyState(key mode
 		message: key,
 	}
 	rc.lock.Lock()
-	ks := rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, model_format.NewFormatFromView(key.Message.GetFormat()))
+	ks := rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, key.Message.GetType().String())
 	rc.lock.Unlock()
 	return ks, nil
 }
@@ -798,7 +797,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getCacheLookupTagKeyHash(ks 
 // object's contents without resolving the tag.
 func (rc *RecursiveComputer[TReference, TMetadata]) storeLookupResult(ctx context.Context, tagKeyHash model_tag.DecodableKeyHash, lookupResult model_core.PatchedMessage[*model_evaluation_cache_pb.LookupResultBuilder, TMetadata]) (TReference, error) {
 	createdLookupResult, err := model_core.MarshalAndEncodeKeyed(
-		lookupResult.ToMarshaler(model_format.Builder[*model_evaluation_cache_pb.LookupResultBuilder]{}),
+		lookupResult.ToMarshaler(model_core.BuilderMarshaler[*model_evaluation_cache_pb.LookupResultBuilder]{}),
 		rc.referenceFormat,
 		rc.cacheKeyedEncoder,
 		tagKeyHash.GetDecodingParameters(),
@@ -912,7 +911,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) resolveCachedKeys(ctx contex
 			// Key has not been requested before. Only
 			// consult the base computer in this case.
 			rc.lock.Lock()
-			ks = rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, model_format.NewFormatFromView(key.Message.GetFormat()))
+			ks = rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, key.Message.GetType().String())
 			rc.lock.Unlock()
 		}
 		keyStates = append(keyStates, ks)
@@ -1039,7 +1038,7 @@ func (e *recursivelyComputingEnvironment[TReference, TMetadata]) ReportProgress(
 	rc.lock.Unlock()
 }
 
-func (e *recursivelyComputingEnvironment[TReference, TMetadata]) getValueState(patchedKey model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata]) (*KeyState[TReference, TMetadata], valueState[TReference, TMetadata], model_format.Format) {
+func (e *recursivelyComputingEnvironment[TReference, TMetadata]) getValueState(patchedKey model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata]) (*KeyState[TReference, TMetadata], valueState[TReference, TMetadata], string) {
 	rc := e.computer
 	key := model_core.Unpatch(rc.objectManager, patchedKey)
 	keyReference, err := model_core.ComputeTopLevelMessageReference(key, rc.referenceFormat)
@@ -1053,10 +1052,10 @@ func (e *recursivelyComputingEnvironment[TReference, TMetadata]) getValueState(p
 	rc.lock.Lock()
 	defer rc.lock.Unlock()
 
-	ks := rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, model_format.NewFormatFromView(key.Message.GetFormat()))
+	ks := rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, key.Message.GetType().String())
 	if !ks.valueState.isEvaluated() {
 		e.missingDependencies[ks] = struct{}{}
-		return nil, nil, model_format.Format{}
+		return nil, nil, ""
 	}
 	if err := ks.valueState.getError(); err != nil {
 		// In case of failures we always assume that the
@@ -1068,12 +1067,12 @@ func (e *recursivelyComputingEnvironment[TReference, TMetadata]) getValueState(p
 			KeyState: ks,
 			Err:      err,
 		})
-		return nil, nil, model_format.Format{}
+		return nil, nil, ""
 	}
 	if ks.valueState.isVariableDependency() {
 		e.directVariableDependencies[ks] = struct{}{}
 	}
-	return ks, ks.valueState, model_format.NewFormatFromView(key.Message.GetFormat())
+	return ks, ks.valueState, key.Message.GetType().String()
 }
 
 // setDependencyError reports that a value derived from the value of a
@@ -1092,7 +1091,7 @@ func (e *recursivelyComputingEnvironment[TReference, TMetadata]) setDependencyEr
 	})
 }
 
-func (e *recursivelyComputingEnvironment[TReference, TMetadata]) GetValue(patchedKey model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata], valueUnmarshaler model_format.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference] {
+func (e *recursivelyComputingEnvironment[TReference, TMetadata]) GetValue(patchedKey model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata], valueUnmarshaler model_core.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference] {
 	ks, vs, _ := e.getValueState(patchedKey)
 	if vs == nil {
 		return model_core.TopLevelMessage[any, TReference]{}
@@ -1111,7 +1110,7 @@ func (e *recursivelyComputingEnvironment[TReference, TMetadata]) GetValue(patche
 }
 
 func (e *recursivelyComputingEnvironment[TReference, TMetadata]) GetObject(patchedKey model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata]) (any, bool) {
-	ks, vs, keyFormat := e.getValueState(patchedKey)
+	ks, vs, keyTypeName := e.getValueState(patchedKey)
 	if vs == nil {
 		return nil, false
 	}
@@ -1124,7 +1123,7 @@ func (e *recursivelyComputingEnvironment[TReference, TMetadata]) GetObject(patch
 		e.setError(err)
 		return nil, false
 	}
-	object, err := e.computer.base.ComputeObject(keyFormat, value)
+	object, err := e.computer.base.ComputeObject(keyTypeName, value)
 	if err != nil {
 		e.setDependencyError(ks, err)
 		return nil, false

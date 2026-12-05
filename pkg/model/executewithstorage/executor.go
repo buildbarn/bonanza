@@ -4,14 +4,16 @@ import (
 	"context"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
 	"bonanza.build/pkg/remoteworker"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
+
+	"google.golang.org/grpc/codes"
 )
 
 type executor struct {
@@ -49,6 +51,10 @@ func (e *executor) Execute(ctx context.Context, action model_executewithstorage_
 	if err != nil {
 		return nil, 0, 0, util.StatusWrap(err, "Invalid action reference")
 	}
+	actionType, err := protorecord.NewKeyFromView(action.GetActionType())
+	if err != nil {
+		return nil, 0, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Invalid action type")
+	}
 
 	executionEvents := make(chan *model_core.Decodable[object.LocalReference], 1)
 	storedAllExecutionEvents := make(chan struct{})
@@ -67,7 +73,7 @@ func (e *executor) Execute(ctx context.Context, action model_executewithstorage_
 			Action: Action[object.LocalReference]{
 				Reference: actionReference,
 				Encoders:  action.GetActionEncoders(),
-				Format:    model_format.NewFormatFromView(action.GetActionFormat()),
+				Type:      actionType,
 			},
 		},
 		executionTimeout,

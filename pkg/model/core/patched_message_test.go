@@ -10,7 +10,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -149,7 +148,7 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 		// with the reference renumbered to be top-level.
 		m3, err := model_core.UnmarshalOpaque(
 			model_core.NewMessage(opaque, object.OutgoingReferences[object.LocalReference](references)),
-			model_format.NewProto[model_filesystem_pb.FileContentsView](),
+			model_core.NewViewUnmarshaler[model_filesystem_pb.FileContentsView](),
 		)
 		require.NoError(t, err)
 		protorecordtest.RequireEqual(t, (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).

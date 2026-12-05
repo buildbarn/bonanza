@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	testmessages_pb "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
@@ -20,7 +21,6 @@ import (
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	model_tag_pb "bonanza.build/pkg/proto/model/tag"
@@ -46,7 +46,6 @@ func newTestRegistry(t *testing.T) *reflection.Registry {
 		model_executewithstorage_pb.ExecutewithstorageFileDescriptor,
 		model_fetch_pb.FetchFileDescriptor,
 		model_filesystem_pb.FilesystemFileDescriptor,
-		model_format_pb.FormatFileDescriptor,
 		model_initialsizeclass_pb.InitialsizeclassFileDescriptor,
 		model_starlark_pb.StarlarkFileDescriptor,
 		model_tag_pb.TagFileDescriptor,
@@ -204,15 +203,15 @@ func TestDescriptorsValid(t *testing.T) {
 func TestRegistryConflicts(t *testing.T) {
 	// Files declaring the same messages should be rejected.
 	duplicateData, _, err := codegen.MarshalFileDescriptor(&codegen.FileDescriptorData{
-		Messages: []codegen.MessageDescriptorData{{FullName: "bonanza.model.format.Format"}},
+		Messages: []codegen.MessageDescriptorData{{FullName: "bonanza.encoding.protorecord.messagetype.Type"}},
 	})
 	require.NoError(t, err)
 	duplicate := reflection.NewFileDescriptor(string(duplicateData))
-	_, err = reflection.NewRegistry(model_format_pb.FormatFileDescriptor, duplicate)
-	require.ErrorContains(t, err, "bonanza.model.format.Format is declared multiple times")
+	_, err = reflection.NewRegistry(messagetype_pb.MessagetypeFileDescriptor, duplicate)
+	require.ErrorContains(t, err, "bonanza.encoding.protorecord.messagetype.Type is declared multiple times")
 
 	// Adding the same file multiple times is permitted.
-	_, err = reflection.NewRegistry(model_format_pb.FormatFileDescriptor, model_core_pb.CoreFileDescriptor, model_format_pb.FormatFileDescriptor)
+	_, err = reflection.NewRegistry(messagetype_pb.MessagetypeFileDescriptor, model_core_pb.CoreFileDescriptor, messagetype_pb.MessagetypeFileDescriptor)
 	require.NoError(t, err)
 }
 

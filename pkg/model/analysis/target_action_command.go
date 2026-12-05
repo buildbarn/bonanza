@@ -16,7 +16,6 @@ import (
 	"bonanza.build/pkg/model/core/spill"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
@@ -661,7 +660,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
+		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		actionEncoders.Encoder,
 	)

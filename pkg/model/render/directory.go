@@ -9,7 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/utf8stat"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -46,7 +46,7 @@ type externalDirectory struct {
 	index  uint32
 }
 
-var directoryEntryParentFullName = model_format.TypeName((model_filesystem_pb.DirectoryEntry_ParentView{}).Type())
+var directoryEntryParentFullName = messagetype_pb.Name((model_filesystem_pb.DirectoryEntry_ParentView{}).Type())
 
 func directoryErrorf(format string, args ...any) []Doc {
 	return []Doc{Styled(RoleError, fmt.Sprintf(format, args...))}
@@ -200,13 +200,13 @@ func renderDirectoryRows(dirMessage model_core.Message[[]model_filesystem_pb.Dir
 					case leaf.WhichKind() == model_filesystem_pb.FilePart_ChunkReference_case:
 						pathDoc = fieldReferenceLink(
 							model_core.Nested(dirMessage, leaf.GetChunkReference()),
-							model_format.TypeName((model_filesystem_pb.FilePartView{}).Type()), "chunkReference",
+							messagetype_pb.Name((model_filesystem_pb.FilePartView{}).Type()), "chunkReference",
 							pathDoc,
 						)
 					case contents.WhichLevel() == model_core_btree_pb.Node_Parent_case:
 						pathDoc = fieldReferenceLink(
 							model_core.Nested(dirMessage, contents.GetParent().GetReference()),
-							model_format.TypeName((model_filesystem_pb.FileContents_ParentView{}).Type()), "reference",
+							messagetype_pb.Name((model_filesystem_pb.FileContents_ParentView{}).Type()), "reference",
 							pathDoc,
 						)
 					}

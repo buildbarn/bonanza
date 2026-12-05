@@ -175,14 +175,14 @@ message LogTiming {
   // If set, this element is a parent, and the elements belonging to the
   // subtree are stored in a separate object.
   bonanza.model.core.DecodableReference parent_reference = 3
-      [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.command.LogTiming> }];
+      [(bonanza.model.core.object_type) = bonanza.encoding.protorecord.list.List<bonanza.model.command.LogTiming>];
 }
 
 message Action {
   // Reference of the Command message, which is a specification of the
   // process to launch and files to capture.
   bonanza.model.core.DecodableReference command_reference = 1
-      [(bonanza.model.core.object_format) = { proto: .bonanza.model.command.Command }];
+      [(bonanza.model.core.object_type) = .bonanza.model.command.Command];
 
   // Files that are used by the process to launch, and should be
   // instantiated on the file system prior to execution.
@@ -205,7 +205,7 @@ message Result {
   // output files that were generated. The Outputs message is encoded
   // the same way as directories.
   bonanza.model.core.DecodableReference outputs_reference = 3
-      [(bonanza.model.core.object_format) = { proto: .bonanza.model.command.Outputs }];
+      [(bonanza.model.core.object_type) = .bonanza.model.command.Outputs];
 
   // Details that are specific to the kind of worker used. For example,
   // on POSIX-like systems this could contain a message with

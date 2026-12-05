@@ -16,7 +16,6 @@ import (
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	"bonanza.build/pkg/model/render"
 	model_starlark "bonanza.build/pkg/model/starlark"
@@ -134,7 +133,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 	if err != nil {
 		return 0, err
 	}
-	queryResult, err := model_core.UnmarshalOpaque(opaqueValue, model_format.NewProto[model_analysis_pb.QueryResult_ValueView]())
+	queryResult, err := model_core.UnmarshalOpaque(opaqueValue, model_core.NewViewUnmarshaler[model_analysis_pb.QueryResult_ValueView]())
 	if err != nil {
 		return 0, fmt.Errorf("failed to unmarshal value: %w", err)
 	}

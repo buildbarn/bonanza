@@ -4,6 +4,7 @@ package bonanza.model.core.spill.testmessages;
 
 import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
+import "google/protobuf/wrappers.proto";
 
 // A message containing multiple fields that may be spilled.
 message Outer {
@@ -19,5 +20,5 @@ message Inner {
   bytes data = 1;
 
   bonanza.model.core.DecodableReference child = 2
-      [(bonanza.model.core.object_format) = { raw: {} }];
+      [(bonanza.model.core.object_type) = google.protobuf.BytesValue];
 }

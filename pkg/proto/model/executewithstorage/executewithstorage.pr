@@ -1,8 +1,8 @@
 package bonanza.model.executewithstorage;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/messagetype/messagetype.proto";
 import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/encoding/encoding.proto";
-import "bonanza.build/pkg/proto/model/format/format.proto";
 import "bonanza.build/pkg/proto/storage/object/object.proto";
 
 // Unlike REv2, our remote execution and remote worker protocols are
@@ -37,9 +37,10 @@ message Action {
   // cannot be empty, no object is stored in that case.
   bonanza.model.core.WeakDecodableReference action_reference = 3;
 
-  // The format of the data contained in the action object. This can be
-  // used by workers to reject actions that they are unable to process.
-  bonanza.model.format.Format action_format = 4;
+  // The type of the message contained in the action object. This can
+  // be used by workers to reject actions that they are unable to
+  // process.
+  bonanza.encoding.protorecord.messagetype.Type action_type = 4;
 }
 
 // Execution event that is emitted by a worker while an action is being

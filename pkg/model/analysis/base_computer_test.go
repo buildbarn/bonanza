@@ -14,7 +14,6 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -228,7 +227,7 @@ func newMessage[TMessage any](
 	)
 }
 
-func newBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.PayloadBuilder](
+func newBuilderView[TView model_core.ViewParser[TView], TBuilder protorecord.PayloadBuilder](
 	builder func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) TBuilder,
 ) model_core.Message[TView, model_core.CreatedObjectTree] {
 	return testMessageBuilderView[TView](newMessage(builder))
@@ -301,14 +300,14 @@ func newTestTargetVariant(aspects []*model_starlark_pb.AppliedAspectBuilder) *mo
 	return variant
 }
 
-func testMessageBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.PayloadBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
+func testMessageBuilderView[TView model_core.ViewParser[TView], TBuilder protorecord.PayloadBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
 	if !m.IsSet() {
 		return model_core.Message[TView, TReference]{}
 	}
 	return model_core.Nested(m, testBuilderView[TView](m.Message))
 }
 
-func testBuilderView[TView model_format.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
+func testBuilderView[TView model_core.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
 	return util.Must(protorecord.Parse[TView](util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](builder))), protorecord.UnknownLinkTableSize))
 }
 

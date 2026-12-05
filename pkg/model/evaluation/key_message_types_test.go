@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 
 	"github.com/buildbarn/bb-storage/pkg/testutil"
@@ -16,27 +16,27 @@ import (
 
 func TestGetValueMessageDescriptor(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
-		descriptor, err := evaluation.GetValueMessageDescriptor(analysisRegistry, model_format.TypeName((model_analysis_pb.RawActionResult_KeyView{}).Type()))
+		descriptor, err := evaluation.GetValueMessageDescriptor(analysisRegistry, messagetype_pb.Name((model_analysis_pb.RawActionResult_KeyView{}).Type()))
 		require.NoError(t, err)
-		require.Equal(t, model_format.TypeName((model_analysis_pb.RawActionResult_ValueView{}).Type()), descriptor.FullName())
+		require.Equal(t, messagetype_pb.Name((model_analysis_pb.RawActionResult_ValueView{}).Type()), descriptor.FullName())
 	})
 
 	t.Run("NotAKey", func(t *testing.T) {
-		_, err := evaluation.GetValueMessageDescriptor(analysisRegistry, model_format.TypeName((model_analysis_pb.RawActionResult_ValueView{}).Type()))
+		_, err := evaluation.GetValueMessageDescriptor(analysisRegistry, messagetype_pb.Name((model_analysis_pb.RawActionResult_ValueView{}).Type()))
 		require.EqualError(t, err, "key message type \"bonanza.model.analysis.RawActionResult.Value\" is not named \"Key\"")
 	})
 }
 
 func TestGetProgressMessageDescriptor(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
-		descriptor, err := evaluation.GetProgressMessageDescriptor(analysisRegistry, model_format.TypeName((model_analysis_pb.RawActionResult_KeyView{}).Type()))
+		descriptor, err := evaluation.GetProgressMessageDescriptor(analysisRegistry, messagetype_pb.Name((model_analysis_pb.RawActionResult_KeyView{}).Type()))
 		require.NoError(t, err)
-		require.Equal(t, model_format.TypeName((model_analysis_pb.RawActionResult_ProgressView{}).Type()), descriptor.FullName())
+		require.Equal(t, messagetype_pb.Name((model_analysis_pb.RawActionResult_ProgressView{}).Type()), descriptor.FullName())
 	})
 
 	t.Run("NoProgress", func(t *testing.T) {
 		// Not all keys report progress.
-		_, err := evaluation.GetProgressMessageDescriptor(analysisRegistry, model_format.TypeName((model_analysis_pb.ActionEncoders_KeyView{}).Type()))
+		_, err := evaluation.GetProgressMessageDescriptor(analysisRegistry, messagetype_pb.Name((model_analysis_pb.ActionEncoders_KeyView{}).Type()))
 		testutil.RequireEqualStatus(t, status.Error(codes.NotFound, "Message type \"bonanza.model.analysis.ActionEncoders.Progress\" not found"), err)
 	})
 

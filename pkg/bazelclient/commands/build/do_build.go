@@ -33,11 +33,11 @@ import (
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	"bonanza.build/pkg/model/render"
 	browser_pb "bonanza.build/pkg/proto/browser"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
@@ -947,12 +947,11 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		instanceName.AsURLSafeComponent(),
 		referenceFormat.ToProto().String(),
 	}
-	evaluationActionObjectFormat := model_format.NewProto[model_evaluation_pb.ActionView]().Format()
-	evaluationActionPathSegment, _ := model_format.ToPathSegment(evaluationActionObjectFormat)
+	evaluationActionType := model_evaluation_pb.ActionView{}.Type()
 	if actionURL, ok := browser.getURL(
 		slices.Concat(
 			objectPathPrefix,
-			[]string{actionReferenceStr, evaluationActionPathSegment},
+			[]string{actionReferenceStr, messagetype_pb.Name(evaluationActionType)},
 		)...,
 	); ok {
 		actionLink = formatted.Link(actionURL, actionLink)
@@ -1007,7 +1006,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		&model_executewithstorage.Action[object.LocalReference]{
 			Reference: &decodableActionReference,
 			Encoders:  evaluationEncoders,
-			Format:    evaluationActionObjectFormat,
+			Type:      util.Must(protorecord.NewKey(evaluationActionType)),
 		},
 		encryptedaction_pb.Action_AdditionalData_builder{
 			ExecutionTimeout: &durationpb.Duration{Seconds: 24 * 60 * 60},
@@ -1075,7 +1074,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 
 		longestType := 0
 		for evaluatingKey := range progress.Message.GetOldestEvaluatingKeys().Values() {
-			if l := len(getAbbreviatedTypeName(evaluatingKey.GetKey().GetValue().GetFormat().GetProto().String())); longestType < l {
+			if l := len(getAbbreviatedTypeName(evaluatingKey.GetKey().GetValue().GetType().String())); longestType < l {
 				longestType = l
 			}
 		}
@@ -1096,7 +1095,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 							/* outcomesReference = */ nil,
 							longestType,
 						),
-						evaluatingKey.GetKey().GetValue().GetFormat().GetProto().String(),
+						evaluatingKey.GetKey().GetValue().GetType().String(),
 						evaluatingKey.GetProgress(),
 						&messageFormatter,
 						messageColumns,
@@ -1191,7 +1190,7 @@ func formatEvaluatingKeyProgress(line formatted.Node, keyTypeName string, marsha
 	}
 	// Progress messages are reported without any outgoing
 	// references.
-	progress, err := model_format.NewDynamic(progressMessageDescriptor).Unmarshal(marshaledProgress, 0)
+	progress, err := model_core.NewDynamicMessageUnmarshaler(progressMessageDescriptor).Unmarshal(marshaledProgress, 0)
 	if err != nil {
 		return line
 	}
@@ -1231,7 +1230,7 @@ func plainTextWidth(n formatted.Node) int {
 // formatKey formats an evaluation key on a single line, prefixed with
 // its abbreviated type.
 func formatKey(namespace object.Namespace, keyAny model_core.Message[model_core_pb.AnyView, object.LocalReference], messageFormatter *messageFormatter, browser *browserLinker, outcomesReference *model_core.Decodable[object.LocalReference], longestType int) formatted.Node {
-	abbreviatedType := getAbbreviatedTypeName(keyAny.Message.GetValue().GetFormat().GetProto().String())
+	abbreviatedType := getAbbreviatedTypeName(keyAny.Message.GetValue().GetType().String())
 	abbreviatedTypeNode := formatted.Text(abbreviatedType)
 	var body formatted.Node
 	if flattenedKey, err := model_core.FlattenAny(keyAny); err != nil {
@@ -1274,7 +1273,7 @@ func printStackTrace(namespace object.Namespace, stackTraceKeys model_core.Messa
 
 		longestType := 0
 		for keyAny := range stackTraceKeys.Message.Values() {
-			if l := len(getAbbreviatedTypeName(keyAny.GetValue().GetFormat().GetProto().String())); longestType < l {
+			if l := len(getAbbreviatedTypeName(keyAny.GetValue().GetType().String())); longestType < l {
 				longestType = l
 			}
 		}

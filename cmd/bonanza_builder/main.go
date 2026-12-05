@@ -13,7 +13,6 @@ import (
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	"bonanza.build/pkg/proto/configuration/bonanza_builder"
@@ -231,25 +230,25 @@ type queues[TReference object.BasicReference, TMetadata model_core.ReferenceMeta
 	remote model_evaluation.RecursiveComputerEvaluationQueues[TReference, TMetadata]
 }
 
-func (q *queues[TReference, TMetadata]) PickQueue(keyFormat model_format.Format, isCacheLookup bool) *model_evaluation.RecursiveComputerEvaluationQueue[TReference, TMetadata] {
+func (q *queues[TReference, TMetadata]) PickQueue(keyTypeName string, isCacheLookup bool) *model_evaluation.RecursiveComputerEvaluationQueue[TReference, TMetadata] {
 	if isCacheLookup {
 		// Cache lookups mostly wait for storage. Process them
 		// with the higher concurrency used for remote calls, so
 		// that they don't occupy the slots for CPU bound
 		// evaluation.
-		return q.remote.PickQueue(keyFormat, isCacheLookup)
+		return q.remote.PickQueue(keyTypeName, isCacheLookup)
 	}
-	switch keyFormat.View().GetProto().String() {
+	switch keyTypeName {
 	case "bonanza.model.analysis.HttpFileContents.Key",
 		"bonanza.model.analysis.RawActionResult.Key":
 		// Run evaluation steps that call into the remote
 		// execution client with a higher concurrency.
-		return q.remote.PickQueue(keyFormat, isCacheLookup)
+		return q.remote.PickQueue(keyTypeName, isCacheLookup)
 	}
 
 	// Run all other evaluation steps that run locally with a lower
 	// concurrency.
-	return q.local.PickQueue(keyFormat, isCacheLookup)
+	return q.local.PickQueue(keyTypeName, isCacheLookup)
 }
 
 func (q *queues[TReference, TMetadata]) ProcessAllEvaluatableKeys(group program.Group, computer *model_evaluation.RecursiveComputer[TReference, TMetadata]) {

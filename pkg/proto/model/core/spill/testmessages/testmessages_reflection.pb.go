@@ -5,12 +5,13 @@ package testmessages
 
 import (
 	reflection "bonanza.build/pkg/encoding/protorecord/reflection"
+	wellknown "bonanza.build/pkg/encoding/protorecord/wellknown"
 	core "bonanza.build/pkg/proto/model/core"
 	spill "bonanza.build/pkg/proto/model/core/spill"
 )
 
 const rawTestmessagesFileDescriptor = "" +
-	"\x16T\x03\x02\x00\xca\x00" +
+	"\x16\xcc\x03\x02\x00\xca\x00" +
 	"\f\xae\x00bonanza.model.core.spill.testmessages.Outer\x06\x12.J" +
 	"\x1c\x10\x14name\x01\n" +
 	"\xdc\b\x04\b\f\x12a\x02\r\x02\x02\x00" +
@@ -21,9 +22,9 @@ const rawTestmessagesFileDescriptor = "" +
 	"\b\x01" +
 	"\f\xae\x00bonanza.model.core.spill.testmessages.Inner\x02\x12" +
 	"\x1c\x10\x14data\x01\v" +
-	"\xdc\x03\x14\x18\x1c $child\x02\r\x01\x01" +
-	"\f\x80bonanza.model.core.object_format\x04bonanza.model.core.spill.test" +
-	"messages"
+	"\xdc\x03\x14\x00\x18\x00\x1c\x00 \x00$\x00child\x02\r\x01\x01" +
+	"\fxbonanza.model.core.object_type\f<google.protobuf\x04BytesValuebona" +
+	"nza.model.core.spill.testmessages"
 
 // TestmessagesFileDescriptor contains the schema of bonanza.build/pkg/proto/model/core/spill/testmessages/testmessages.pr.
-var TestmessagesFileDescriptor = reflection.NewFileDescriptor(rawTestmessagesFileDescriptor, core.CoreFileDescriptor, spill.SpillFileDescriptor)
+var TestmessagesFileDescriptor = reflection.NewFileDescriptor(rawTestmessagesFileDescriptor, core.CoreFileDescriptor, spill.SpillFileDescriptor, wellknown.WrappersFileDescriptor)

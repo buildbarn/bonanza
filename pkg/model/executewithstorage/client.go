@@ -7,7 +7,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
@@ -32,7 +32,7 @@ import (
 type Action[TReference any] struct {
 	Reference *model_core.Decodable[TReference]
 	Encoders  protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]
-	Format    model_format.Format
+	Type      protorecord.Key[messagetype_pb.TypeView]
 }
 
 // NamespacedAction is an Action whose object, and any objects it
@@ -77,7 +77,7 @@ func (c *client) RunAction(
 	actionMessage := (&model_executewithstorage_pb.ActionBuilder{}).
 		SetNamespace(action.Namespace.ToBuilder().Build()).
 		SetActionReference(model_core.OptionalDecodableLocalReferenceToWeakBuilder(action.Reference).Build()).
-		SetActionFormat(action.Format.Built()).
+		SetActionType(action.Type.Built()).
 		SetActionEncoders(protorecord.NewEmbedded(action.Encoders, func(int) *int { panic("binary encoder configurations cannot contain links") }))
 
 	var resultMessage model_executewithstorage_pb.ResultView

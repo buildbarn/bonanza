@@ -5,9 +5,9 @@ package executewithstorage
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	core "bonanza.build/pkg/proto/model/core"
 	encoding "bonanza.build/pkg/proto/model/encoding"
-	format "bonanza.build/pkg/proto/model/format"
 	object "bonanza.build/pkg/proto/storage/object"
 )
 
@@ -16,7 +16,7 @@ type ActionBuilder struct {
 	f1    protorecord.Built[object.NamespaceView]
 	f2    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
 	f3    protorecord.Built[core.WeakDecodableReferenceView]
-	f4    protorecord.Built[format.FormatView]
+	f4    protorecord.Built[messagetype.TypeView]
 	state uint8
 }
 
@@ -44,8 +44,8 @@ func (b *ActionBuilder) SetActionReference(value protorecord.Built[core.WeakDeco
 	return b
 }
 
-// SetActionFormat sets field action_format. Providing an unset value clears the field.
-func (b *ActionBuilder) SetActionFormat(value protorecord.Built[format.FormatView]) *ActionBuilder {
+// SetActionType sets field action_type. Providing an unset value clears the field.
+func (b *ActionBuilder) SetActionType(value protorecord.Built[messagetype.TypeView]) *ActionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f4 = value
 	return b
@@ -61,8 +61,8 @@ func (b *ActionBuilder) HasActionReference() bool {
 	return b.f3.IsSet()
 }
 
-// HasActionFormat returns whether field action_format is set.
-func (b *ActionBuilder) HasActionFormat() bool {
+// HasActionType returns whether field action_type is set.
+func (b *ActionBuilder) HasActionType() bool {
 	return b.f4.IsSet()
 }
 

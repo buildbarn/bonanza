@@ -6,7 +6,6 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
 )
@@ -34,8 +33,8 @@ var ErrMissingDependency = errors.New("missing dependency")
 // anything other than the value.
 type Computer[TReference any, TMetadata model_core.ReferenceMetadata] interface {
 	ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[protorecord.Message], TMetadata], error)
-	ComputeObject(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, TReference]) (any, error)
-	IsLookup(keyFormat model_format.Format) bool
+	ComputeObject(keyTypeName string, value model_core.TopLevelMessage[[]byte, TReference]) (any, error)
+	IsLookup(keyTypeName string) bool
 }
 
 // ComputerForTesting is used to generate mocks that are used by

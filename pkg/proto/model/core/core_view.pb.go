@@ -6,7 +6,6 @@ package core
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
-	format "bonanza.build/pkg/proto/model/format"
 )
 
 // Reference is the index of link bonanza.model.core.Reference, referring to
@@ -271,8 +270,8 @@ func (TopLevelAnyView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[format.FormatView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.model.core.TopLevelAny", "format", err)
+			if err := protorecord.ValidateMessageField[messagetype.TypeView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return protorecord.FieldError("bonanza.model.core.TopLevelAny", "type", err)
 			}
 		case 2:
 			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
@@ -294,9 +293,9 @@ func (TopLevelAnyView) validate(r protorecord.Region, maximumDepth, linkTableSiz
 	return nil
 }
 
-// GetFormat returns the value of field format.
-func (v TopLevelAnyView) GetFormat() format.FormatView {
-	return format.FormatView{Message: protorecord.GetRecordMessage(v.Message, 1)}
+// GetType returns the value of field type.
+func (v TopLevelAnyView) GetType() messagetype.TypeView {
+	return messagetype.TypeView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetValue returns the value of field value.
@@ -324,7 +323,7 @@ func (v TopLevelAnyView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return format.FormatView{Message: element}.HasUnknownFields()
+			return messagetype.TypeView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})

@@ -11,7 +11,6 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
@@ -139,7 +138,7 @@ func (mt *mergedDirectoryTester) contents(tree testTree) model_core.Message[prot
 // directoryEntriesFromData parses the top level of a directory's
 // B-tree that is stored in a List<DirectoryEntry> message.
 func directoryEntriesFromData(t *testing.T, data []byte) protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView] {
-	entries, err := model_format.NewProto[list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]().Unmarshal(data, protorecord.UnknownLinkTableSize)
+	entries, err := model_core.NewViewUnmarshaler[list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]().Unmarshal(data, protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
 	return entries.GetElements()
 }

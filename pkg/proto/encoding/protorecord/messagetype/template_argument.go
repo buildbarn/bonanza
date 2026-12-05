@@ -67,3 +67,10 @@ func appendType(b *strings.Builder, v TypeView) {
 		}
 	}
 }
+
+// Name returns the canonical string form of a type, as returned by
+// TypeView.String(). It can be applied to the values returned by the
+// Type() methods of generated views.
+func Name(t protorecord.Built[TypeView]) string {
+	return protorecord.ToView(t).String()
+}

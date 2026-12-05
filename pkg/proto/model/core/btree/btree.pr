@@ -15,7 +15,7 @@ message Node<TLeaf, TSummary> {
   message Parent {
     // Reference to an object containing the children of this node.
     bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<Node<TLeaf, TSummary>> }];
+        [(bonanza.model.core.object_type) = bonanza.encoding.protorecord.list.List<Node<TLeaf, TSummary>>];
 
     // Summary of the leaves contained in the children.
     TSummary summary = 2;

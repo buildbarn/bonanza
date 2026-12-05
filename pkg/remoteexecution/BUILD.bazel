@@ -12,7 +12,7 @@ go_library(
     deps = [
         "//pkg/encoding/protorecord",
         "//pkg/encryptedaction",
-        "//pkg/model/format",
+        "//pkg/model/core",
         "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/encryptedaction",
         "//pkg/proto/model/core",

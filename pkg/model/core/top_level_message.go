@@ -4,9 +4,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/varint"
-	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -51,7 +49,7 @@ func NewSimpleTopLevelMessage[TReference, TMessage any](m TMessage) TopLevelMess
 
 // ToMarshaler converts a TopLevelMessage to one that is marshalable,
 // using a given marshaler.
-func (m TopLevelMessage[TMessage, TReference]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) TopLevelMessage[protorecord.PayloadBuilder, TReference] {
+func (m TopLevelMessage[TMessage, TReference]) ToMarshaler(marshaler Marshaler[TMessage]) TopLevelMessage[protorecord.PayloadBuilder, TReference] {
 	return NewTopLevelMessage(marshaler.NewMarshaler(m.Message), m.OutgoingReferences)
 }
 
@@ -81,7 +79,7 @@ func MarshalTopLevelMessage[TMessage interface{ Raw() []byte }, TReference objec
 // UnmarshalTopLevelMessage performs the inverse of
 // MarshalTopLevelMessage. It can be used to convert a byte sequence to
 // a view of a top-level message.
-func UnmarshalTopLevelMessage[TMessage any](referenceFormat object.ReferenceFormat, data []byte, unmarshaler model_format.Unmarshaler[TMessage]) (TopLevelMessage[TMessage, object.LocalReference], error) {
+func UnmarshalTopLevelMessage[TMessage any](referenceFormat object.ReferenceFormat, data []byte, unmarshaler Unmarshaler[TMessage]) (TopLevelMessage[TMessage, object.LocalReference], error) {
 	// Extract the leading number of outgoing references.
 	degree, n := varint.ConsumeForward[uint](data)
 	if n < 0 {
@@ -116,11 +114,7 @@ func UnmarshalTopLevelMessage[TMessage any](referenceFormat object.ReferenceForm
 // within are accessible. The payload must consist of a single message,
 // whose type is contained in the provided registry.
 func UnmarshalTopLevelAny[TReference any](registry *reflection.Registry, m TopLevelMessage[model_core_pb.TopLevelAnyView, TReference]) (TopLevelMessage[reflection.DynamicMessage, TReference], error) {
-	format := m.Message.GetFormat()
-	if format.WhichFormat() != model_format_pb.Format_Proto_case {
-		return TopLevelMessage[reflection.DynamicMessage, TReference]{}, status.Error(codes.InvalidArgument, "Format does not describe a single message")
-	}
-	unmarshaler, err := model_format.NewDynamicFromName(registry, format.GetProto().String())
+	unmarshaler, err := NewDynamicMessageUnmarshalerFromName(registry, m.Message.GetType().String())
 	if err != nil {
 		return TopLevelMessage[reflection.DynamicMessage, TReference]{}, err
 	}

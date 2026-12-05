@@ -6,11 +6,11 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -268,7 +268,7 @@ func newReferencesPatcher[TMetadata ReferenceMetadata](
 
 // ToMarshaler converts a PatchedMessage to one that is marshalable,
 // using a given marshaler.
-func (m PatchedMessage[TMessage, TMetadata]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) PatchedMessage[protorecord.PayloadBuilder, TMetadata] {
+func (m PatchedMessage[TMessage, TMetadata]) ToMarshaler(marshaler Marshaler[TMessage]) PatchedMessage[protorecord.PayloadBuilder, TMetadata] {
 	return NewPatchedMessage(marshaler.NewMarshaler(m.Message), m.Patcher)
 }
 

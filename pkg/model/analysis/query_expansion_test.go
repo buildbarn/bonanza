@@ -17,7 +17,6 @@ import (
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -195,7 +194,7 @@ func TestQueryExpansion(t *testing.T) {
 	// were encountered.
 	targetLabelReader := model_parser.LookupParsedObjectReader(
 		bct.parsedObjectPoolIngester,
-		model_parser.NewFormatObjectParser[model_core.CreatedObjectTree](model_format.NewProto[list_pb.ListView[model_analysis_pb.TargetLabelListView]]()),
+		model_parser.NewUnmarshalingObjectParser[model_core.CreatedObjectTree](model_core.NewViewUnmarshaler[list_pb.ListView[model_analysis_pb.TargetLabelListView]]()),
 	)
 	readTargetLabels := func(t *testing.T, value model_core.PatchedMessage[*model_analysis_pb.QueryExpansion_ValueBuilder, model_core.CreatedObjectTree]) ([]string, int) {
 		parentsSeen := 0

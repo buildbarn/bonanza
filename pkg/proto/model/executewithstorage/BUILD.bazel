@@ -7,9 +7,9 @@ pr_library(
     importpath = "bonanza.build/pkg/proto/model/executewithstorage",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/proto/encoding/protorecord/messagetype:messagetype_proto",
         "//pkg/proto/model/core:core_pr",
         "//pkg/proto/model/encoding:encoding_proto",
-        "//pkg/proto/model/format:format_proto",
         "//pkg/proto/storage/object:object_proto",
     ],
 )
@@ -20,9 +20,9 @@ go_pr_library(
     pr = ":executewithstorage_pr",
     visibility = ["//visibility:public"],
     deps = [
+        "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/model/core",
         "//pkg/proto/model/encoding",
-        "//pkg/proto/model/format",
         "//pkg/proto/storage/object",
     ],
 )

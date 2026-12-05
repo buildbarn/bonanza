@@ -32,7 +32,7 @@ message Spillable<TOuter, TInner> {
     // Reference to a spill object, containing a message of type
     // TOuter, in which the value of the field is stored inline.
     bonanza.model.core.DecodableReference spilled = 2
-        [(bonanza.model.core.object_format) = { proto: TOuter }];
+        [(bonanza.model.core.object_type) = TOuter];
   }
 }
 

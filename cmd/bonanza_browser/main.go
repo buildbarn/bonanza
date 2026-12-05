@@ -19,7 +19,6 @@ import (
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	model_tag_pb "bonanza.build/pkg/proto/model/tag"
@@ -96,7 +95,6 @@ func main() {
 			model_executewithstorage_pb.ExecutewithstorageFileDescriptor,
 			model_fetch_pb.FetchFileDescriptor,
 			model_filesystem_pb.FilesystemFileDescriptor,
-			model_format_pb.FormatFileDescriptor,
 			model_initialsizeclass_pb.InitialsizeclassFileDescriptor,
 			model_starlark_pb.StarlarkFileDescriptor,
 			model_tag_pb.TagFileDescriptor,

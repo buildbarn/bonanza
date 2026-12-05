@@ -1,4 +1,4 @@
-package format
+package core
 
 import (
 	"bonanza.build/pkg/encoding/protorecord"
@@ -16,27 +16,21 @@ type ViewParser[T any] interface {
 	Type() protorecord.Built[messagetype_pb.TypeView]
 }
 
-// Proto is an Unmarshaler for payloads containing a single Protobuf
+// ViewUnmarshaler is an Unmarshaler for payloads containing a single
 // message, returning a read-only view of the message instead of
 // unmarshaling it. As it is an empty struct, it can be used to uniquely
 // identify parsers (e.g., by model_parser.ParsedObjectPool). Instances
-// can be created using NewProto().
-type Proto[T ViewParser[T]] struct{}
+// can be created using NewViewUnmarshaler().
+type ViewUnmarshaler[T ViewParser[T]] struct{}
 
-// NewProto creates a Proto for payloads containing a single message,
-// for which a view of type T is generated.
-func NewProto[T ViewParser[T]]() Proto[T] {
-	return Proto[T]{}
+// NewViewUnmarshaler creates a ViewUnmarshaler for payloads containing
+// a single message, for which a view of type T is generated.
+func NewViewUnmarshaler[T ViewParser[T]]() ViewUnmarshaler[T] {
+	return ViewUnmarshaler[T]{}
 }
 
-// Format returns the format of the payloads.
-func (Proto[T]) Format() Format {
-	var zero T
-	return NewProtoFormat(zero.Type())
-}
-
-// Unmarshal returns a view of a Protobuf message.
-func (Proto[T]) Unmarshal(data []byte, degree int) (T, error) {
+// Unmarshal returns a view of a message.
+func (ViewUnmarshaler[T]) Unmarshal(data []byte, degree int) (T, error) {
 	view, err := protorecord.Parse[T](data, degree)
 	if err != nil {
 		return view, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse message")

@@ -3,7 +3,6 @@ package evaluation
 import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 )
 
@@ -21,7 +20,7 @@ type Environment[TReference any, TMetadata model_core.ReferenceMetadata] interfa
 	// belonging to the key. Objects are computed by
 	// Computer.ComputeObject(), which is responsible for
 	// unmarshaling the value itself.
-	GetValue(key model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata], valueUnmarshaler model_format.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference]
+	GetValue(key model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata], valueUnmarshaler model_core.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference]
 	GetObject(key model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], TMetadata]) (any, bool)
 
 	// ReportProgress can be invoked by implementations of Computer to

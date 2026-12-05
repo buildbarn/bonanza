@@ -4,7 +4,6 @@ import (
 	"unique"
 
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/parser"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -29,7 +28,7 @@ func (fileContentsListObjectParser[TReference]) ParseObject(in model_core.Messag
 	}
 	// Parse the list using views, so that the FileContents messages
 	// don't need to be unmarshaled before converting them.
-	l, err := model_format.NewProto[list_pb.ListView[model_filesystem_pb.FileContentsView]]().Unmarshal(in.Message, in.OutgoingReferences.GetDegree())
+	l, err := model_core.NewViewUnmarshaler[list_pb.ListView[model_filesystem_pb.FileContentsView]]().Unmarshal(in.Message, in.OutgoingReferences.GetDegree())
 	if err != nil {
 		return nil, err
 	}

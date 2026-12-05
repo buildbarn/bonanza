@@ -18,7 +18,6 @@ import (
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
@@ -75,7 +74,7 @@ func (localExecutor) CheckReadiness(ctx context.Context) error {
 	return nil
 }
 
-var actionObjectFormat = model_format.NewProto[model_fetch_pb.ActionView]().Format()
+var actionObjectType = util.Must(protorecord.NewKey(model_fetch_pb.ActionView{}.Type()))
 
 // uploadMessage stores a message in an object, and uploads it to
 // storage. As objects cannot be empty, no reference is returned if the
@@ -92,7 +91,7 @@ func uploadMessage[TView any](
 		return nil, nil
 	}
 	createdObject, err := model_core.MarshalAndEncodeDeterministic(
-		message.ToMarshaler(model_format.Builder[protorecord.Built[TView]]{}),
+		message.ToMarshaler(model_core.BuilderMarshaler[protorecord.Built[TView]]{}),
 		namespace.ReferenceFormat,
 		actionEncoder,
 	)
@@ -185,7 +184,7 @@ func (e *localExecutor) copyWithProgress(
 }
 
 func (e *localExecutor) Execute(ctx context.Context, namespacedAction *model_executewithstorage.NamespacedAction, executionTimeout time.Duration, executionEvents chan<- *model_core.Decodable[object.LocalReference]) (*model_core.Decodable[object.LocalReference], time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
-	if namespacedAction.Format != actionObjectFormat {
+	if namespacedAction.Type != actionObjectType {
 		return nil, 0, 0, status.Error(codes.InvalidArgument, "This worker cannot execute actions of this type")
 	}
 	namespace := namespacedAction.Namespace

@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	testmessages_pb "bonanza.build/pkg/proto/model/core/spill/testmessages"
@@ -81,7 +81,7 @@ func (st *spillTester) newInner(sizeBytes int, withChild bool) model_core.Patche
 	inner := (&testmessages_pb.InnerBuilder{}).SetData(bytes.Repeat([]byte("x"), sizeBytes))
 	if withChild {
 		child := util.Must(model_core.MarshalAndEncodeDeterministic(
-			model_core.NewSimplePatchedMessage[model_core.NoopReferenceMetadata](model_format.Raw{}.NewMarshaler([]byte("child"))),
+			model_core.NewSimplePatchedMessage[model_core.NoopReferenceMetadata](protorecord.PayloadBuilder((&wellknown.BytesValueBuilder{}).SetValue([]byte("child")))),
 			st.options.ReferenceFormat,
 			st.options.Encoder,
 		))

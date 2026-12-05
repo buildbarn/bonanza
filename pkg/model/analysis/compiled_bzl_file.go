@@ -17,7 +17,6 @@ import (
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/resolve"
@@ -45,7 +44,7 @@ func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGenerat
 func (c *baseComputer[TReference, TMetadata]) getReferenceEqualIdentifierGeneratorForKey(keyType protorecord.Built[messagetype_pb.TypeView], data []byte) (model_starlark.ReferenceEqualIdentifierGenerator, error) {
 	return c.newReferenceEqualIdentifierGenerator(model_core.NewSimpleTopLevelMessage[object.LocalReference](
 		protorecord.ToView((&model_core_pb.TopLevelAnyBuilder{}).
-			SetFormat((&model_format_pb.FormatBuilder{}).SetProto(keyType).Build()).
+			SetType(keyType).
 			SetValue(protorecord.BuildBytes(data)).
 			Build()),
 	))

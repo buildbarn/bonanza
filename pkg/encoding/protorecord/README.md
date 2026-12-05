@@ -431,5 +431,5 @@ message, err := reflection.ParseDynamicMessage(descriptor, data)
 Descriptors only contain what is needed to decode and display messages:
 the full names of messages, the JSON names, numbers and types of
 fields, the values of enums, and custom options such as
-`bonanza.model.core.object_format`. Custom options can be accessed in a
-typed way, e.g., through `model_core_pb.ObjectFormatOption`.
+`bonanza.model.core.object_type`. Custom options can be accessed in a
+typed way, e.g., through `model_core_pb.ObjectTypeOption`.

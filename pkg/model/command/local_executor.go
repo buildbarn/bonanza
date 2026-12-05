@@ -20,7 +20,6 @@ import (
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_filesystem_virtual "bonanza.build/pkg/model/filesystem/virtual"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
@@ -217,11 +216,11 @@ func captureLog(ctx context.Context, file virtual.LinkableLeaf, writableFileUplo
 	return fileContents, true, nil
 }
 
-var actionObjectFormat = model_format.NewProto[model_command_pb.ActionView]().Format()
+var actionObjectType = util.Must(protorecord.NewKey(model_command_pb.ActionView{}.Type()))
 
 func (e *localExecutor) Execute(ctx context.Context, action *model_executewithstorage.NamespacedAction, executionTimeout time.Duration, executionEvents chan<- *model_core.Decodable[object.LocalReference]) (*model_core.Decodable[object.LocalReference], time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
 	// Reject actions that this worker can't process.
-	if action.Format != actionObjectFormat {
+	if action.Type != actionObjectType {
 		return nil, 0, 0, status.Error(codes.InvalidArgument, "This worker cannot execute actions of this type")
 	}
 
@@ -721,7 +720,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 	var resultReference *model_core.Decodable[object.LocalReference]
 	if builtResult := model_core.BuildPatched(result); builtResult.Message.SizeBytes() > 0 {
 		createdResult, err := model_core.MarshalAndEncodeDeterministic(
-			builtResult.ToMarshaler(model_format.Builder[protorecord.Built[model_command_pb.ResultView]]{}),
+			builtResult.ToMarshaler(model_core.BuilderMarshaler[protorecord.Built[model_command_pb.ResultView]]{}),
 			referenceFormat,
 			actionEncoder,
 		)

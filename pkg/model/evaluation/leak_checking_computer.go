@@ -8,7 +8,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
@@ -100,7 +99,7 @@ func (c *leakCheckingComputer[TReference, TMetadata]) reportLeaks(objectManager 
 	log.Printf(
 		"---- START OF LEAKS ---\nLeaked %d metadata values while computing %s (error: %v):\n%s\n%s---- END OF LEAKS ---",
 		count,
-		key.Message.GetFormat().GetProto().String(),
+		key.Message.GetType().String(),
 		err,
 		formattedKey,
 		objectManager.FormatLeaks(),
@@ -116,7 +115,7 @@ type leakCheckingEnvironment[TReference any, TMetadata model_core.ReferenceMetad
 	environment Environment[TReference, TMetadata]
 }
 
-func (e *leakCheckingEnvironment[TReference, TMetadata]) GetValue(key model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], *model_core.LeakCheckingReferenceMetadata[TMetadata]], valueUnmarshaler model_format.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference] {
+func (e *leakCheckingEnvironment[TReference, TMetadata]) GetValue(key model_core.PatchedMessage[protorecord.Built[model_core_pb.TopLevelAnyView], *model_core.LeakCheckingReferenceMetadata[TMetadata]], valueUnmarshaler model_core.Unmarshaler[any]) model_core.TopLevelMessage[any, TReference] {
 	return e.environment.GetValue(
 		model_core.NewPatchedMessage(
 			key.Message,

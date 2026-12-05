@@ -5,11 +5,11 @@ package core
 
 import (
 	reflection "bonanza.build/pkg/encoding/protorecord/reflection"
-	format "bonanza.build/pkg/proto/model/format"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 )
 
 const rawCoreFileDescriptor = "" +
-	"\x16\xd8\x05\n\x00>\x00\xdc\x00\x82\x01\xf4\x01d\x02" +
+	"\x16\xd0\x05\n\x00>\x00\xdc\x00\x82\x01\xf0\x01`\x02" +
 	"Dpbonanza.model.core.Reference\x03" +
 	"\f\x96\x00bonanza.model.core.DecodableReference\x02\x1c" +
 	"\x1c$(reference\x01\r" +
@@ -17,8 +17,8 @@ const rawCoreFileDescriptor = "" +
 	"\f\xa6\x00bonanza.model.core.WeakDecodableReference\x02\x1c" +
 	"\x1c$(reference\x01\v" +
 	"\x1cHLdecodingParameters\x02\v" +
-	"\fzbonanza.model.core.TopLevelAny\x02\x1a" +
-	"\\\x18\x1c format\x01\r\x01" +
+	"\fzbonanza.model.core.TopLevelAny\x02\x16" +
+	"\\\x10\x14\x18type\x01\r\x01" +
 	"\x1c\x14\x18value\x02\v" +
 	"\fZbonanza.model.core.Any\x02\x1a" +
 	"\x9c\x01\x14\x18\x1cvalue\x01\r\x03" +
@@ -28,7 +28,7 @@ const rawCoreFileDescriptor = "" +
 	"<(,0references\x02\r\x01bonanza.model.core"
 
 // CoreFileDescriptor contains the schema of bonanza.build/pkg/proto/model/core/core.pr.
-var CoreFileDescriptor = reflection.NewFileDescriptor(rawCoreFileDescriptor, format.FormatFileDescriptor)
+var CoreFileDescriptor = reflection.NewFileDescriptor(rawCoreFileDescriptor, messagetype.MessagetypeFileDescriptor)
 
-// ObjectFormatOption provides access to option bonanza.model.core.object_format.
-var ObjectFormatOption = reflection.NewOption[format.FormatView]("bonanza.model.core.object_format")
+// ObjectTypeOption provides access to option bonanza.model.core.object_type.
+var ObjectTypeOption = reflection.NewOption[messagetype.TypeView]("bonanza.model.core.object_type")

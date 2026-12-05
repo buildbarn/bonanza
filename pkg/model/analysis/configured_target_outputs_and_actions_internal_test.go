@@ -11,7 +11,6 @@ import (
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
@@ -119,7 +118,7 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 					parent := output.GetParent()
 					reference, _ := parent.GetReference().GetReference()
 					child := metadata[reference]
-					childOutputs, err := model_format.NewProto[list_pb.ListView[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
+					childOutputs, err := model_core.NewViewUnmarshaler[list_pb.ListView[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
 					require.NoError(t, err)
 					require.False(t, childOutputs.GetElements().IsEmpty())
 					firstLeaf := len(leaves)
@@ -152,7 +151,7 @@ func TestEncodeTargetOutputsAndActions(t *testing.T) {
 					parent := action.GetParent()
 					reference, _ := parent.GetReference().GetReference()
 					child := metadata[reference]
-					childActions, err := model_format.NewProto[list_pb.ListView[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
+					childActions, err := model_core.NewViewUnmarshaler[list_pb.ListView[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]]().Unmarshal(child.Contents.GetPayload(), child.Contents.GetDegree())
 					require.NoError(t, err)
 					require.False(t, childActions.GetElements().IsEmpty())
 					firstLeaf := len(leaves)

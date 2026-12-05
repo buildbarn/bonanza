@@ -5,7 +5,6 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 
@@ -15,7 +14,7 @@ import (
 
 // protoToView converts a message that is constructed using a builder
 // to a view, so that it can be provided to functions that take views.
-func protoToView[TView model_format.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
+func protoToView[TView model_core.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
 	return builderToView[TView](builder)
 }
 
@@ -25,11 +24,11 @@ func protosToViews[TView messagetype_pb.TemplateArgument[TView], TBuilder protor
 	return buildersToViews[TView](builders)
 }
 
-func builderToView[TView model_format.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
+func builderToView[TView model_core.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
 	return util.Must(protorecord.Parse[TView](util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](builder))), protorecord.UnknownLinkTableSize))
 }
 
-func testMessageBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.PayloadBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
+func testMessageBuilderView[TView model_core.ViewParser[TView], TBuilder protorecord.PayloadBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
 	return model_core.Nested(m, builderToView[TView](m.Message))
 }
 

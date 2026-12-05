@@ -7,7 +7,6 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
@@ -61,7 +60,7 @@ func (*directoryClusterObjectParser[TReference]) ParseObject(in model_core.Messa
 	if len(decodingParameters) > 0 {
 		return model_core.Message[DirectoryCluster, TReference]{}, status.Error(codes.InvalidArgument, "Unexpected decoding parameters")
 	}
-	entries, err := model_format.NewProto[list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]().Unmarshal(in.Message, in.OutgoingReferences.GetDegree())
+	entries, err := model_core.NewViewUnmarshaler[list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]().Unmarshal(in.Message, in.OutgoingReferences.GetDegree())
 	if err != nil {
 		return model_core.Message[DirectoryCluster, TReference]{}, err
 	}

@@ -16,7 +16,6 @@ package render
 
 import (
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/storage/object"
 )
 
@@ -52,8 +51,10 @@ const (
 // objects, as opposed to containing URLs. Backends are responsible for
 // converting them to URLs.
 type LinkTarget struct {
-	Reference    model_core.Decodable[object.LocalReference]
-	ObjectFormat model_format.Format
+	Reference model_core.Decodable[object.LocalReference]
+	// The canonical name of the type of the message contained in
+	// the object.
+	ObjectType string
 }
 
 // Doc is a document that can be laid out using Layout().

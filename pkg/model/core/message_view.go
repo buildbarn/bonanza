@@ -4,7 +4,6 @@ import (
 	"bytes"
 
 	"bonanza.build/pkg/encoding/protorecord"
-	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
 
@@ -20,7 +19,7 @@ import (
 //
 // The index is in bounds, as messages are checked against their
 // outgoing references when they are unmarshaled (see
-// model_format.Unmarshaler).
+// Unmarshaler).
 func GetIndexFromReference(reference model_core_pb.Reference, ok bool) (int, error) {
 	if !ok {
 		return -1, status.Error(codes.InvalidArgument, "No reference provided")
@@ -129,7 +128,7 @@ func FlattenOpaque[TReference any](m Message[model_core_pb.OpaqueView, TReferenc
 }
 
 // UnmarshalOpaque decodes the payload of an opaque view with its own outgoing references.
-func UnmarshalOpaque[TMessage, TReference any](m Message[model_core_pb.OpaqueView, TReference], unmarshaler model_format.Unmarshaler[TMessage]) (TopLevelMessage[TMessage, TReference], error) {
+func UnmarshalOpaque[TMessage, TReference any](m Message[model_core_pb.OpaqueView, TReference], unmarshaler Unmarshaler[TMessage]) (TopLevelMessage[TMessage, TReference], error) {
 	flattened, err := FlattenOpaque(m)
 	if err != nil {
 		return TopLevelMessage[TMessage, TReference]{}, err

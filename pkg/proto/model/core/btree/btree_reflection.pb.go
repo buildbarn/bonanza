@@ -10,18 +10,16 @@ import (
 )
 
 const rawBtreeFileDescriptor = "" +
-	"\x16P\x04\x02\x00\x8a\x00" +
+	"\x168\x04\x02\x00\x8a\x00" +
 	"\x8c\x01v\x00\xf8\x00bonanza.model.core.btree.Node\x02\x16" +
 	"\x9c\x04\x10\x14\x18leaf\x01\r" +
 	"\x9c\t\x18\x1c &parent\x02\r\x01\x02\x02" +
 	"\x10" +
 	"\x10\x01\x02" +
-	"\f\x92\x00bonanza.model.core.btree.Node.Parent\x02\x00\"\x01" +
+	"\f\x92\x00bonanza.model.core.btree.Node.Parent\x02\x00\x16\x01" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\r\x02\x01" +
-	"\x1c\x80\x00\xc0\x01bonanza.model.core.object_format\b\f\x84\x00bonanza.encoding.protor" +
-	"ecord.list\f\x10List\f`bonanza.model.core.btree\f\x12Node\x02\x02\x10\x10\x01" +
-	"\x04" +
-	"\x04\x02" +
+	"\x1cx\x00\xb4\x01bonanza.model.core.object_type\f\x84\x00bonanza.encoding.protoreco" +
+	"rd.list\f\x10List\f`bonanza.model.core.btree\f\x12Node\x02\x02\x10\x10\x01" +
 	"\x9c\x04\x1c $summary\x02\r\x01bonanza.model.core.btree"
 
 // BtreeFileDescriptor contains the schema of bonanza.build/pkg/proto/model/core/btree/btree.pr.

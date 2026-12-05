@@ -15,7 +15,6 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
@@ -168,11 +167,11 @@ func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.Top
 	), nil
 }
 
-func (*cacheTestComputer) ComputeObject(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, object.LocalReference]) (any, error) {
+func (*cacheTestComputer) ComputeObject(keyTypeName string, value model_core.TopLevelMessage[[]byte, object.LocalReference]) (any, error) {
 	panic("values do not have objects")
 }
 
-func (*cacheTestComputer) IsLookup(keyFormat model_format.Format) bool {
+func (*cacheTestComputer) IsLookup(keyTypeName string) bool {
 	return false
 }
 
@@ -632,11 +631,11 @@ func newCacheLookupTestQueues(evaluate bool) *cacheLookupTestQueues {
 	}
 }
 
-func (q *cacheLookupTestQueues) PickQueue(keyFormat model_format.Format, isCacheLookup bool) *model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata] {
+func (q *cacheLookupTestQueues) PickQueue(keyTypeName string, isCacheLookup bool) *model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata] {
 	if isCacheLookup {
 		return q.cacheLookupQueue
 	}
-	if keyFormat.View().GetProto().String() == "google.protobuf.StringValue" {
+	if keyTypeName == "google.protobuf.StringValue" {
 		return q.probeQueue
 	}
 	return q.evaluationQueue

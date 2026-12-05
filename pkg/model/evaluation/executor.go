@@ -18,7 +18,6 @@ import (
 	"bonanza.build/pkg/model/core/buffered"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_tag "bonanza.build/pkg/model/tag"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -112,7 +111,7 @@ func (executor) CheckReadiness(ctx context.Context) error {
 	return nil
 }
 
-var actionObjectFormat = model_format.NewProto[model_evaluation_pb.ActionView]().Format()
+var actionObjectType = util.Must(protorecord.NewKey(model_evaluation_pb.ActionView{}.Type()))
 
 func (e *executor) Execute(ctx context.Context, action *model_executewithstorage.NamespacedAction, executionTimeout time.Duration, executionEvents chan<- *model_core.Decodable[object.LocalReference]) (*model_core.Decodable[object.LocalReference], time.Duration, remoteworker_pb.CurrentState_Completed_Result, error) {
 	// Objects created during evaluation are buffered in memory,
@@ -143,7 +142,7 @@ func (e *executor) Execute(ctx context.Context, action *model_executewithstorage
 }
 
 func (e *executor) execute(ctx context.Context, action *model_executewithstorage.NamespacedAction, executionEvents chan<- *model_core.Decodable[object.LocalReference], objectPool *buffered.ObjectPool) (*model_core.Decodable[object.LocalReference], remoteworker_pb.CurrentState_Completed_Result, error) {
-	if action.Format != actionObjectFormat {
+	if action.Type != actionObjectType {
 		return nil, 0, status.Error(codes.InvalidArgument, "This worker cannot execute actions of this type")
 	}
 
@@ -439,7 +438,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 					var progressReference *model_core.Decodable[object.LocalReference]
 					if builtProgress := model_core.BuildPatched(progress); builtProgress.Message.SizeBytes() > 0 {
 						createdProgress, err := model_core.MarshalAndEncodeDeterministic(
-							builtProgress.ToMarshaler(model_format.Builder[protorecord.Built[model_evaluation_pb.ProgressView]]{}),
+							builtProgress.ToMarshaler(model_core.BuilderMarshaler[protorecord.Built[model_evaluation_pb.ProgressView]]{}),
 							referenceFormat,
 							deterministicActionEncoder,
 						)
@@ -580,7 +579,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 	var resultReference *model_core.Decodable[object.LocalReference]
 	if builtResult := model_core.BuildPatched(resultMessage); builtResult.Message.SizeBytes() > 0 {
 		createdResult, err := model_core.MarshalAndEncodeDeterministic(
-			builtResult.ToMarshaler(model_format.Builder[protorecord.Built[model_evaluation_pb.ResultView]]{}),
+			builtResult.ToMarshaler(model_core.BuilderMarshaler[protorecord.Built[model_evaluation_pb.ResultView]]{}),
 			referenceFormat,
 			deterministicActionEncoder,
 		)

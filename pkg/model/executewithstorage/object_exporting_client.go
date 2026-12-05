@@ -62,7 +62,7 @@ func (c *objectExportingClient[TInternal, TExternal]) RunAction(
 		&Action[TExternal]{
 			Reference: externalActionReference,
 			Encoders:  action.Encoders,
-			Format:    action.Format,
+			Type:      action.Type,
 		},
 		actionAdditionalData,
 		&baseResultReference,

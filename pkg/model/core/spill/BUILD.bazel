@@ -32,9 +32,9 @@ go_test(
     deps = [
         ":spill",
         "//pkg/encoding/protorecord",
+        "//pkg/encoding/protorecord/wellknown",
         "//pkg/model/core",
         "//pkg/model/encoding",
-        "//pkg/model/format",
         "//pkg/model/parser",
         "//pkg/proto/model/core/spill",
         "//pkg/proto/model/core/spill/testmessages",

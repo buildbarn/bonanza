@@ -138,7 +138,7 @@ message Action {
   // Overrides must be sorted by key reference, and may not contain
   // duplicates. Actions violating this requirement are rejected.
   bonanza.model.core.DecodableReference overrides_reference = 1
-      [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.evaluation.Evaluations> }];
+      [(bonanza.model.core.object_type) = bonanza.encoding.protorecord.list.List<bonanza.model.evaluation.Evaluations>];
 
   // Keys for which evaluation function should be invoked.
   repeated Keys requested_keys = 2;
@@ -232,5 +232,5 @@ message Result {
   // outcomes are only provided if their values are variable (i.e.,
   // they depend on keys for which overrides are provided).
   bonanza.model.core.DecodableReference outcomes_reference = 2
-      [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.evaluation.Evaluations> }];
+      [(bonanza.model.core.object_type) = bonanza.encoding.protorecord.list.List<bonanza.model.evaluation.Evaluations>];
 }

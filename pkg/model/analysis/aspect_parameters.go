@@ -7,7 +7,6 @@ import (
 
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -98,7 +97,7 @@ func encodeAspectParameters[TReference object.BasicReference, TMetadata model_co
 		return nil, fmt.Errorf("failed to encode parameters of aspect %#v: %w", aspectIdentifier, err)
 	}
 	createdObject, err := model_core.MarshalAndEncodeDeterministic(
-		fields.ToMarshaler(model_format.Builder[*model_starlark_pb.Struct_FieldsBuilder]{}),
+		fields.ToMarshaler(model_core.BuilderMarshaler[*model_starlark_pb.Struct_FieldsBuilder]{}),
 		referenceFormat,
 		analysisEncoder,
 	)

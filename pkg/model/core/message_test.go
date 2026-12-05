@@ -5,7 +5,6 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
 
@@ -55,7 +54,7 @@ func TestFlattenReferences(t *testing.T) {
 		// are rejected when they are unmarshaled. Encountering
 		// them afterwards indicates a programming error.
 		data := util.Must(protorecord.Marshal((&model_core_pb.OpaqueBuilder{}).SetReferences(buildReferences(0, 3)).Build()))
-		_, err := model_format.NewProto[model_core_pb.OpaqueView]().Unmarshal(data, outer.GetDegree())
+		_, err := model_core.NewViewUnmarshaler[model_core_pb.OpaqueView]().Unmarshal(data, outer.GetDegree())
 		require.Equal(t, codes.InvalidArgument, status.Code(err))
 		require.ErrorContains(t, err, "link index 3 is out of range, as the link table only has 3 entries")
 		opaque := util.Must(protorecord.Parse[model_core_pb.OpaqueView](data, protorecord.UnknownLinkTableSize))

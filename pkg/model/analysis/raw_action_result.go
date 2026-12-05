@@ -18,7 +18,6 @@ import (
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
-	model_format "bonanza.build/pkg/model/format"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
@@ -29,7 +28,7 @@ import (
 	"github.com/buildbarn/bb-storage/pkg/util"
 )
 
-var commandActionObjectFormat = model_format.NewProto[model_command_pb.ActionView]().Format()
+var commandActionObjectType = util.Must(protorecord.NewKey(model_command_pb.ActionView{}.Type()))
 
 func (c *baseComputer[TReference, TMetadata]) ComputeRawActionResultValue(ctx context.Context, key model_core.Message[model_analysis_pb.RawActionResult_KeyView, TReference], e RawActionResultEnvironment[TReference, TMetadata]) (PatchedRawActionResultValue[TMetadata], error) {
 	actionEncodersValue := e.GetActionEncodersValue(&model_analysis_pb.ActionEncoders_KeyBuilder{})
@@ -76,7 +75,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRawActionResultValue(ctx co
 		&model_executewithstorage.Action[TReference]{
 			Reference: &actionReference,
 			Encoders:  actionEncodersValue.Message.GetActionEncoders(),
-			Format:    commandActionObjectFormat,
+			Type:      commandActionObjectType,
 		},
 		encryptedaction_pb.Action_AdditionalData_builder{
 			StableFingerprint: commandReferenceSHA256[:],

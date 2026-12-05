@@ -62,7 +62,7 @@ message List {
   message Element {
     message Parent {
       core.DecodableReference reference = 1 [
-        (core.object_format) = { proto: encoding.protorecord.list.List<List.Element> }
+        (core.object_type) = encoding.protorecord.list.List<List.Element>
       ];
 
       uint64 count = 2;
@@ -118,7 +118,7 @@ package bonanza.model.starlark;
 
 The package is part of the full names of all messages declared in the
 file, which are stored in data (e.g., as type names in
-`bonanza.model.format.Format`). Declaring it explicitly ensures that
+`bonanza.model.core.TopLevelAny`). Declaring it explicitly ensures that
 these names don't change if a file is moved.
 
 Every directory contains at most one `.pr` file. Packages are not split
@@ -257,7 +257,7 @@ message Key {
 }
 
 core.DecodableReference reference = 1 [
-  (core.object_format) = { proto: encoding.protorecord.list.List<List.Element> }
+  (core.object_type) = encoding.protorecord.list.List<List.Element>
 ];
 ```
 
@@ -271,8 +271,8 @@ as in `.proto`:
 
 ```
 extend google.protobuf.FieldOptions {
-  // The format of the data contained in the referenced object.
-  format.Format object_format = 66941;
+  // The type of the message contained in the referenced object.
+  bonanza.encoding.protorecord.messagetype.Type object_type = 66941;
 }
 ```
 
@@ -284,11 +284,11 @@ as options need to be registered as Protobuf extensions while
 compiling.
 
 Values of options are written as text format literals, as in `.proto`.
-Fields of literals are separated by whitespace or commas. Fields of
-type `bonanza.encoding.protorecord.messagetype.Type` may be assigned a type
-expression instead of a message literal (e.g., `{ proto:
-encoding.protorecord.list.List<List.Element> }` or
-`{ proto: btree.Node<Value, ValueListSummary> }`).
+Fields of literals are separated by whitespace or commas. Options and
+fields of type `bonanza.encoding.protorecord.messagetype.Type` may be
+assigned a type expression instead of a message literal (e.g.,
+`(core.object_type) = encoding.protorecord.list.List<List.Element>` or
+`{ type: btree.Node<Value, ValueListSummary> }`).
 The expression is resolved in the same way as the types of fields, and
 is converted to a `Type` message holding the package, the names of the
 messages making up the name of the type, and the types of any type
@@ -309,7 +309,7 @@ is:
 message Node<TLeaf, TSummary> {
   message Parent {
     core.DecodableReference reference = 1 [
-      (core.object_format) = { proto: encoding.protorecord.list.List<Node<TLeaf, TSummary>> }
+      (core.object_type) = encoding.protorecord.list.List<Node<TLeaf, TSummary>>
     ];
     TSummary summary = 2;
   }

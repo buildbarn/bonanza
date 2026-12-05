@@ -13,8 +13,8 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -34,9 +34,9 @@ type Renderer struct {
 	// The reference format of the objects in which the messages are
 	// stored. This is needed to render weak references.
 	ReferenceFormat *object.ReferenceFormat
-	// Object format to use for reference fields that lack an
-	// object_format option.
-	FallbackObjectFormat model_format.Format
+	// Name of the type of the objects referenced by reference
+	// fields that lack an object_type option.
+	FallbackObjectType string
 	// Registry that is used to look up the types of payloads of
 	// messages of type bonanza.model.core.Any and TopLevelAny.
 	Registry *reflection.Registry
@@ -85,68 +85,73 @@ func jsonValue(v any) Doc {
 	return Styled(RoleLiteral, string(marshaled))
 }
 
-// Reference renders a reference to an object as a quoted string. If
-// the format of the object is known, the reference links to the
-// object.
-func Reference(reference model_core.Decodable[object.LocalReference], objectFormat model_format.Format) Doc {
-	text := Styled(RoleReference, fmt.Sprintf("%#v", model_core.DecodableLocalReferenceToString(reference)))
-	return referenceLink(reference, objectFormat, text)
+// referenceText renders a reference to an object as a quoted string.
+func referenceText(reference model_core.Decodable[object.LocalReference]) Doc {
+	return Styled(RoleReference, fmt.Sprintf("%#v", model_core.DecodableLocalReferenceToString(reference)))
 }
 
-func referenceLink(reference model_core.Decodable[object.LocalReference], objectFormat model_format.Format, text Doc) Doc {
-	if objectFormat == (model_format.Format{}) {
+// Reference renders a reference to an object as a quoted string. If
+// the type of the message contained in the object is known, the
+// reference links to the object.
+func Reference(reference model_core.Decodable[object.LocalReference], objectType string) Doc {
+	return referenceLink(reference, objectType, referenceText(reference))
+}
+
+func referenceLink(reference model_core.Decodable[object.LocalReference], objectType string, text Doc) Doc {
+	if objectType == "" {
 		// Valid reference, but there is no type information.
 		// Display the reference without turning it into a link.
 		return text
 	}
-	return Link(LinkTarget{Reference: reference, ObjectFormat: objectFormat}, text)
+	return Link(LinkTarget{Reference: reference, ObjectType: objectType}, text)
 }
 
-// getFieldObjectFormat returns the format of the objects referenced by
-// a field, as declared using the object_format option.
-func getFieldObjectFormat(fieldDescriptor reflection.FieldDescriptor) model_format.Format {
-	objectFormat, ok := model_core_pb.ObjectFormatOption.GetFromField(fieldDescriptor)
+// getFieldObjectType returns the name of the type of the objects
+// referenced by a field, as declared using the object_type option. If
+// the option is not set, the empty string is returned.
+func getFieldObjectType(fieldDescriptor reflection.FieldDescriptor) string {
+	objectType, ok := model_core_pb.ObjectTypeOption.GetFromField(fieldDescriptor)
 	if !ok {
-		return model_format.Format{}
+		return ""
 	}
-	return model_format.NewFormatFromView(objectFormat)
+	return objectType.String()
 }
 
 // fieldReferenceLink renders text that links to the object referenced
 // by a field of a message whose type is known at compile time, using
-// the object format declared in the field's options. If the reference
+// the object type declared in the field's options. If the reference
 // is invalid, the text is displayed without a link.
 func fieldReferenceLink(reference model_core.Message[model_core_pb.DecodableReferenceView, object.LocalReference], messageName, fieldName string, text Doc) Doc {
 	flattenedReference, err := model_core.FlattenDecodableReference(reference)
 	if err != nil {
 		return text
 	}
-	return referenceLink(flattenedReference, getFieldObjectFormat(getStaticFieldDescriptor(messageName, fieldName)), text)
+	return referenceLink(flattenedReference, getFieldObjectType(getStaticFieldDescriptor(messageName, fieldName)), text)
 }
 
 func (r *Renderer) renderReferenceField(fieldDescriptor reflection.FieldDescriptor, reference model_core.Decodable[object.LocalReference]) Doc {
-	objectFormat := getFieldObjectFormat(fieldDescriptor)
-	if objectFormat == (model_format.Format{}) {
-		objectFormat = r.FallbackObjectFormat
+	objectType := getFieldObjectType(fieldDescriptor)
+	if objectType == "" {
+		objectType = r.FallbackObjectType
 	}
-	return Reference(reference, objectFormat)
+	return Reference(reference, objectType)
 }
 
 var (
-	decodableReferenceFullName     = model_format.TypeName((model_core_pb.DecodableReferenceView{}).Type())
-	weakDecodableReferenceFullName = model_format.TypeName((model_core_pb.WeakDecodableReferenceView{}).Type())
-	anyFullName                    = model_format.TypeName((model_core_pb.AnyView{}).Type())
-	topLevelAnyFullName            = model_format.TypeName((model_core_pb.TopLevelAnyView{}).Type())
-	opaqueFullName                 = model_format.TypeName((model_core_pb.OpaqueView{}).Type())
-	durationFullName               = model_format.TypeName((wellknown.DurationView{}).Type())
-	directoryEntryFullName         = model_format.TypeName((model_filesystem_pb.DirectoryEntryView{}).Type())
-	functionEntryLeafFullName      = model_format.TypeName((model_starlark_pb.CompiledProgram_FunctionEntryView{}).Type())
+	decodableReferenceFullName     = messagetype_pb.Name((model_core_pb.DecodableReferenceView{}).Type())
+	weakDecodableReferenceFullName = messagetype_pb.Name((model_core_pb.WeakDecodableReferenceView{}).Type())
+	anyFullName                    = messagetype_pb.Name((model_core_pb.AnyView{}).Type())
+	topLevelAnyFullName            = messagetype_pb.Name((model_core_pb.TopLevelAnyView{}).Type())
+	opaqueFullName                 = messagetype_pb.Name((model_core_pb.OpaqueView{}).Type())
+	durationFullName               = messagetype_pb.Name((wellknown.DurationView{}).Type())
+	directoryEntryFullName         = messagetype_pb.Name((model_filesystem_pb.DirectoryEntryView{}).Type())
+	functionEntryLeafFullName      = messagetype_pb.Name((model_starlark_pb.CompiledProgram_FunctionEntryView{}).Type())
 
 	// Names of templates whose instances are rendered specially
 	// when pretty printing is enabled. These are derived from
 	// arbitrary instances of these templates.
-	spillableTemplateName = mustGetTemplateName(model_format.TypeName((model_core_spill_pb.SpillableView[wellknown.EmptyView, wellknown.EmptyView]{}).Type()))
-	listTemplateName      = mustGetTemplateName(model_format.TypeName((list_pb.ListView[wellknown.EmptyView]{}).Type()))
+	spillableTemplateName = mustGetTemplateName(messagetype_pb.Name((model_core_spill_pb.SpillableView[wellknown.EmptyView, wellknown.EmptyView]{}).Type()))
+	listTemplateName      = mustGetTemplateName(messagetype_pb.Name((list_pb.ListView[wellknown.EmptyView]{}).Type()))
 )
 
 // getTemplateName returns the full name of the template of which a
@@ -244,7 +249,7 @@ func (r *Renderer) TopLevelMessage(m model_core.TopLevelMessage[reflection.Dynam
 		if err != nil {
 			return errorf("%s", err)
 		}
-		return r.renderTopLevelAny(topLevelAny.GetFormat().GetProto().String(), model_core.NewTopLevelMessage(topLevelAny.GetValue(), m.OutgoingReferences))
+		return r.renderTopLevelAny(topLevelAny.GetType().String(), model_core.NewTopLevelMessage(topLevelAny.GetValue(), m.OutgoingReferences))
 	}
 	return r.Message(m.Decay())
 }
@@ -264,7 +269,7 @@ func (r *Renderer) Message(m model_core.Message[reflection.DynamicMessage, objec
 		if err != nil {
 			return errorf("%s", err)
 		}
-		return r.renderTopLevelAny(flattened.Message.GetFormat().GetProto().String(), model_core.NewTopLevelMessage(flattened.Message.GetValue(), flattened.OutgoingReferences))
+		return r.renderTopLevelAny(flattened.Message.GetType().String(), model_core.NewTopLevelMessage(flattened.Message.GetValue(), flattened.OutgoingReferences))
 	case opaqueFullName:
 		opaque, err := (model_core_pb.OpaqueView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree())
 		if err != nil {
@@ -281,11 +286,11 @@ func (r *Renderer) renderTopLevelAny(typeName string, value model_core.TopLevelM
 	if r.Registry == nil {
 		return errorf("Cannot render message of type %s, as no registry is available", typeName)
 	}
-	format, err := model_format.NewDynamicFromName(r.Registry, typeName)
+	unmarshaler, err := model_core.NewDynamicMessageUnmarshalerFromName(r.Registry, typeName)
 	if err != nil {
 		return errorf("%s", err)
 	}
-	message, err := format.Unmarshal(value.Message, value.OutgoingReferences.GetDegree())
+	message, err := unmarshaler.Unmarshal(value.Message, value.OutgoingReferences.GetDegree())
 	if err != nil {
 		return errorf("%s", err)
 	}
@@ -302,7 +307,7 @@ func (r *Renderer) renderTopLevelAny(typeName string, value model_core.TopLevelM
 // themselves are rendered, so that they can be inspected.
 //
 // As decoding parameters of these references are stored in the
-// payload and the format of the referenced objects is unknown, the
+// payload and the type of the referenced objects is unknown, the
 // references are not rendered as links.
 func (*Renderer) renderOpaque(m model_core.Message[model_core_pb.OpaqueView, object.LocalReference]) Doc {
 	flattened, err := model_core.FlattenOpaque(m)
@@ -314,12 +319,9 @@ func (*Renderer) renderOpaque(m model_core.Message[model_core_pb.OpaqueView, obj
 	for i := range degree {
 		references = append(
 			references,
-			Reference(
-				model_core.Decodable[object.LocalReference]{
-					Value: flattened.OutgoingReferences.GetOutgoingReference(i),
-				},
-				model_format.Format{},
-			),
+			referenceText(model_core.Decodable[object.LocalReference]{
+				Value: flattened.OutgoingReferences.GetOutgoingReference(i),
+			}),
 		)
 	}
 	return renderFields(map[string]Doc{

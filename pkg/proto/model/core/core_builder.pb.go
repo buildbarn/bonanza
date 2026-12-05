@@ -5,7 +5,7 @@ package core
 
 import (
 	protorecord "bonanza.build/pkg/encoding/protorecord"
-	format "bonanza.build/pkg/proto/model/format"
+	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 )
 
 // DecodableReferenceBuilder constructs message bonanza.model.core.DecodableReference.
@@ -199,15 +199,15 @@ func (b *WeakDecodableReferenceBuilder) Build() protorecord.Built[WeakDecodableR
 
 // TopLevelAnyBuilder constructs message bonanza.model.core.TopLevelAny.
 type TopLevelAnyBuilder struct {
-	f1    protorecord.Built[format.FormatView]
+	f1    protorecord.Built[messagetype.TypeView]
 	f2    protorecord.Built[[]byte]
 	state uint8
 }
 
 var _ protorecord.PayloadBuilder = (*TopLevelAnyBuilder)(nil)
 
-// SetFormat sets field format. Providing an unset value clears the field.
-func (b *TopLevelAnyBuilder) SetFormat(value protorecord.Built[format.FormatView]) *TopLevelAnyBuilder {
+// SetType sets field type. Providing an unset value clears the field.
+func (b *TopLevelAnyBuilder) SetType(value protorecord.Built[messagetype.TypeView]) *TopLevelAnyBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b
@@ -225,8 +225,8 @@ func (b *TopLevelAnyBuilder) SetValue(value protorecord.Built[[]byte]) *TopLevel
 	return b
 }
 
-// HasFormat returns whether field format is set.
-func (b *TopLevelAnyBuilder) HasFormat() bool {
+// HasType returns whether field type is set.
+func (b *TopLevelAnyBuilder) HasType() bool {
 	return b.f1.IsSet()
 }
 

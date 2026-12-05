@@ -1,7 +1,7 @@
 package parser
 
 import (
-	model_format "bonanza.build/pkg/model/format"
+	model_core "bonanza.build/pkg/model/core"
 )
 
 // NewProtoObjectParser creates an ObjectParser that is capable of
@@ -10,7 +10,7 @@ import (
 // returned. These refer to the data of the object.
 func NewProtoObjectParser[
 	TReference any,
-	TView model_format.ViewParser[TView],
+	TView model_core.ViewParser[TView],
 ]() MessageObjectParser[TReference, TView] {
-	return NewFormatObjectParser[TReference](model_format.NewProto[TView]())
+	return NewUnmarshalingObjectParser[TReference](model_core.NewViewUnmarshaler[TView]())
 }

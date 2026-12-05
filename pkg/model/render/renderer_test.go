@@ -9,7 +9,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
@@ -56,7 +55,7 @@ func toDynamic(b protorecord.PayloadBuilder) reflection.DynamicMessage {
 // names can't be derived from the names of their Go types.
 func toDynamicOf[TView messagetype.TemplateArgument[TView]](b protorecord.PayloadBuilder) reflection.DynamicMessage {
 	var view TView
-	return toDynamicWithName(model_format.TypeName(view.Type()), b)
+	return toDynamicWithName(messagetype.Name(view.Type()), b)
 }
 
 func toDynamicWithName(messageName string, b protorecord.PayloadBuilder) reflection.DynamicMessage {
@@ -73,7 +72,7 @@ func toDynamicWithName(messageName string, b protorecord.PayloadBuilder) reflect
 // instances of templates.
 func toDynamicFromBuilt[TView messagetype.TemplateArgument[TView]](b protorecord.Built[TView]) reflection.DynamicMessage {
 	var view TView
-	messageName := model_format.TypeName(view.Type())
+	messageName := messagetype.Name(view.Type())
 	descriptor, ok := testRegistry.FindMessageByName(messageName)
 	if !ok {
 		panic("message type " + messageName + " not found")
@@ -527,7 +526,7 @@ func TestRendererOpaque(t *testing.T) {
 		render.PlainText(blocks, ""),
 	)
 
-	// As the format of the referenced objects is unknown, the
+	// As the type of the referenced objects is unknown, the
 	// references should not be rendered as links.
 	for _, block := range blocks {
 		for _, segment := range block.Segments {
@@ -968,8 +967,8 @@ func TestRendererSpillable(t *testing.T) {
 		require.Equal(t, reference, links[0].Reference.Value)
 		require.Equal(
 			t,
-			model_format.NewProtoFormat((model_core_spill_testmessages_pb.OuterView{}).Type()),
-			links[0].ObjectFormat,
+			"bonanza.model.core.spill.testmessages.Outer",
+			links[0].ObjectType,
 		)
 	})
 

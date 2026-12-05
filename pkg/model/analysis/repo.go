@@ -28,7 +28,6 @@ import (
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -2143,7 +2142,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		return nil, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
+		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		mrc.actionEncoder,
 	)
@@ -2472,7 +2471,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		return nil, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
+		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		mrc.actionEncoder,
 	)
@@ -2620,7 +2619,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		return nil, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
+		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		mrc.actionEncoder,
 	)
@@ -2823,7 +2822,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_format.Builder[*model_command_pb.CommandBuilder]{}),
+		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
 		referenceFormat,
 		mrc.actionEncoder,
 	)

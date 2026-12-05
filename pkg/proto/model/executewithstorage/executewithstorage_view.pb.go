@@ -8,7 +8,6 @@ import (
 	messagetype "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	core "bonanza.build/pkg/proto/model/core"
 	encoding "bonanza.build/pkg/proto/model/encoding"
-	format "bonanza.build/pkg/proto/model/format"
 	object "bonanza.build/pkg/proto/storage/object"
 )
 
@@ -72,8 +71,8 @@ func (ActionView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 				return protorecord.FieldError("bonanza.model.executewithstorage.Action", "action_reference", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[format.FormatView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.model.executewithstorage.Action", "action_format", err)
+			if err := protorecord.ValidateMessageField[messagetype.TypeView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return protorecord.FieldError("bonanza.model.executewithstorage.Action", "action_type", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -101,9 +100,9 @@ func (v ActionView) GetActionReference() core.WeakDecodableReferenceView {
 	return core.WeakDecodableReferenceView{Message: protorecord.GetRecordMessage(v.Message, 3)}
 }
 
-// GetActionFormat returns the value of field action_format.
-func (v ActionView) GetActionFormat() format.FormatView {
-	return format.FormatView{Message: protorecord.GetRecordMessage(v.Message, 4)}
+// GetActionType returns the value of field action_type.
+func (v ActionView) GetActionType() messagetype.TypeView {
+	return messagetype.TypeView{Message: protorecord.GetRecordMessage(v.Message, 4)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -131,7 +130,7 @@ func (v ActionView) HasUnknownFields() bool {
 		case 3:
 			return core.WeakDecodableReferenceView{Message: element}.HasUnknownFields()
 		case 4:
-			return format.FormatView{Message: element}.HasUnknownFields()
+			return messagetype.TypeView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})

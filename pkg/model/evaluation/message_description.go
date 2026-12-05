@@ -8,7 +8,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
-	model_format "bonanza.build/pkg/model/format"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_evaluation_description_pb "bonanza.build/pkg/proto/model/evaluation/description"
 )
@@ -75,7 +75,7 @@ type compiledMessageDescriptionResult struct {
 // the template was obtained.
 var compiledMessageDescriptions sync.Map
 
-var progressCounterFullName = model_format.TypeName((model_evaluation_pb.ProgressCounterView{}).Type())
+var progressCounterFullName = messagetype_pb.Name((model_evaluation_pb.ProgressCounterView{}).Type())
 
 // isProgressCounterField returns true if a field is a singular field of
 // type ProgressCounter.

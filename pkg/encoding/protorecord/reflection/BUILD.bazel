@@ -41,7 +41,6 @@ go_test(
         "//pkg/proto/model/executewithstorage",
         "//pkg/proto/model/fetch",
         "//pkg/proto/model/filesystem",
-        "//pkg/proto/model/format",
         "//pkg/proto/model/initialsizeclass",
         "//pkg/proto/model/starlark",
         "//pkg/proto/model/tag",

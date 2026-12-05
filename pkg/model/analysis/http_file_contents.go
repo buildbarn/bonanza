@@ -11,19 +11,19 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
-	model_format "bonanza.build/pkg/model/format"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 
-var fetchActionObjectFormat = model_format.NewProto[model_fetch_pb.ActionView]().Format()
+var fetchActionObjectType = util.Must(protorecord.NewKey(model_fetch_pb.ActionView{}.Type()))
 
 func (c *baseComputer[TReference, TMetadata]) ComputeHTTPFileContentsValue(ctx context.Context, key model_analysis_pb.HttpFileContents_KeyView, e HTTPFileContentsEnvironment[TReference, TMetadata]) (PatchedHTTPFileContentsValue[TMetadata], error) {
 	actionEncodersValue := e.GetActionEncodersValue(&model_analysis_pb.ActionEncoders_KeyBuilder{})
@@ -60,7 +60,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeHTTPFileContentsValue(ctx c
 			return (&model_fetch_pb.ActionBuilder{}).
 				SetFileCreationParameters(model_core.Patch(e, model_core.Nested(fileCreationParametersValue, fileCreationParametersValue.Message.GetFileCreationParameters())).Merge(patcher)).
 				SetTarget(protorecord.NewEmbedded(target, noReferences))
-		}).ToMarshaler(model_format.Builder[*model_fetch_pb.ActionBuilder]{}),
+		}).ToMarshaler(model_core.BuilderMarshaler[*model_fetch_pb.ActionBuilder]{}),
 		referenceFormat,
 		actionEncoders.Encoder,
 	)
@@ -92,7 +92,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeHTTPFileContentsValue(ctx c
 		&model_executewithstorage.Action[TReference]{
 			Reference: &actionReference,
 			Encoders:  actionEncodersValue.Message.GetActionEncoders(),
-			Format:    fetchActionObjectFormat,
+			Type:      fetchActionObjectType,
 		},
 		encryptedaction_pb.Action_AdditionalData_builder{
 			StableFingerprint: stableFingerprint[:],

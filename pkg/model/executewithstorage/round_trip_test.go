@@ -7,10 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/executewithstorage"
-	model_format "bonanza.build/pkg/model/format"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
@@ -110,7 +111,7 @@ func TestRoundTrip(t *testing.T) {
 			Action: executewithstorage.Action[object.LocalReference]{
 				Reference: &actionReference,
 				Encoders:  encoders,
-				Format:    model_format.NewProtoFormat(model_format.NewType("foo", "Action")),
+				Type:      util.Must(protorecord.NewKey(messagetype_pb.NewType("foo", messagetype_pb.NewMessage("Action")))),
 			},
 		},
 		nil,
@@ -124,7 +125,7 @@ func TestRoundTrip(t *testing.T) {
 
 	require.Equal(t, namespace, executor.action.Namespace)
 	require.Equal(t, &actionReference, executor.action.Reference)
-	require.Equal(t, model_format.NewProtoFormat(model_format.NewType("foo", "Action")), executor.action.Format)
+	require.Equal(t, "foo.Action", executor.action.Type.View().String())
 	require.Equal(t, 1, executor.action.Encoders.Len())
 	require.Equal(t, encoders.At(0).Raw(), executor.action.Encoders.At(0).Raw())
 	require.Equal(t, []*model_core.Decodable[object.LocalReference]{&executor.eventReference}, eventReferences)
@@ -135,7 +136,7 @@ func TestMisroutedAction(t *testing.T) {
 	// Workers should reject actions of a type that they don't
 	// support.
 	executor := remoteworker.NewProtoExecutor(executewithstorage.NewExecutor(&fakeExecutor{}))
-	action := model_core.PackAny(model_format.NewType("foo", "OtherAction"), &model_executewithstorage_pb.ActionBuilder{})
+	action := model_core.PackAny(messagetype_pb.NewType("foo", messagetype_pb.NewMessage("OtherAction")), &model_executewithstorage_pb.ActionBuilder{})
 	_, _, _, err := executor.Execute(context.Background(), action.Raw(), time.Minute, make(chan []byte))
 	testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "Action is of type \"foo.OtherAction\", while \"bonanza.model.executewithstorage.Action\" was expected"), err)
 }

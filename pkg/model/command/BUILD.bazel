@@ -19,7 +19,6 @@ go_library(
         "//pkg/model/executewithstorage",
         "//pkg/model/filesystem",
         "//pkg/model/filesystem/virtual",
-        "//pkg/model/format",
         "//pkg/model/parser",
         "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/model/command",

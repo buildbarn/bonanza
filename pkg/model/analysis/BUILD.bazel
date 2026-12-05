@@ -136,7 +136,6 @@ go_library(
         "//pkg/model/evaluation",
         "//pkg/model/executewithstorage",
         "//pkg/model/filesystem",
-        "//pkg/model/format",
         "//pkg/model/parser",
         "//pkg/model/starlark",
         "//pkg/proto/encoding/protorecord/list",
@@ -149,7 +148,6 @@ go_library(
         "//pkg/proto/model/evaluation",
         "//pkg/proto/model/fetch",
         "//pkg/proto/model/filesystem",
-        "//pkg/proto/model/format",  # keep
         "//pkg/proto/model/starlark",
         "//pkg/remoteexecution",
         "//pkg/search",
@@ -235,7 +233,6 @@ go_test(
         "//pkg/model/encoding",
         "//pkg/model/evaluation",
         "//pkg/model/filesystem",
-        "//pkg/model/format",
         "//pkg/model/parser",
         "//pkg/model/starlark",
         "//pkg/proto/encoding/protorecord/list",

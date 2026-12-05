@@ -30,16 +30,15 @@ import (
 	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	browser_pb "bonanza.build/pkg/proto/browser"
 	buildqueuestate_pb "bonanza.build/pkg/proto/buildqueuestate"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_executewithstorage_pb "bonanza.build/pkg/proto/model/executewithstorage"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
 	object_namespacemapping "bonanza.build/pkg/storage/object/namespacemapping"
@@ -261,8 +260,8 @@ func (s *BrowserService) RegisterHandlers(mux *http.ServeMux) {
 		wrapHandler(s.doEvaluation),
 	)
 	mux.HandleFunc(
-		"/object/{instance_name}/{reference_format}/{reference}/{format}",
-		wrapHandler(s.doObjectWithFormat),
+		"/object/{instance_name}/{reference_format}/{reference}/{type}",
+		wrapHandler(s.doObject),
 	)
 
 	// Scheduler related endpoints.
@@ -895,7 +894,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	if err != nil {
 		return nil, err
 	}
-	keyAny, err := model_core.UnmarshalTopLevelMessage(referenceFormat, keyBytes, model_format.NewProto[model_core_pb.TopLevelAnyView]())
+	keyAny, err := model_core.UnmarshalTopLevelMessage(referenceFormat, keyBytes, model_core.NewViewUnmarshaler[model_core_pb.TopLevelAnyView]())
 	if err != nil {
 		return nil, err
 	}
@@ -935,7 +934,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	// Render the key as a TopLevelAny, as opposed to unmarshaling
 	// it first. This causes its type to be rendered as "@type".
 	var keyNodes []g.Node
-	if key, err := s.registry.DynamicMessageFromView(model_format.TypeName(keyAny.Message.Type()), keyAny.Message); err == nil {
+	if key, err := s.registry.DynamicMessageFromView(messagetype_pb.Name(keyAny.Message.Type()), keyAny.Message); err == nil {
 		keyNodes = jsonRenderer.renderTopLevelMessage(model_core.NewTopLevelMessage(key, keyAny.OutgoingReferences))
 	} else {
 		keyNodes = renderErrorAlert(err)
@@ -1189,8 +1188,8 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			// Attempt to derive the type from the key. If
 			// that fails, display the raw message.
 			renderedValue := jsonRenderer.renderView(model_core.Nested(evaluation, typedView(v)))
-			if valueMessageDescriptor, err := model_evaluation.GetValueMessageDescriptor(s.registry, keyAny.Message.GetFormat().GetProto().String()); err == nil {
-				if value, err := model_core.UnmarshalOpaque(model_core.Nested(evaluation, v), model_format.NewDynamic(valueMessageDescriptor)); err == nil {
+			if valueMessageDescriptor, err := model_evaluation.GetValueMessageDescriptor(s.registry, keyAny.Message.GetType().String()); err == nil {
+				if value, err := model_core.UnmarshalOpaque(model_core.Nested(evaluation, v), model_core.NewDynamicMessageUnmarshaler(valueMessageDescriptor)); err == nil {
 					renderedValue = jsonRenderer.renderTopLevelMessage(value)
 				}
 			}
@@ -1357,13 +1356,26 @@ func renderWarningAlert(message string) []g.Node {
 	}
 }
 
-func (s *BrowserService) doObject(
-	w http.ResponseWriter,
-	r *http.Request,
-	payloadRenderers []payloadRenderer,
-	defaultPayloadRendererIndex int,
-	titlePrefix string,
-) (g.Node, error) {
+var bytesValueTypeName = messagetype_pb.Name(wellknown.BytesValueView{}.Type())
+
+// doObject displays an object containing a message of a given type.
+// The type is identified by its canonical name.
+func (s *BrowserService) doObject(w http.ResponseWriter, r *http.Request) (g.Node, error) {
+	messageName := r.PathValue("type")
+	payloadRenderers := []payloadRenderer{
+		rawPayloadRenderer{},
+		decodedPayloadRenderer{},
+		messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: false},
+		messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
+	}
+	if messageName == bytesValueTypeName {
+		// Objects containing a BytesValue are typically chunks
+		// of files, which are best displayed as text.
+		payloadRenderers = append(payloadRenderers, textPayloadRenderer{})
+	}
+	defaultPayloadRendererIndex := len(payloadRenderers) - 1
+	titlePrefix := messageName + " "
+
 	objectReference, err := getReferenceFromRequest(r)
 	if err != nil {
 		return nil, err
@@ -1435,40 +1447,6 @@ func (s *BrowserService) doObject(
 		titlePrefix,
 		rendered,
 	), nil
-}
-
-func (s *BrowserService) doObjectWithFormat(w http.ResponseWriter, r *http.Request) (g.Node, error) {
-	f, err := model_format.NewFormatFromPathSegment(r.PathValue("format"))
-	if err != nil {
-		return nil, util.StatusWrapWithCode(err, codes.InvalidArgument, "Invalid format")
-	}
-
-	var payloadRenderers []payloadRenderer
-	var titlePrefix string
-	switch v := f.View(); v.WhichFormat() {
-	case model_format_pb.Format_Proto_case:
-		messageName := v.GetProto().String()
-		payloadRenderers = []payloadRenderer{
-			rawPayloadRenderer{},
-			decodedPayloadRenderer{},
-			messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: false},
-			messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
-		}
-		titlePrefix = messageName + " "
-	default:
-		payloadRenderers = []payloadRenderer{
-			rawPayloadRenderer{},
-			decodedPayloadRenderer{},
-			textPayloadRenderer{},
-		}
-	}
-	return s.doObject(
-		w,
-		r,
-		payloadRenderers,
-		/* defaultPayloadRendererIndex = */ len(payloadRenderers)-1,
-		titlePrefix,
-	)
 }
 
 func marshalAndURLEncode(m proto.Message) (string, error) {
@@ -1892,8 +1870,8 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 		// allowing us to make the action reference clickable.
 		jsonRenderer := newMessageRenderer(s.registry, "", nil, false)
 		jsonRenderer.now = now
-		actionFormat := model_format.NewFormatFromView(actionAny.GetFormat())
-		if actionFormat == model_format.NewProto[model_executewithstorage_pb.ActionView]().Format() {
+		actionType := actionAny.GetType().String()
+		if actionType == messagetype_pb.Name(model_executewithstorage_pb.ActionView{}.Type()) {
 			executeWithStorageAction, err := protorecord.Parse[model_executewithstorage_pb.ActionView](actionAny.GetValue(), 0)
 			if err != nil {
 				return nil, fmt.Errorf("invalid action: %w", err)
@@ -1907,17 +1885,17 @@ func (s *BrowserService) doOperation(w http.ResponseWriter, r *http.Request) (g.
 				namespace.InstanceName.AsURLSafeComponent(),
 				namespace.ReferenceFormat.ToProto().String(),
 			)
-			jsonRenderer.renderer.FallbackObjectFormat = model_format.NewFormatFromView(executeWithStorageAction.GetActionFormat())
+			jsonRenderer.renderer.FallbackObjectType = executeWithStorageAction.GetActionType().String()
 			jsonRenderer.renderer.ReferenceFormat = &namespace.ReferenceFormat
 		}
 		var renderedAction []g.Node
 		// Render the action as a TopLevelAny, as opposed to
 		// unmarshaling it first. This causes its type to be
 		// rendered as "@type".
-		if action, err := s.registry.DynamicMessageFromView(model_format.TypeName(actionAny.Type()), actionAny); err == nil {
+		if action, err := s.registry.DynamicMessageFromView(messagetype_pb.Name(actionAny.Type()), actionAny); err == nil {
 			renderedAction = jsonRenderer.renderTopLevelMessage(model_core.NewSimpleTopLevelMessage[object.LocalReference](action))
 		} else {
-			renderedAction = renderErrorAlert(fmt.Errorf("action of type %#v cannot be displayed: %w", actionFormat.View().GetProto().String(), err))
+			renderedAction = renderErrorAlert(fmt.Errorf("action of type %#v cannot be displayed: %w", actionType, err))
 		}
 
 		actionNode = h.Div(
@@ -2423,10 +2401,11 @@ func (decodedPayloadRenderer) render(r *http.Request, o model_core.Decodable[*ob
 	}, usedEncoderIndex, nil
 }
 
-// textPayloadRenderer renders the decoded payload of an object,
-// assuming it is UTF-8 encoded text. Any non-UTF-8 byte sequences are
-// replaced with U+FFFD "�". If the number of invalid characters is too
-// high, output is suppressed.
+// textPayloadRenderer renders the value of a google.protobuf.BytesValue
+// contained in an object, such as a chunk of a file, assuming it is
+// UTF-8 encoded text. Any non-UTF-8 byte sequences are replaced with
+// U+FFFD "�". If the number of invalid characters is too high, output
+// is suppressed.
 type textPayloadRenderer struct{}
 
 var _ payloadRenderer = textPayloadRenderer{}
@@ -2439,6 +2418,11 @@ func (textPayloadRenderer) render(r *http.Request, o model_core.Decodable[*objec
 	if err != nil {
 		return renderErrorAlert(err), -1, nil
 	}
+	bytesValue, err := protorecord.Parse[wellknown.BytesValueView](decodedObject, 0)
+	if err != nil {
+		return renderErrorAlert(err), usedEncoderIndex, nil
+	}
+	decodedObject = bytesValue.GetValue()
 
 	if utf8.Valid(decodedObject) {
 		// Fast path: byte slice is already valid UTF-8.
@@ -2544,7 +2528,7 @@ func (s messagePayloadRenderer) render(r *http.Request, o model_core.Decodable[*
 		return renderErrorAlert(err), -1, nil
 	}
 
-	format, err := model_format.NewDynamicFromName(s.registry, s.messageName)
+	format, err := model_core.NewDynamicMessageUnmarshalerFromName(s.registry, s.messageName)
 	if err != nil {
 		return renderErrorAlert(fmt.Errorf("invalid message type %#v: %w", s.messageName, err)), usedEncoderIndex, nil
 	}

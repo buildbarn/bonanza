@@ -9,6 +9,7 @@ pr_library(
     deps = [
         "//pkg/proto/model/core:core_pr",
         "//pkg/proto/model/core/spill:spill_pr",
+        "@protobuf//:wrappers_proto",
     ],
 )
 

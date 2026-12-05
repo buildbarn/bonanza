@@ -15,7 +15,6 @@ go_library(
         "//pkg/model/encoding",
         "//pkg/model/evaluation",
         "//pkg/model/executewithstorage",
-        "//pkg/model/format",
         "//pkg/model/parser",
         "//pkg/model/starlark",
         "//pkg/proto/configuration/bonanza_builder",

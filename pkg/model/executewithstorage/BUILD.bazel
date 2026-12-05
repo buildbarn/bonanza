@@ -13,7 +13,7 @@ go_library(
     deps = [
         "//pkg/encoding/protorecord",
         "//pkg/model/core",
-        "//pkg/model/format",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/encryptedaction",
         "//pkg/proto/model/encoding",
         "//pkg/proto/model/executewithstorage",
@@ -31,9 +31,10 @@ go_test(
     srcs = ["round_trip_test.go"],
     deps = [
         ":executewithstorage",
+        "//pkg/encoding/protorecord",
         "//pkg/encoding/protorecord/wellknown",
         "//pkg/model/core",
-        "//pkg/model/format",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/encryptedaction",
         "//pkg/proto/model/encoding",
         "//pkg/proto/model/executewithstorage",

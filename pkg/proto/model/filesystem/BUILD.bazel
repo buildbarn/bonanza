@@ -13,6 +13,7 @@ pr_library(
         "//pkg/proto/model/core/btree:btree_pr",
         "//pkg/proto/model/encoding:encoding_proto",
         "@protobuf//:empty_proto",
+        "@protobuf//:wrappers_proto",
     ],
 )
 
