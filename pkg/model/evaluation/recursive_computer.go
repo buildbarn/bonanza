@@ -63,7 +63,14 @@ func NewRecursiveComputerEvaluationQueue[TReference object.BasicReference, TMeta
 // RecursiveComputerEvaluationQueuePicker is used by RecursiveComputer to pick a
 // RecursiveComputerEvaluationQueue to which a given key should be assigned.
 type RecursiveComputerEvaluationQueuePicker[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] interface {
-	PickQueue(keyFormat model_format.Format) *RecursiveComputerEvaluationQueue[TReference, TMetadata]
+	// PickQueue returns the queue in which a key of a given
+	// format is processed. If isCacheLookup is set, the queue is
+	// used while the key's value is being looked up in the cache.
+	// Cache lookups mostly wait for storage, so they may be
+	// processed with a higher concurrency than evaluation of keys
+	// that is CPU bound. Upon a cache miss, the key is moved to the
+	// queue returned with isCacheLookup unset to be evaluated.
+	PickQueue(keyFormat model_format.Format, isCacheLookup bool) *RecursiveComputerEvaluationQueue[TReference, TMetadata]
 }
 
 // RecursiveComputer can be used to compute values, taking dependencies
@@ -337,7 +344,11 @@ func (rc *RecursiveComputer[TReference, TMetadata]) ProcessNextEvaluatableKey(ct
 	ks.progress = nil
 	if oldValueState := ks.valueState; !oldValueState.isEvaluated() {
 		ks.valueState = newValueState
-		if len(missingDependencies) == 0 {
+		if len(missingDependencies) == 0 && !newValueState.isEvaluated() {
+			// A cache lookup yielded a miss. Move the key
+			// to its regular queue to evaluate it.
+			rc.enqueueForEvaluation(ks)
+		} else if len(missingDependencies) == 0 {
 			// Successful evaluation.
 			rc.evaluatedKeyState(ks)
 		} else {
@@ -455,7 +466,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) forceUnblockKeyState(ks *Key
 	rc.blockedKeys.remove(ks)
 }
 
-func (rc *RecursiveComputer[TReference, TMetadata]) getOrCreateKeyStateLocked(keyReference object.LocalReference, keyMessageFetcher messageFetcher[TReference, TMetadata], keyFormat model_format.Format, evaluationQueue *RecursiveComputerEvaluationQueue[TReference, TMetadata]) *KeyState[TReference, TMetadata] {
+func (rc *RecursiveComputer[TReference, TMetadata]) getOrCreateKeyStateLocked(keyReference object.LocalReference, keyMessageFetcher messageFetcher[TReference, TMetadata], keyFormat model_format.Format) *KeyState[TReference, TMetadata] {
 	ks, ok := rc.keys[keyReference]
 	if !ok {
 		// Brand new key.
@@ -464,7 +475,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getOrCreateKeyStateLocked(ke
 			keyMessageFetcher: keyMessageFetcher,
 			isLookup:          rc.base.IsLookup(keyFormat),
 			valueState:        initialValueState[TReference, TMetadata]{},
-			evaluationQueue:   evaluationQueue,
+			evaluationQueue:   rc.evaluationQueuePicker.PickQueue(keyFormat, false),
+			cacheLookupQueue:  rc.evaluationQueuePicker.PickQueue(keyFormat, true),
 		}
 		rc.keys[keyReference] = ks
 		rc.enqueueForEvaluation(ks)
@@ -497,10 +509,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) GetOrCreateKeyState(key mode
 	keyMessageFetcher := &staticMessageFetcher[TReference, TMetadata]{
 		message: key,
 	}
-	evaluationQueue := rc.evaluationQueuePicker.PickQueue(model_format.NewFormatFromView(key.Message.GetFormat()))
-
 	rc.lock.Lock()
-	ks := rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, model_format.NewFormatFromView(key.Message.GetFormat()), evaluationQueue)
+	ks := rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, model_format.NewFormatFromView(key.Message.GetFormat()))
 	rc.lock.Unlock()
 	return ks, nil
 }
@@ -619,6 +629,9 @@ func (rc *RecursiveComputer[TReference, TMetadata]) GetProgress(ctx context.Cont
 
 func (rc *RecursiveComputer[TReference, TMetadata]) enqueueForEvaluation(ks *KeyState[TReference, TMetadata]) {
 	rceq := ks.evaluationQueue
+	if ks.valueState.isCacheLookup() {
+		rceq = ks.cacheLookupQueue
+	}
 	rceq.queuedKeys.pushLast(ks)
 	rc.evaluatableKeysCount++
 	rceq.queuedKeysWait.Broadcast()
@@ -898,10 +911,8 @@ func (rc *RecursiveComputer[TReference, TMetadata]) resolveCachedKeys(ctx contex
 		if !exists {
 			// Key has not been requested before. Only
 			// consult the base computer in this case.
-			keyFormat := model_format.NewFormatFromView(key.Message.GetFormat())
-			evaluationQueue := rc.evaluationQueuePicker.PickQueue(keyFormat)
 			rc.lock.Lock()
-			ks = rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, keyFormat, evaluationQueue)
+			ks = rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, model_format.NewFormatFromView(key.Message.GetFormat()))
 			rc.lock.Unlock()
 		}
 		keyStates = append(keyStates, ks)
@@ -1037,12 +1048,10 @@ func (e *recursivelyComputingEnvironment[TReference, TMetadata]) getValueState(p
 		message: key,
 	}
 
-	evaluationQueue := rc.evaluationQueuePicker.PickQueue(model_format.NewFormatFromView(key.Message.GetFormat()))
-
 	rc.lock.Lock()
 	defer rc.lock.Unlock()
 
-	ks := rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, model_format.NewFormatFromView(key.Message.GetFormat()), evaluationQueue)
+	ks := rc.getOrCreateKeyStateLocked(keyReference, keyMessageFetcher, model_format.NewFormatFromView(key.Message.GetFormat()))
 	if !ks.valueState.isEvaluated() {
 		e.missingDependencies[ks] = struct{}{}
 		return nil, nil, model_format.Format{}
@@ -1319,9 +1328,10 @@ type KeyState[TReference object.BasicReference, TMetadata model_core.ReferenceMe
 	// the value of this key.
 	blocking []*KeyState[TReference, TMetadata]
 
-	evaluationQueue *RecursiveComputerEvaluationQueue[TReference, TMetadata]
-	evaluatedWait   chan struct{}
-	valueState      valueState[TReference, TMetadata]
+	evaluationQueue  *RecursiveComputerEvaluationQueue[TReference, TMetadata]
+	cacheLookupQueue *RecursiveComputerEvaluationQueue[TReference, TMetadata]
+	evaluatedWait    chan struct{}
+	valueState       valueState[TReference, TMetadata]
 
 	// The object derived from the value, if requested. It is
 	// stored here instead of in valueState, as the value state is
@@ -1448,6 +1458,10 @@ type valueState[TReference object.BasicReference, TMetadata model_core.Reference
 
 	// Returns true if the key has been evaluated.
 	isEvaluated() bool
+	// isCacheLookup returns true if the value of the key is being
+	// looked up in the cache, meaning that it should be processed
+	// by the cache lookup queue.
+	isCacheLookup() bool
 
 	// Get the value belonging to this key. This method is
 	// only called against keys that have been evaluated.
@@ -1496,6 +1510,10 @@ type valueState[TReference object.BasicReference, TMetadata model_core.Reference
 }
 
 type unevaluatedValueState[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct{}
+
+func (unevaluatedValueState[TReference, TMetadata]) isCacheLookup() bool {
+	return false
+}
 
 func (unevaluatedValueState[TReference, TMetadata]) isEvaluated() bool {
 	return false
@@ -1546,6 +1564,10 @@ type evaluatedValueState[TReference object.BasicReference, TMetadata model_core.
 
 func (evaluatedValueState[TReference, TMetadata]) evaluate(ctx context.Context, rc *RecursiveComputer[TReference, TMetadata], ks *KeyState[TReference, TMetadata]) (valueState[TReference, TMetadata], []*KeyState[TReference, TMetadata]) {
 	panic("key already evaluated")
+}
+
+func (evaluatedValueState[TReference, TMetadata]) isCacheLookup() bool {
+	return false
 }
 
 func (evaluatedValueState[TReference, TMetadata]) isEvaluated() bool {
@@ -1756,7 +1778,7 @@ func (initialValueState[TReference, TMetadata]) evaluate(ctx context.Context, rc
 		}, nil
 	}
 	if !found {
-		return (&computingValueState[TReference, TMetadata]{}).evaluate(ctx, rc, ks)
+		return &computingValueState[TReference, TMetadata]{}, nil
 	}
 
 	switch rootLookupResult.Message.WhichResult() {
@@ -1806,8 +1828,12 @@ func (initialValueState[TReference, TMetadata]) evaluate(ctx context.Context, rc
 		}, nil
 	default:
 		// Malformed cache entry.
-		return (&computingValueState[TReference, TMetadata]{}).evaluate(ctx, rc, ks)
+		return &computingValueState[TReference, TMetadata]{}, nil
 	}
+}
+
+func (initialValueState[TReference, TMetadata]) isCacheLookup() bool {
+	return true
 }
 
 func (initialValueState[TReference, TMetadata]) disableCacheLookup() valueState[TReference, TMetadata] {
@@ -1987,7 +2013,11 @@ func (vs *lookingUpValueState[TReference, TMetadata]) fallBackToValueLookup(ctx 
 			}).evaluate(ctx, rc, ks)
 		}
 	}
-	return (&computingValueState[TReference, TMetadata]{}).evaluate(ctx, rc, ks)
+	return &computingValueState[TReference, TMetadata]{}, nil
+}
+
+func (lookingUpValueState[TReference, TMetadata]) isCacheLookup() bool {
+	return true
 }
 
 func (lookingUpValueState[TReference, TMetadata]) disableCacheLookup() valueState[TReference, TMetadata] {
