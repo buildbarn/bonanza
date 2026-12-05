@@ -16,9 +16,9 @@ var _ protorecord.PayloadBuilder = (*EmptyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *EmptyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EmptyBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }

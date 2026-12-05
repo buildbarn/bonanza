@@ -520,7 +520,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 			Build()
 	}
 	newEncryptingEncoders := func(encryptionKey []byte) protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView] {
-		return protorecord.ToView(protorecord.BuildRepeatedMessage(newEncryptingEncoder(encryptionKey)))
+		return protorecord.ToView((&list_pb.ListBuilder[model_encoding_pb.BinaryEncoderView]{}).SetElements(protorecord.BuildRepeatedMessage(newEncryptingEncoder(encryptionKey))).Build()).GetElements()
 	}
 	// Encoders for the action that is sent to the builder to perform
 	// the evaluation, and for any objects it returns (e.g., progress,
@@ -536,7 +536,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		)
 	}
 	chunkEncoderList = append(chunkEncoderList, newEncryptingEncoder(keys.fileChunks))
-	chunkEncoders := protorecord.ToView(protorecord.BuildRepeatedMessage(chunkEncoderList...))
+	chunkEncoders := protorecord.ToView((&list_pb.ListBuilder[model_encoding_pb.BinaryEncoderView]{}).SetElements(protorecord.BuildRepeatedMessage(chunkEncoderList...)).Build()).GetElements()
 
 	directoryEncoders := newEncryptingEncoders(keys.directories)
 	directoryAccessParameters := (&model_filesystem_pb.DirectoryAccessParametersBuilder{}).
@@ -794,7 +794,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		}
 
 		buildSpecificationValue := model_core.MarshalOpaque(
-			model_core.NewPatchedMessage(buildSpecification.Build().Untyped(), buildSpecificationPatcher),
+			model_core.NewPatchedMessage(protorecord.UntypedMessage(buildSpecification.Build()), buildSpecificationPatcher),
 		)
 
 		override := (&model_evaluation_pb.EvaluationsBuilder{}).

@@ -11,6 +11,7 @@ import (
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/wrapperspb"
@@ -39,7 +40,7 @@ func toTestBuilder(m proto.Message) protorecord.PayloadBuilder {
 // marshalTestMessage marshals a regular message used by the tests in
 // the record layout.
 func marshalTestMessage(m proto.Message) []byte {
-	return protorecord.BuildPayload[[]byte](toTestBuilder(m)).Marshal()
+	return util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](toTestBuilder(m))))
 }
 
 // unmarshalTestMessage unmarshals a message used by the tests that is

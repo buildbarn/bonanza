@@ -15,6 +15,7 @@ go_library(
     deps = [
         "//pkg/compress/canonicalzstd",
         "//pkg/encoding/protorecord",
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/model/encoding",
         "@com_github_buildbarn_bb_storage//pkg/util",
         "@com_github_ericlagergren_siv//:siv",

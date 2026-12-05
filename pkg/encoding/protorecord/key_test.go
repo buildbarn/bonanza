@@ -20,7 +20,7 @@ func TestKey(t *testing.T) {
 	// A message containing field 16, which is unknown to message
 	// Nested.
 	unknownNested := util.Must(protorecord.Parse[testmessages.NestedView](
-		(&testmessages.ScalarsBuilder{}).SetColor(testmessages.Color_COLOR_RED).Build().Marshal(),
+		util.Must(protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetColor(testmessages.Color_COLOR_RED).Build())),
 		0,
 	))
 
@@ -125,10 +125,9 @@ func TestKey(t *testing.T) {
 		require.EqualError(t, err, "message contains fields that are unknown to the schema")
 
 		links := util.Must(protorecord.Parse[testlinks_pb.LinksView](
-			(&testlinks_pb.LinksBuilder{}).
+			util.Must(protorecord.Marshal((&testlinks_pb.LinksBuilder{}).
 				SetLinks(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(0)))).
-				Build().
-				Marshal(),
+				Build())),
 			1,
 		))
 		_, err = protorecord.NewKeyFromView(links)

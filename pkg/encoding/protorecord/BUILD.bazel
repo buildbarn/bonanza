@@ -29,6 +29,7 @@ go_library(
     ],
     importpath = "bonanza.build/pkg/encoding/protorecord",
     visibility = ["//visibility:public"],
+    deps = ["@com_github_buildbarn_bb_storage//pkg/util"],
 )
 
 go_test(

@@ -34,13 +34,6 @@ func NewRepeatedIntFromValidatedField[T Integer](m Message, num FieldNumber) Rep
 	return RepeatedInt[T]{packedValues: newPackedValuesFromValidatedField(m, num)}
 }
 
-// FromValidatedRegion creates a RepeatedInt that provides access to the
-// values of a packed list that has already been validated. This allows
-// lists that have been built to be converted to views using ToView().
-func (RepeatedInt[T]) FromValidatedRegion(r Region) RepeatedInt[T] {
-	return RepeatedInt[T]{packedValues: newValidatedPackedValues(r)}
-}
-
 // isSigned returns whether an integer type is signed. As it only
 // depends on the type, it is evaluated at compile time.
 func isSigned[T Integer]() bool {

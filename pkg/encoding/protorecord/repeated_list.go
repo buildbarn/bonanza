@@ -5,9 +5,8 @@ import (
 	"iter"
 )
 
-// repeatedList provides access to the elements of a list stored in the
-// list layout, or of a repeated field whose elements are stored in the
-// list layout. It is embedded into the types that provide access to
+// repeatedList provides access to the elements of a repeated field
+// whose elements are stored in the list layout. It is embedded into the types that provide access to
 // repeated message, string and bytes fields.
 type repeatedList struct {
 	// The elements, stored in the list layout. If single is set,
@@ -20,12 +19,6 @@ type repeatedList struct {
 	singleHasLinks bool
 }
 
-// newValidatedRepeatedList creates a repeatedList that provides access
-// to the elements of a list that has already been validated.
-func newValidatedRepeatedList(r Region) repeatedList {
-	return repeatedList{list: NewValidatedList(r)}
-}
-
 // newRepeatedListFromValidatedField creates a repeatedList that
 // provides access to the elements of a repeated field contained in a
 // validated record.
@@ -35,7 +28,7 @@ func newRepeatedListFromValidatedField(m Message, num FieldNumber) repeatedList 
 	case !ok:
 		return repeatedList{}
 	case layout == FieldLayoutListOfFlaggedElements:
-		return newValidatedRepeatedList(payload)
+		return repeatedList{list: NewValidatedList(payload)}
 	default:
 		return repeatedList{
 			list:           List{region: payload},
@@ -111,50 +104,12 @@ func (r repeatedList) Raw() []byte {
 // embed returns a payload for copying the list into a message under
 // construction. It is part of Embeddable.
 func (r repeatedList) embed(links *embeddedMessage, flags PayloadFlags) Built[[]byte] {
-	if links == nil && !r.single && r.list.count > 1 {
-		// Lists holding multiple elements are stored
-		// identically regardless of whether they are the value
-		// of a field, meaning they can be copied verbatim.
-		return newVerbatimPayload(r.list.region, flags, FieldLayoutListOfFlaggedElements)
+	if r.single {
+		// Lists holding a single element are stored as if the
+		// field were singular.
+		return embedRegion(r.list.region, links, flags, fieldLayoutForFlags(flags))
 	}
-	return buildFieldEncoder[[]byte](r.embedList(setEmbeddedData(links, r.Raw(), flags)))
-}
-
-// embedList returns a payload for copying the list into a message
-// under construction, given its marshaled form. Lists holding a single
-// element are stored as if the field were singular if they are the
-// value of a field, and in the list layout otherwise.
-func (r repeatedList) embedList(e *embeddedMessage) *embeddedList {
-	switch {
-	case r.single:
-		header := AppendListHeader(nil, 1, len(e.data), func(int) int { return len(e.data) }, func(int) bool { return r.singleHasLinks })
-		return &embeddedList{
-			list: &embeddedMessage{
-				prefix: header,
-				data:   e.data,
-				slots:  e.slots,
-				flags:  e.flags,
-			},
-			field:       e,
-			fieldLayout: fieldLayoutForFlags(e.flags),
-		}
-	case r.list.count == 1:
-		flags := e.flags
-		if !r.list.elementHasLinks(0) {
-			flags &^= PayloadContainsLinks
-		}
-		return &embeddedList{
-			list:        e,
-			field:       e.nested(r.list.elementSpan(0), flags),
-			fieldLayout: fieldLayoutForFlags(flags),
-		}
-	default:
-		return &embeddedList{
-			list:        e,
-			field:       e,
-			fieldLayout: FieldLayoutListOfFlaggedElements,
-		}
-	}
+	return embedRegion(r.list.region, links, flags, FieldLayoutListOfFlaggedElements)
 }
 
 // allElements returns an iterator over the elements of a list and

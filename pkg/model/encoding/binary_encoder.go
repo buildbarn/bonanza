@@ -5,6 +5,7 @@ import (
 	"unique"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -65,7 +66,7 @@ func newBinaryEncoderViews(configurations []*model_encoding_pb.BinaryEncoder) (p
 	for _, configuration := range configurations {
 		elements = append(elements, model_encoding_pb.NewBinaryEncoderBuilderFromProto(configuration).Build())
 	}
-	views := protorecord.ToView(protorecord.BuildRepeatedMessage(elements...))
+	views := protorecord.ToView((&list_pb.ListBuilder[model_encoding_pb.BinaryEncoderView]{}).SetElements(protorecord.BuildRepeatedMessage(elements...)).Build()).GetElements()
 	for i, view := range views.All() {
 		// Configurations don't have any outgoing references.
 		if _, err := protorecord.Parse[model_encoding_pb.BinaryEncoderView](view.Raw(), 0); err != nil {
@@ -113,9 +114,9 @@ func newBinaryEncoder[T any](
 			for j := range i {
 				additionalEncoders = append(additionalEncoders, protorecord.NewEmbedded(configurations.At(j), func(int) *int { panic("binary encoder configurations cannot contain links") }))
 			}
-			additionalData := sha256.Sum256((&model_encoding_pb.EncryptingBinaryEncoderAdditionalDataInputBuilder{}).
+			additionalData := sha256.Sum256(util.Must(protorecord.Marshal((&model_encoding_pb.EncryptingBinaryEncoderAdditionalDataInputBuilder{}).
 				SetEncodingMode(encodingMode).
-				SetAdditionalEncoders(protorecord.BuildRepeatedMessage(additionalEncoders...)).Build().Marshal())
+				SetAdditionalEncoders(protorecord.BuildRepeatedMessage(additionalEncoders...)).Build())))
 
 			encoder, err := newEncryptingBinaryEncoder(configuration.GetEncrypting().GetEncryptionKey(), additionalData[:])
 			if err != nil {

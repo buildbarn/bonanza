@@ -44,7 +44,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 	// built, as provided through --aspects.
 	var topLevelAspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]
 	if patchedTopLevelAspects, err := c.getTopLevelAspects(ctx, e, thread, analysisEncoders, starlarkValueEncoders, rootRepo, key); err == nil {
-		unpatchedTopLevelAspects := model_core.Unpatch(e, patchedTopLevelAspects).Decay()
+		unpatchedTopLevelAspects := model_core.UnpatchList(e, patchedTopLevelAspects).Decay()
 		topLevelAspects = model_core.Nested(unpatchedTopLevelAspects, unpatchedTopLevelAspects.Message.ToSlice())
 	} else {
 		if !errors.Is(err, evaluation.ErrMissingDependency) {

@@ -96,7 +96,7 @@ func ToPathSegment(f Format) (string, bool) {
 	if f == (Format{}) {
 		return "", false
 	}
-	return base64.RawURLEncoding.EncodeToString(f.Built().Marshal()), true
+	return base64.RawURLEncoding.EncodeToString(util.Must(protorecord.Marshal(f.Built()))), true
 }
 
 // NewFormatFromPathSegment converts a pathname component created by

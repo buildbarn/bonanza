@@ -1,15 +1,12 @@
 package protorecord
 
 import (
-	"fmt"
 	"iter"
 )
 
 // RepeatedMessage is a read-only list of messages in marshaled form,
-// providing access to them through views. It is used both for repeated
-// message fields contained in another message, and for lists of
-// messages that are stored in the list layout (see AppendList), such as
-// objects containing B-tree pages.
+// providing access to them through views. It is used for repeated
+// message fields contained in another message.
 //
 // Elements are only converted to views when accessed. This means that
 // unlike a slice of views, a RepeatedMessage does not require any
@@ -27,35 +24,6 @@ type RepeatedMessage[T RepeatedMessageElement[T]] struct {
 
 func _[T RepeatedMessageElement[T]]() {
 	var _ repeated[T] = RepeatedMessage[T]{}
-}
-
-// ParseRepeatedMessage creates a RepeatedMessage that provides
-// access to the elements of a list of messages stored in the list
-// layout. Each element is validated, so that accessing it afterwards is
-// infallible.
-func ParseRepeatedMessage[T RepeatedMessageElement[T]](data []byte, validate func(Region) error) (RepeatedMessage[T], error) {
-	r, err := NewRegion(data)
-	if err != nil {
-		return RepeatedMessage[T]{}, err
-	}
-	l, err := ParseList(r)
-	if err != nil {
-		return RepeatedMessage[T]{}, err
-	}
-	var zero T
-	for i := range l.count {
-		element := l.At(i)
-		if err := validate(element); err != nil {
-			return RepeatedMessage[T]{}, fmt.Errorf("Failed to parse element %d: %w", i, err)
-		}
-		// Elements containing links need to be flagged, as
-		// links are located without parsing elements that
-		// aren't flagged.
-		if zero.FromValidatedRegion(element).ContainsLinks() != l.elementHasLinks(i) {
-			return RepeatedMessage[T]{}, fmt.Errorf("Element %d: %w", i, ErrLinkFlagMismatch)
-		}
-	}
-	return RepeatedMessage[T]{repeatedList: repeatedList{list: l}}, nil
 }
 
 // RepeatedMessageElement is the constraint for the element type of a
@@ -81,14 +49,6 @@ func NewRepeatedMessageFromSingle[T RepeatedMessageElement[T]](element T) Repeat
 			singleHasLinks: element.ContainsLinks(),
 		},
 	}
-}
-
-// FromValidatedRegion creates a RepeatedMessage that provides access to
-// the elements of a list of messages stored in the list layout that has
-// already been validated. This allows lists of messages to be treated
-// like individual messages, e.g., by model_core.Unpatch().
-func (RepeatedMessage[T]) FromValidatedRegion(r Region) RepeatedMessage[T] {
-	return RepeatedMessage[T]{repeatedList: newValidatedRepeatedList(r)}
 }
 
 // RepeatedIdentity identifies the data backing a RepeatedMessage. It is

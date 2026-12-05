@@ -61,21 +61,21 @@ func (b *ProgressCounterBuilder) GetUnit() ProgressCounter_Unit {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *ProgressCounterBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *ProgressCounterBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f1)))
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f2)))
 	}
 	if !(b.f3 == 0) {
 		mask |= 0x10
-		payloadsSize += protorecord.SizeInt(int64(b.f3))
+		payloadsSize += uint64(protorecord.SizeInt(int64(b.f3)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -165,18 +165,18 @@ func (b *EvaluationBuilder) HasDirectVariableDependencyKeys() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *EvaluationBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EvaluationBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -190,7 +190,7 @@ func (b *EvaluationBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -198,7 +198,7 @@ func (b *EvaluationBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -265,18 +265,18 @@ func (b *GraphletBuilder) HasDependencyEvaluations() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *GraphletBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *GraphletBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -290,7 +290,7 @@ func (b *GraphletBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -298,7 +298,7 @@ func (b *GraphletBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -352,13 +352,13 @@ func (b *EvaluationsSummaryBuilder) GetFirstKeyReference() []byte {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *EvaluationsSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EvaluationsSummaryBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -432,17 +432,17 @@ func (b *EvaluatedKeyBuilder) HasGraphlet() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *EvaluatedKeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EvaluatedKeyBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -461,7 +461,7 @@ func (b *EvaluatedKeyBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -537,24 +537,24 @@ func (b *ActionBuilder) HasChunkingParameters() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *ActionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *ActionBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		elementsSize, _ := b.f2.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += b.f3.SizeBytes()
+		payloadsSize += uint64(b.f3.SizeBytes())
 		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -568,7 +568,7 @@ func (b *ActionBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -576,12 +576,13 @@ func (b *ActionBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], layouts[n] = b.f2.FieldSize()
+		size, layout := b.f2.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n] = b.f3.SizeBytes()
+		sizes[n] = int(b.f3.SizeBytes())
 		if b.f3.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -595,7 +596,7 @@ func (b *ActionBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = b.f2.AppendFieldTo(dst)
+		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)
@@ -712,39 +713,39 @@ func (b *ProgressBuilder) GetCompletedKeysCount() uint64 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *ProgressBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *ProgressBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f1)))
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f2)))
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		elementsSize, _ := b.f3.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f3.Flags()
 	}
 	if !(b.f4 == 0) {
 		mask |= 0x20
-		payloadsSize += protorecord.SizeUint(uint64(b.f4))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f4)))
 	}
 	if !(b.f5 == 0) {
 		mask |= 0x40
-		payloadsSize += protorecord.SizeUint(uint64(b.f5))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f5)))
 	}
 	if !(b.f6 == 0) {
 		mask |= 0x80
-		payloadsSize += protorecord.SizeUint(uint64(b.f6))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f6)))
 	}
 	if !(b.f7 == 0) {
 		mask |= 0x100
-		payloadsSize += protorecord.SizeUint(uint64(b.f7))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f7)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -767,7 +768,8 @@ func (b *ProgressBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], layouts[n] = b.f3.FieldSize()
+		size, layout := b.f3.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if !(b.f4 == 0) {
@@ -801,7 +803,7 @@ func (b *ProgressBuilder) AppendTo(dst []byte) []byte {
 		dst = protorecord.AppendUint(dst, uint64(b.f2))
 	}
 	if mask&0x10 != 0 {
-		dst = b.f3.AppendFieldTo(dst)
+		dst = b.f3.AppendTo(dst)
 	}
 	if mask&0x20 != 0 {
 		dst = protorecord.AppendUint(dst, uint64(b.f4))
@@ -906,32 +908,32 @@ func (b *Progress_EvaluatingKeyBuilder) GetProgress() []byte {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *Progress_EvaluatingKeyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *Progress_EvaluatingKeyBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += b.f3.SizeBytes()
+		payloadsSize += uint64(b.f3.SizeBytes())
 		flags |= b.f3.Flags()
 	}
 	if !(b.f4 == 0) {
 		mask |= 0x20
-		payloadsSize += protorecord.SizeUint(uint64(b.f4))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f4)))
 	}
 	if b.state&0x40 != 0 {
 		mask |= 0x40
-		payloadsSize += len(b.f5)
+		payloadsSize += uint64(len(b.f5))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -944,7 +946,7 @@ func (b *Progress_EvaluatingKeyBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -952,7 +954,7 @@ func (b *Progress_EvaluatingKeyBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -960,7 +962,7 @@ func (b *Progress_EvaluatingKeyBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n] = b.f3.SizeBytes()
+		sizes[n] = int(b.f3.SizeBytes())
 		if b.f3.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1046,18 +1048,18 @@ func (b *ResultBuilder) HasOutcomesReference() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *ResultBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *ResultBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1071,7 +1073,7 @@ func (b *ResultBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1079,7 +1081,7 @@ func (b *ResultBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1142,19 +1144,19 @@ func (b *Result_FailureBuilder) HasStatus() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *Result_FailureBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *Result_FailureBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		elementsSize, _ := b.f1.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1168,12 +1170,13 @@ func (b *Result_FailureBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], layouts[n] = b.f1.FieldSize()
+		size, layout := b.f1.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1184,7 +1187,7 @@ func (b *Result_FailureBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendFieldTo(dst)
+		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendTo(dst)

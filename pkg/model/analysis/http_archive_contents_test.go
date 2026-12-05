@@ -23,6 +23,7 @@ import (
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/buildbarn/go-cdc"
 	"github.com/stretchr/testify/require"
 	"github.com/ulikunitz/xz"
@@ -147,7 +148,7 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 	var result httpArchiveContentsResult
 	e.EXPECT().ReportHTTPArchiveContentsProgress(gomock.Any()).
 		Do(func(progress *model_analysis_pb.HttpArchiveContents_ProgressBuilder) {
-			data := progress.Build().Marshal()
+			data := util.Must(protorecord.Marshal(progress.Build()))
 			view, err := protorecord.Parse[model_analysis_pb.HttpArchiveContents_ProgressView](data, protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
 			result.progress = append(result.progress, view)

@@ -7,6 +7,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	testmessages_pb "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
@@ -38,7 +39,7 @@ func TestToSliceCaching(t *testing.T) {
 			for _, s := range strings {
 				children = append(children, (&testmessages_pb.NestedBuilder{}).SetText(s).Build())
 			}
-			data := (&testmessages_pb.NestedBuilder{}).
+			data := util.Must(protorecord.Marshal((&testmessages_pb.NestedBuilder{}).
 				SetRepeatedScalars((&testmessages_pb.RepeatedScalarsBuilder{}).
 					SetBool(protorecord.BuildRepeatedBool(bools...)).
 					SetInt32(protorecord.BuildRepeatedInt(ints...)).
@@ -47,8 +48,7 @@ func TestToSliceCaching(t *testing.T) {
 					SetBytes(protorecord.BuildRepeatedBytes(bytes...)).
 					Build()).
 				SetChildren(protorecord.BuildRepeatedMessage(children...)).
-				Build().
-				Marshal()
+				Build()))
 
 			m, err := protorecord.Parse[testmessages_pb.NestedView](data, 0)
 			require.NoError(t, err)

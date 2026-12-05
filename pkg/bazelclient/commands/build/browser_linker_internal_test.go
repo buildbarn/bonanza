@@ -7,6 +7,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	browser_pb "bonanza.build/pkg/proto/browser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 
 	"github.com/buildbarn/bb-storage/pkg/testutil"
@@ -27,7 +28,7 @@ func TestBrowserLinker(t *testing.T) {
 			"https://browser.example.com/",
 			(&browser_pb.LinkedEncodersBuilder{}).
 				SetEncoders(protorecord.BuildRepeatedMessage(
-					newLinkedEncoder("DirectoryAccessParameters", "encoders", protorecord.ToView(protorecord.BuildRepeatedMessage(
+					newLinkedEncoder("DirectoryAccessParameters", "encoders", protorecord.ToView((&list_pb.ListBuilder[model_encoding_pb.BinaryEncoderView]{}).SetElements(protorecord.BuildRepeatedMessage(
 						(&model_encoding_pb.BinaryEncoderBuilder{}).
 							SetEncrypting(
 								(&model_encoding_pb.EncryptingBinaryEncoderBuilder{}).
@@ -35,7 +36,7 @@ func TestBrowserLinker(t *testing.T) {
 									Build(),
 							).
 							Build(),
-					))),
+					)).Build()).GetElements()),
 				)),
 		)
 

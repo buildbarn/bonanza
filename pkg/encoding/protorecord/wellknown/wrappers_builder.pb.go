@@ -30,13 +30,13 @@ func (b *DoubleValueBuilder) GetValue() float64 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DoubleValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DoubleValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(protorecord.IsZeroFloat64(b.f1)) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeFloat(b.f1)
+		payloadsSize += uint64(protorecord.SizeFloat(b.f1))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -108,13 +108,13 @@ func (b *FloatValueBuilder) GetValue() float32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FloatValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FloatValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(protorecord.IsZeroFloat32(b.f1)) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeFloat(protorecord.WidenFloat32(b.f1))
+		payloadsSize += uint64(protorecord.SizeFloat(protorecord.WidenFloat32(b.f1)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -186,13 +186,13 @@ func (b *Int64ValueBuilder) GetValue() int64 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *Int64ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *Int64ValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeInt(int64(b.f1))
+		payloadsSize += uint64(protorecord.SizeInt(int64(b.f1)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -264,13 +264,13 @@ func (b *UInt64ValueBuilder) GetValue() uint64 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *UInt64ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *UInt64ValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f1)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -342,13 +342,13 @@ func (b *Int32ValueBuilder) GetValue() int32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *Int32ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *Int32ValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeInt(int64(b.f1))
+		payloadsSize += uint64(protorecord.SizeInt(int64(b.f1)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -420,13 +420,13 @@ func (b *UInt32ValueBuilder) GetValue() uint32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *UInt32ValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *UInt32ValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f1)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -501,13 +501,13 @@ func (b *BoolValueBuilder) GetValue() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *BoolValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *BoolValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeBool((b.state&0x4 != 0))
+		payloadsSize += uint64(protorecord.SizeBool((b.state&0x4 != 0)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -579,13 +579,13 @@ func (b *StringValueBuilder) GetValue() string {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *StringValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *StringValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -657,13 +657,13 @@ func (b *BytesValueBuilder) GetValue() []byte {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *BytesValueBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *BytesValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }

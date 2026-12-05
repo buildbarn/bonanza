@@ -12,6 +12,7 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	"bonanza.build/pkg/model/render"
 	browser_pb "bonanza.build/pkg/proto/browser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	"bonanza.build/pkg/storage/object"
@@ -89,7 +90,7 @@ func (mr *messageRenderer) observeEncoders(m reflection.DynamicMessage) {
 		mr.observedEncoders = append(
 			mr.observedEncoders,
 			newRecentlyObservedEncoder(
-				protorecord.ToView(protorecord.BuildRepeatedMessage(configuration...)),
+				protorecord.ToView((&list_pb.ListBuilder[model_encoding_pb.BinaryEncoderView]{}).SetElements(protorecord.BuildRepeatedMessage(configuration...)).Build()).GetElements(),
 				mr.now,
 				m.Descriptor().Name(),
 				fieldDescriptor.JSONName(),

@@ -19,6 +19,7 @@ import (
 	"bonanza.build/pkg/storage/object"
 
 	bb_path "github.com/buildbarn/bb-storage/pkg/filesystem/path"
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
@@ -149,7 +150,7 @@ func directoryEntriesFromData(t *testing.T, data []byte) protorecord.RepeatedMes
 func (mt *mergedDirectoryTester) toView(createdDirectory model_filesystem.CreatedDirectory[model_core.CreatedObjectTree]) model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
 	m := createdDirectory.NewInlineCandidateMarshaler()
 	_, metadata := m.Patcher.SortAndSetReferences()
-	data := protorecord.BuildPayload[[]byte](m.Message).Marshal()
+	data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](m.Message)))
 	return model_core.NewMessage(directoryEntriesFromData(mt.t, data), object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata))
 }
 

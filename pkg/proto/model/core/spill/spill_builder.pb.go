@@ -61,13 +61,13 @@ func (b *SpillableBuilder[TOuter, TInner]) WhichLocation() case_Spillable_Locati
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *SpillableBuilder[TOuter, TInner]) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *SpillableBuilder[TOuter, TInner]) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofLocationPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofLocationPayload.SizeBytes())
 		flags |= b.oneofLocationPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -81,7 +81,7 @@ func (b *SpillableBuilder[TOuter, TInner]) AppendTo(dst []byte) []byte {
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofLocationPayload.SizeBytes()
+		sizes[n] = int(b.oneofLocationPayload.SizeBytes())
 		if b.oneofLocationPayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}

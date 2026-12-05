@@ -8,12 +8,13 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	testmessages_pb "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
 func TestPacked(t *testing.T) {
 	parse := func(t *testing.T, b *testmessages_pb.RepeatedScalarsBuilder) testmessages_pb.RepeatedScalarsView {
-		v, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView](b.Build().Marshal(), protorecord.UnknownLinkTableSize)
+		v, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView](util.Must(protorecord.Marshal(b.Build())), protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		return v
 	}
@@ -81,14 +82,7 @@ func TestPacked(t *testing.T) {
 				SetFloat(protorecordtest.EmbedWithSameLinks(v.GetFloat())).
 				SetDouble(protorecordtest.EmbedWithSameLinks(v.GetDouble())).
 				SetColor(protorecordtest.EmbedWithSameLinks(v.GetColor()))
-			require.Equal(t, v.Raw(), copied.Build().Marshal())
-
-			// Lists copied from fields always use the
-			// packed layout when marshaled on their own.
-			require.Equal(t, protorecord.BuildRepeatedInt[uint32](uint32s...).Marshal(), protorecordtest.EmbedWithSameLinks(v.GetFixed32()).Marshal())
-			require.Equal(t, protorecord.BuildRepeatedInt[int64](int64s...).Marshal(), protorecordtest.EmbedWithSameLinks(v.GetSfixed64()).Marshal())
-			require.Equal(t, protorecord.BuildRepeatedInt[int64](int64s...).Marshal(), protorecordtest.EmbedWithSameLinks(v.GetInt64()).Marshal())
-			require.Equal(t, protorecord.BuildRepeatedFloat[float64](doubles...).Marshal(), protorecordtest.EmbedWithSameLinks(v.GetDouble()).Marshal())
+			require.Equal(t, v.Raw(), util.Must(protorecord.Marshal(copied.Build())))
 		}
 	})
 
@@ -104,29 +98,6 @@ func TestPacked(t *testing.T) {
 		require.False(t, v.GetUint32().IsSet())
 		require.Nil(t, v.GetUint32().ToSlice())
 		require.False(t, protorecordtest.EmbedWithSameLinks(v.GetUint32()).IsSet())
-	})
-
-	t.Run("ToView", func(t *testing.T) {
-		// Lists that are not stored in a field always use the
-		// packed layout, even if they only hold a single value.
-		for _, values := range [][]uint32{{0}, {7}, {1, 300, 70000}} {
-			p := protorecord.ToView(protorecord.BuildRepeatedInt[uint32](values...))
-			require.Equal(t, len(values), p.Len())
-			require.Equal(t, values, p.ToSlice())
-
-			// Storing such a list in a field should convert
-			// lists holding a single value to the encoding
-			// of a singular field.
-			v := parse(t, (&testmessages_pb.RepeatedScalarsBuilder{}).
-				SetFixed32(protorecordtest.EmbedWithSameLinks(p)))
-			require.Equal(t, values, v.GetFixed32().ToSlice())
-			require.Equal(
-				t,
-				(&testmessages_pb.RepeatedScalarsBuilder{}).
-					SetFixed32(protorecord.BuildRepeatedInt[uint32](values...)).Build().Marshal(),
-				v.Raw(),
-			)
-		}
 	})
 }
 
@@ -147,8 +118,9 @@ func TestRepeatedBool(t *testing.T) {
 			{[]bool{true, true, true, true, true, true, true, false}, []byte{0x7f, 0x01}},
 			{[]bool{false, false, false, false, false, false, false, false, true}, []byte{0x00, 0x03}},
 		} {
-			v, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView]((&testmessages_pb.RepeatedScalarsBuilder{}).
-				SetBool(protorecord.BuildRepeatedBool(tc.values...)).Build().Marshal(), protorecord.UnknownLinkTableSize)
+			v, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView](util.Must(protorecord.Marshal((&testmessages_pb.RepeatedScalarsBuilder{}).
+				SetBool(protorecord.BuildRepeatedBool(tc.values...)).Build())),
+				protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
 			require.Equal(t, tc.values, v.GetBool().ToSlice())
 			payload, layout, ok := protorecord.GetRecordFieldWithLayout(v.Region(), 1)
@@ -156,35 +128,19 @@ func TestRepeatedBool(t *testing.T) {
 			require.Equal(t, protorecord.FieldLayoutValueWithoutLinks, layout)
 			require.Equal(t, tc.expected, payload.Raw())
 		}
-
-		// Lists that are not stored in a field are encoded
-		// identically.
-		require.Equal(t, []byte{0x02}, protorecord.BuildRepeatedBool(false).Marshal())
-		require.Equal(t, []byte{0x03}, protorecord.BuildRepeatedBool(true).Marshal())
 	})
 
-	t.Run("ToView", func(t *testing.T) {
+	t.Run("Embed", func(t *testing.T) {
 		for _, values := range [][]bool{{false}, {true}, {true, false}, {false, true, false, true, false, true, false, true, true}} {
-			p := protorecord.ToView(protorecord.BuildRepeatedBool(values...))
-			require.Equal(t, values, p.ToSlice())
-
-			// Storing such a list in a field should yield
-			// the same encoding as building the field.
-			v, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView]((&testmessages_pb.RepeatedScalarsBuilder{}).
-				SetBool(protorecordtest.EmbedWithSameLinks(p)).Build().Marshal(), protorecord.UnknownLinkTableSize)
+			// Copying the field to another message should
+			// yield the same encoding as building the field.
+			expected := util.Must(protorecord.Marshal((&testmessages_pb.RepeatedScalarsBuilder{}).
+				SetBool(protorecord.BuildRepeatedBool(values...)).Build()))
+			v, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView](expected, protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
 			require.Equal(t, values, v.GetBool().ToSlice())
-			require.Equal(
-				t,
-				(&testmessages_pb.RepeatedScalarsBuilder{}).
-					SetBool(protorecord.BuildRepeatedBool(values...)).Build().Marshal(),
-				v.Raw(),
-			)
-
-			// Copying the field to another message, and
-			// marshaling the list on its own, should yield
-			// identical results.
-			require.Equal(t, protorecord.BuildRepeatedBool(values...).Marshal(), protorecordtest.EmbedWithSameLinks(v.GetBool()).Marshal())
+			require.Equal(t, expected, util.Must(protorecord.Marshal((&testmessages_pb.RepeatedScalarsBuilder{}).
+				SetBool(protorecordtest.EmbedWithSameLinks(v.GetBool())).Build())))
 		}
 	})
 
@@ -192,13 +148,15 @@ func TestRepeatedBool(t *testing.T) {
 		// Fields can be changed from singular to repeated, and
 		// vice versa. Singular fields use the last value.
 		for _, values := range [][]bool{{true}, {true, false}, {false, true}, {false, false, false, false, false, false, false, false, true}} {
-			scalars, err := protorecord.Parse[testmessages_pb.ScalarsView]((&testmessages_pb.RepeatedScalarsBuilder{}).
-				SetBool(protorecord.BuildRepeatedBool(values...)).Build().Marshal(), protorecord.UnknownLinkTableSize)
+			scalars, err := protorecord.Parse[testmessages_pb.ScalarsView](util.Must(protorecord.Marshal((&testmessages_pb.RepeatedScalarsBuilder{}).
+				SetBool(protorecord.BuildRepeatedBool(values...)).Build())),
+				protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
 			require.Equal(t, values[len(values)-1], scalars.GetBool())
 		}
-		repeated, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView]((&testmessages_pb.ScalarsBuilder{}).
-			SetBool(true).Build().Marshal(), protorecord.UnknownLinkTableSize)
+		repeated, err := protorecord.Parse[testmessages_pb.RepeatedScalarsView](util.Must(protorecord.Marshal((&testmessages_pb.ScalarsBuilder{}).
+			SetBool(true).Build())),
+			protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		require.Equal(t, []bool{true}, repeated.GetBool().ToSlice())
 	})
@@ -228,7 +186,7 @@ func TestRepeatedSingleZeroAsSingular(t *testing.T) {
 	// the field were singular, meaning it is present while holding
 	// its zero value. Fields with implicit presence should accept
 	// this, so that fields can be changed from repeated to singular.
-	data := (&testmessages_pb.RepeatedScalarsBuilder{}).
+	data := util.Must(protorecord.Marshal((&testmessages_pb.RepeatedScalarsBuilder{}).
 		SetBool(protorecord.BuildRepeatedBool(false)).
 		SetInt32(protorecord.BuildRepeatedInt[int32](0)).
 		SetSint32(protorecord.BuildRepeatedInt[int32](0)).
@@ -244,7 +202,7 @@ func TestRepeatedSingleZeroAsSingular(t *testing.T) {
 		SetDouble(protorecord.BuildRepeatedFloat[float64](0)).
 		SetString_(protorecord.BuildRepeatedString("")).
 		SetBytes(protorecord.BuildRepeatedBytes([]byte{})).
-		SetColor(protorecord.BuildRepeatedInt[testmessages_pb.Color](0)).Build().Marshal()
+		SetColor(protorecord.BuildRepeatedInt[testmessages_pb.Color](0)).Build()))
 	require.NotEmpty(t, data)
 
 	v, err := protorecord.Parse[testmessages_pb.ScalarsView](data, protorecord.UnknownLinkTableSize)

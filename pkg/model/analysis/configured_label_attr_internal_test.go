@@ -21,9 +21,13 @@ func TestCheckRequiredProviders(t *testing.T) {
 	newProviderInstances := func(providerIdentifiers ...string) protorecord.RepeatedMessage[model_starlark_pb.StructView] {
 		providerInstances := make([]model_starlark_pb.StructView, 0, len(providerIdentifiers))
 		for _, providerIdentifier := range providerIdentifiers {
-			providerInstances = append(providerInstances, util.Must(protorecord.Parse[model_starlark_pb.StructView]((&model_starlark_pb.StructBuilder{}).SetProviderInstanceProperties(
+			providerInstance := (&model_starlark_pb.StructBuilder{}).SetProviderInstanceProperties(
 				(&model_starlark_pb.Provider_InstancePropertiesBuilder{}).SetProviderIdentifier(providerIdentifier).Build(),
-			).Build().Marshal(), protorecord.UnknownLinkTableSize)))
+			).Build()
+			providerInstances = append(providerInstances, util.Must(protorecord.Parse[model_starlark_pb.StructView](
+				util.Must(protorecord.Marshal(providerInstance)),
+				protorecord.UnknownLinkTableSize,
+			)))
 		}
 		return protorecordtest.NewRepeatedMessage(providerInstances...)
 	}

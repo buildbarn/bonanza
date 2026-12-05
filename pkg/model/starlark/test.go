@@ -109,23 +109,10 @@ func containsTestSize(sizes testSizes, size model_starlark_pb.TestSize) bool {
 	return false
 }
 
-type testSuiteFilter struct {
-	positiveTags protorecord.RepeatedString
-	negativeTags protorecord.RepeatedString
-	sizes        testSizes
-}
-
-func (f testSuiteFilter) GetPositiveTags() protorecord.RepeatedString {
-	return f.positiveTags
-}
-
-func (f testSuiteFilter) GetNegativeTags() protorecord.RepeatedString {
-	return f.negativeTags
-}
-
-func (f testSuiteFilter) GetSizes() testSizes {
-	return f.sizes
-}
+// testSuiteFilter is a test suite without its list of tests. It is
+// used to select the tests of implicit test suites, which are only
+// known once all targets in a package have been declared.
+type testSuiteFilter = model_starlark_pb.TestSuiteView
 
 // newTestSuite constructs the message containing the definition of a
 // test suite, without its list of tests. Tags of the test suite are
@@ -200,11 +187,11 @@ func newTestSuite(tags []string) (*model_starlark_pb.TestSuiteBuilder, testSuite
 			SetPositiveTags(builtPositiveTags).
 			SetNegativeTags(builtNegativeTags).
 			SetSizes(builtSizes),
-		testSuiteFilter{
-			positiveTags: protorecord.ToView(builtPositiveTags),
-			negativeTags: protorecord.ToView(builtNegativeTags),
-			sizes:        protorecord.ToView(builtSizes),
-		},
+		protorecord.ToView((&model_starlark_pb.TestSuiteBuilder{}).
+			SetPositiveTags(builtPositiveTags).
+			SetNegativeTags(builtNegativeTags).
+			SetSizes(builtSizes).
+			Build()),
 		nil
 }
 

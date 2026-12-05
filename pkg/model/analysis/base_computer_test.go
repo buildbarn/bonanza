@@ -282,11 +282,11 @@ func eqKey(want protorecord.PayloadBuilder) gomock.Matcher {
 func (m keyMatcher) Matches(got any) bool {
 	gotBuilder, ok := got.(protorecord.PayloadBuilder)
 	return ok && reflect.TypeOf(gotBuilder) == reflect.TypeOf(m.want) &&
-		bytes.Equal(protorecord.BuildPayload[[]byte](gotBuilder).Marshal(), protorecord.BuildPayload[[]byte](m.want).Marshal())
+		bytes.Equal(util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](gotBuilder))), util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](m.want))))
 }
 
 func (m keyMatcher) String() string {
-	return fmt.Sprintf("%T with serialized contents %x", m.want, protorecord.BuildPayload[[]byte](m.want).Marshal())
+	return fmt.Sprintf("%T with serialized contents %x", m.want, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](m.want))))
 }
 
 // newTestTargetVariant creates a TargetVariant message that only
@@ -309,7 +309,7 @@ func testMessageBuilderView[TView model_format.ViewParser[TView], TBuilder proto
 }
 
 func testBuilderView[TView model_format.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
-	return util.Must(protorecord.Parse[TView](protorecord.BuildPayload[[]byte](builder).Marshal(), protorecord.UnknownLinkTableSize))
+	return util.Must(protorecord.Parse[TView](util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](builder))), protorecord.UnknownLinkTableSize))
 }
 
 // setTestIntList sets a repeated integer field of a builder to the
@@ -366,11 +366,11 @@ func (m patchedBuilderMatcher) Matches(got any) bool {
 	wantReferences, _ := m.want.Patcher.SortAndSetReferences()
 	gotReferences, _ := patcher.SortAndSetReferences()
 	return slices.Equal(wantReferences, gotReferences) &&
-		bytes.Equal(protorecord.BuildPayload[[]byte](m.want.Message).Marshal(), protorecord.BuildPayload[[]byte](builder).Marshal())
+		bytes.Equal(util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](m.want.Message))), util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](builder))))
 }
 
 func (m patchedBuilderMatcher) String() string {
-	return fmt.Sprintf("%T with serialized contents %x", m.want.Message, protorecord.BuildPayload[[]byte](m.want.Message).Marshal())
+	return fmt.Sprintf("%T with serialized contents %x", m.want.Message, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](m.want.Message))))
 }
 
 func requireEqualPatchedBuilders[TWant, TGot protorecord.PayloadBuilder](
@@ -388,10 +388,10 @@ func requireEqualPatchedBuilders[TWant, TGot protorecord.PayloadBuilder](
 
 func requireEqualBuilders(t *testing.T, want, got protorecord.PayloadBuilder) {
 	t.Helper()
-	require.Equal(t, protorecord.BuildPayload[[]byte](want).Marshal(), protorecord.BuildPayload[[]byte](got).Marshal())
+	require.Equal(t, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](want))), util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](got))))
 }
 
 func requireEqualBuilderView(t *testing.T, want protorecord.PayloadBuilder, got interface{ Raw() []byte }) {
 	t.Helper()
-	require.Equal(t, protorecord.BuildPayload[[]byte](want).Marshal(), got.Raw())
+	require.Equal(t, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](want))), got.Raw())
 }

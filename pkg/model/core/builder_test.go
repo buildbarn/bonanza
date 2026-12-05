@@ -48,10 +48,10 @@ func TestEmbedView(t *testing.T) {
 	// Expected outcome: references in the copied list are
 	// renumbered to account for referenceZ, while referenceB is
 	// dropped, as it is not used.
-	expectedData := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+	expectedData := util.Must(protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 		SetElements(protorecord.BuildRepeatedMessage(parent(0, 'z', 7).Build(), (&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).
-				SetList(sourceList(1, 2).Build()).Build()).Build())).Build().Marshal()
+				SetList(sourceList(1, 2).Build()).Build()).Build())).Build()))
 
 	// Actual outcome: copy the list as is using a view, and
 	// construct the new message using builders.
@@ -68,7 +68,7 @@ func TestEmbedView(t *testing.T) {
 				SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(7).Build()).Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
 			SetLeaf((&model_starlark_pb.ValueBuilder{}).SetList(embedded).Build()).Build()))
 	actualReferences, _ := patcher.SortAndSetReferences()
-	actualData := builder.Build().Marshal()
+	actualData := util.Must(protorecord.Marshal(builder.Build()))
 
 	require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{referenceZ, referenceA, referenceC}, actualReferences)
 	require.Equal(t, expectedData, actualData)

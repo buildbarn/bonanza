@@ -367,7 +367,7 @@ func main() {
 	fmt.Printf("\treturn &typedComputer[TReference, TMetadata]{base: base}\n")
 	fmt.Printf("}\n")
 
-	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e evaluation.Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[[]byte], TMetadata], error) {\n")
+	fmt.Printf("func (c *typedComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e evaluation.Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[protorecord.Message], TMetadata], error) {\n")
 	fmt.Printf("\ttypedE := typedEnvironment[TReference, TMetadata]{Environment: e}\n")
 	fmt.Printf("\tkeyTypeName := key.Message.GetFormat().GetProto().String()\n")
 	fmt.Printf("\tswitch keyTypeName {\n")
@@ -375,13 +375,13 @@ func main() {
 		functionDefinition := computerDefinition.Functions[functionName]
 		fmt.Printf("\tcase keyMessageName%s:\n", functionName)
 		fmt.Printf("\t\tkeyView, err := model_format.NewProto[pb.%s_KeyView]().Unmarshal(key.Message.GetValue(), key.OutgoingReferences.GetDegree())\n", getMessageName(functionName))
-		fmt.Printf("\t\tif err != nil { return model_core.PatchedMessage[protorecord.Built[[]byte], TMetadata]{}, fmt.Errorf(\"failed to decode key %%s: %%w\", keyTypeName, err) }\n")
+		fmt.Printf("\t\tif err != nil { return model_core.PatchedMessage[protorecord.Built[protorecord.Message], TMetadata]{}, fmt.Errorf(\"failed to decode key %%s: %%w\", keyTypeName, err) }\n")
 		fmt.Printf("\t\ttypedKey := keyView\n")
 		fmt.Printf("\t\tm, err := c.base.Compute%sValue(ctx, %s, &typedE)\n", functionName, functionDefinition.typedKeyToArgument(functionName))
-		fmt.Printf("\t\treturn model_core.NewPatchedMessage(m.Message.Build().Untyped(), m.Patcher), err\n")
+		fmt.Printf("\t\treturn model_core.NewPatchedMessage(protorecord.UntypedMessage(m.Message.Build()), m.Patcher), err\n")
 	}
 	fmt.Printf("\tdefault:\n")
-	fmt.Printf("\t\treturn model_core.PatchedMessage[protorecord.Built[[]byte], TMetadata]{}, fmt.Errorf(\"unrecognized key type %%q\", keyTypeName)\n")
+	fmt.Printf("\t\treturn model_core.PatchedMessage[protorecord.Built[protorecord.Message], TMetadata]{}, fmt.Errorf(\"unrecognized key type %%q\", keyTypeName)\n")
 	fmt.Printf("\t}\n")
 	fmt.Printf("}\n")
 

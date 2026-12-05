@@ -15,6 +15,7 @@ import (
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
@@ -91,10 +92,9 @@ func TestHeightAwareBuilderRootSize(t *testing.T) {
 		return root.Message
 	}
 	rootSizeBytes := func(root []btree.Node[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView, uint64]) int {
-		data := (&list_pb.ListBuilder[model_core_btree_pb.NodeView[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView]]{}).
+		data := util.Must(protorecord.Marshal((&list_pb.ListBuilder[model_core_btree_pb.NodeView[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView]]{}).
 			SetElements(btree.BuildAll(root)).
-			Build().
-			Marshal()
+			Build()))
 		return len(data)
 	}
 

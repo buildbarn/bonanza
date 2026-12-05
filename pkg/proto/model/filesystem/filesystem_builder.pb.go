@@ -52,18 +52,18 @@ func (b *FilePropertiesBuilder) GetIsExecutable() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FilePropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FilePropertiesBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
+		payloadsSize += uint64(protorecord.SizeBool((b.state&0x8 != 0)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -76,7 +76,7 @@ func (b *FilePropertiesBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -135,13 +135,13 @@ func (b *SymlinkPropertiesBuilder) GetTarget() string {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *SymlinkPropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *SymlinkPropertiesBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -202,13 +202,13 @@ func (b *DirectoryPropertiesBuilder) GetDirectoriesCount() uint32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryPropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryPropertiesBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f1)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -299,13 +299,13 @@ func (b *DirectoryLeafBuilder) WhichKind() case_DirectoryLeaf_Kind {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryLeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryLeafBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofKindPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofKindPayload.SizeBytes())
 		flags |= b.oneofKindPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -319,7 +319,7 @@ func (b *DirectoryLeafBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofKindPayload.SizeBytes()
+		sizes[n] = int(b.oneofKindPayload.SizeBytes())
 		if b.oneofKindPayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -430,17 +430,17 @@ func (b *DirectoryLeaf_NodeBuilder) WhichKind() case_DirectoryLeaf_Node_Kind {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryLeaf_NodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryLeaf_NodeBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if members := b.state & 0x38; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofKindPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofKindPayload.SizeBytes())
 		flags |= b.oneofKindPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -459,7 +459,7 @@ func (b *DirectoryLeaf_NodeBuilder) AppendTo(dst []byte) []byte {
 	}
 	if members := b.state & 0x38; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofKindPayload.SizeBytes()
+		sizes[n] = int(b.oneofKindPayload.SizeBytes())
 		if b.oneofKindPayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -566,29 +566,29 @@ func (b *DirectorySummaryBuilder) GetMaximumSymlinkEscapementLevels() uint32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectorySummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectorySummaryBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f2)))
 	}
 	if !(b.f3 == 0) {
 		mask |= 0x10
-		payloadsSize += protorecord.SizeUint(uint64(b.f3))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f3)))
 	}
 	if !(b.f4 == 0) {
 		mask |= 0x20
-		payloadsSize += protorecord.SizeUint(uint64(b.f4))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f4)))
 	}
 	if b.state&0x40 != 0 {
 		mask |= 0x40
-		payloadsSize += protorecord.SizeUint(uint64(b.f5))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f5)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -708,22 +708,22 @@ func (b *DirectoryReferenceBuilder) GetMaximumSymlinkEscapementLevels() uint32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryReferenceBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryReferenceBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f2)))
 	}
 	if b.state&0x10 != 0 {
 		mask |= 0x10
-		payloadsSize += protorecord.SizeUint(uint64(b.f3))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f3)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -736,7 +736,7 @@ func (b *DirectoryReferenceBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -816,17 +816,17 @@ func (b *FileContentsStatsBuilder) GetUtf8Stat() uint64 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileContentsStatsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileContentsStatsBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f1)))
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f2)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -938,18 +938,18 @@ func (b *FilePartBuilder) WhichKind() case_FilePart_Kind {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FilePartBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FilePartBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofKindPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofKindPayload.SizeBytes())
 		flags |= b.oneofKindPayload.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += b.f3.SizeBytes()
+		payloadsSize += uint64(b.f3.SizeBytes())
 		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -963,7 +963,7 @@ func (b *FilePartBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofKindPayload.SizeBytes()
+		sizes[n] = int(b.oneofKindPayload.SizeBytes())
 		if b.oneofKindPayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -971,7 +971,7 @@ func (b *FilePartBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n] = b.f3.SizeBytes()
+		sizes[n] = int(b.f3.SizeBytes())
 		if b.f3.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1041,18 +1041,18 @@ func (b *FileSummaryBuilder) GetSparse() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileSummaryBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
+		payloadsSize += uint64(protorecord.SizeBool((b.state&0x8 != 0)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -1065,7 +1065,7 @@ func (b *FileSummaryBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1155,17 +1155,17 @@ func (b *MaybeInlineFileContentsBuilder) WhichLevel() case_MaybeInlineFileConten
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *MaybeInlineFileContentsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *MaybeInlineFileContentsBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
-		payloadsSize += len(b.oneofLevelBytes)
+		payloadsSize += uint64(len(b.oneofLevelBytes))
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofLevelPayload.SizeBytes())
 		flags |= b.oneofLevelPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1184,7 +1184,7 @@ func (b *MaybeInlineFileContentsBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
+		sizes[n] = int(b.oneofLevelPayload.SizeBytes())
 		if b.oneofLevelPayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1234,14 +1234,14 @@ func (b *DirectoryAccessParametersBuilder) SetEncoders(value protorecord.Built[p
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryAccessParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryAccessParametersBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		elementsSize, _ := b.f1.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1255,7 +1255,8 @@ func (b *DirectoryAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], layouts[n] = b.f1.FieldSize()
+		size, layout := b.f1.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if mask == 0 {
@@ -1263,7 +1264,7 @@ func (b *DirectoryAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendFieldTo(dst)
+		dst = b.f1.AppendTo(dst)
 	}
 	return dst
 }
@@ -1316,18 +1317,18 @@ func (b *DirectoryCreationParametersBuilder) HasDirectoriesParameters() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryCreationParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryCreationParametersBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1341,7 +1342,7 @@ func (b *DirectoryCreationParametersBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1349,7 +1350,7 @@ func (b *DirectoryCreationParametersBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1408,20 +1409,20 @@ func (b *FileAccessParametersBuilder) SetFileContentsListEncoders(value protorec
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileAccessParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileAccessParametersBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		elementsSize, _ := b.f1.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		elementsSize, _ := b.f2.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1435,12 +1436,14 @@ func (b *FileAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], layouts[n] = b.f1.FieldSize()
+		size, layout := b.f1.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], layouts[n] = b.f2.FieldSize()
+		size, layout := b.f2.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if mask == 0 {
@@ -1448,10 +1451,10 @@ func (b *FileAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendFieldTo(dst)
+		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = b.f2.AppendFieldTo(dst)
+		dst = b.f2.AppendTo(dst)
 	}
 	return dst
 }
@@ -1530,27 +1533,27 @@ func (b *FileCreationParametersBuilder) HasFileContentsListParameters() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileCreationParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileCreationParametersBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	if !(len(b.f3) == 0) {
 		mask |= 0x10
-		payloadsSize += len(b.f3)
+		payloadsSize += uint64(len(b.f3))
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		payloadsSize += b.f4.SizeBytes()
+		payloadsSize += uint64(b.f4.SizeBytes())
 		flags |= b.f4.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1564,7 +1567,7 @@ func (b *FileCreationParametersBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1572,7 +1575,7 @@ func (b *FileCreationParametersBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -1585,7 +1588,7 @@ func (b *FileCreationParametersBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n] = b.f4.SizeBytes()
+		sizes[n] = int(b.f4.SizeBytes())
 		if b.f4.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}

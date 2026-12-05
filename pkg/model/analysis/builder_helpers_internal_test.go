@@ -6,6 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -25,7 +26,7 @@ func protosToViews[TView messagetype_pb.TemplateArgument[TView], TBuilder protor
 }
 
 func builderToView[TView model_format.ViewParser[TView]](builder protorecord.PayloadBuilder) TView {
-	return util.Must(protorecord.Parse[TView](protorecord.BuildPayload[[]byte](builder).Marshal(), protorecord.UnknownLinkTableSize))
+	return util.Must(protorecord.Parse[TView](util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](builder))), protorecord.UnknownLinkTableSize))
 }
 
 func testMessageBuilderView[TView model_format.ViewParser[TView], TBuilder protorecord.PayloadBuilder, TReference any](m model_core.Message[TBuilder, TReference]) model_core.Message[TView, TReference] {
@@ -63,7 +64,7 @@ func setTestMessages[TBuilder, TMessage any, TView protorecord.RepeatedMessageEl
 
 func requireEqualBuilders(t *testing.T, want, got protorecord.PayloadBuilder) {
 	t.Helper()
-	require.Equal(t, protorecord.BuildPayload[[]byte](want).Marshal(), protorecord.BuildPayload[[]byte](got).Marshal())
+	require.Equal(t, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](want))), util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](got))))
 }
 
 func buildersToViews[TView messagetype_pb.TemplateArgument[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.RepeatedMessage[TView] {
@@ -71,5 +72,5 @@ func buildersToViews[TView messagetype_pb.TemplateArgument[TView], TBuilder prot
 	for _, builder := range builders {
 		elements = append(elements, protorecord.BuildPayload[TView](builder))
 	}
-	return protorecord.ToView(protorecord.BuildRepeatedMessage(elements...))
+	return protorecord.ToView((&list_pb.ListBuilder[TView]{}).SetElements(protorecord.BuildRepeatedMessage(elements...)).Build()).GetElements()
 }

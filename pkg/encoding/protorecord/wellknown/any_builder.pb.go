@@ -43,17 +43,17 @@ func (b *AnyBuilder) GetValue() []byte {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *AnyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *AnyBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
-		payloadsSize += len(b.f2)
+		payloadsSize += uint64(len(b.f2))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }

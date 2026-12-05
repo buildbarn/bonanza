@@ -146,7 +146,8 @@ func (c *prollyChunker[TNode, TMetadata]) PushSingle(node model_core.PatchedMess
 	// cuts are placed at the most optimal position, and the final
 	// object on this level respects the minimum number of objects
 	// and size.
-	messageSizeBytes, _ := node.Message.ComputeSize()
+	messageSizeBytes32, _ := node.Message.ComputeSize()
+	messageSizeBytes := int(messageSizeBytes32)
 	sizeBytes := node.Patcher.GetReferencesSizeBytes() + c.factory.elementOverheadBytes + messageSizeBytes
 	c.nodes = append(c.nodes, node)
 	c.cumulativeSizesBytes = append(c.cumulativeSizesBytes, c.cumulativeSizesBytes[len(c.cumulativeSizesBytes)-1]+sizeBytes)

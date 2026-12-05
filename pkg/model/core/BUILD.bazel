@@ -27,6 +27,7 @@ go_library(
         "//pkg/encoding/varint",
         "//pkg/model/encoding",
         "//pkg/model/format",
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/model/core",
         "//pkg/proto/model/format",

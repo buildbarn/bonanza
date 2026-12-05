@@ -8,6 +8,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_core "bonanza.build/pkg/model/core"
 	browser_pb "bonanza.build/pkg/proto/browser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	object_pb "bonanza.build/pkg/proto/storage/object"
 	"bonanza.build/pkg/storage/object"
@@ -20,7 +21,7 @@ func newEncryptingConfiguration(key byte) protorecord.RepeatedMessage[model_enco
 }
 
 func newEncryptingConfigurationWithKey(key []byte) protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView] {
-	return protorecord.ToView(protorecord.BuildRepeatedMessage(
+	return protorecord.ToView((&list_pb.ListBuilder[model_encoding_pb.BinaryEncoderView]{}).SetElements(protorecord.BuildRepeatedMessage(
 		(&model_encoding_pb.BinaryEncoderBuilder{}).
 			SetEncrypting(
 				(&model_encoding_pb.EncryptingBinaryEncoderBuilder{}).
@@ -28,7 +29,7 @@ func newEncryptingConfigurationWithKey(key []byte) protorecord.RepeatedMessage[m
 					Build(),
 			).
 			Build(),
-	))
+	)).Build()).GetElements()
 }
 
 func newRecentlyObservedEncoders(configurations ...protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]) []browser_pb.RecentlyObservedEncoderView {

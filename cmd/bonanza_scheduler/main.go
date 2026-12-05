@@ -115,7 +115,7 @@ func main() {
 				SetSignaturePublicKey(tagSignaturePublicKey).
 				SetReferenceFormat(referenceFormat.ToProto()).
 				SetObjectEncoders(protorecord.BuildRepeatedMessage(objectEncoders...))
-			previousExecutionStatsCommonKeyDataReference, err = object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, previousExecutionStatsCommonKeyData.Build().Marshal())
+			previousExecutionStatsCommonKeyDataReference, err = object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, util.Must(protorecord.Marshal(previousExecutionStatsCommonKeyData.Build())))
 			if err != nil {
 				return util.StatusWrap(err, "Failed to create common key data for PreviousExecutionStats")
 			}

@@ -30,13 +30,19 @@ import (
 // the list. This means that lists of up to 127 bytes in size have a
 // per-element overhead of a single byte.
 
-const maximumListWidthBytes = 7
+// maximumListWidthBytes is the largest width of the integers in the
+// header of a container. As containers are less than 4 GiB in size,
+// the integers need at most 32 bits, in addition to the bits that are
+// reserved for flags.
+const maximumListWidthBytes = 5
 
 // widthBytes returns the width of the integers in the header of a
 // container having a given total size, where each integer reserves a
 // number of low bits for flags.
-func widthBytes(sizeBytes, reservedBits int) int {
+func widthBytes(sizeBytes uint32, reservedBits int) int {
 	w := 1
+	// The shift is evaluated using uint32 arithmetic. This is safe,
+	// as w < maximumListWidthBytes bounds it to 8*4-reservedBits.
 	for w < maximumListWidthBytes && sizeBytes >= 1<<(8*w-reservedBits) {
 		w++
 	}
@@ -49,9 +55,13 @@ func widthBytes(sizeBytes, reservedBits int) int {
 // total size, which in turn depends on the width. Pick the smallest
 // width that is consistent. This is the only width that a decoder
 // accepts, as it infers the width from the total size.
-func computeContainerSizeBytes(fixedSizeBytes, integersCount, payloadsSizeBytes, reservedBits int) int {
+//
+// Sizes are computed using 64-bit arithmetic, so that sizes of payloads
+// that are saturated (see PayloadBuilder) can be added without
+// overflowing.
+func computeContainerSizeBytes(fixedSizeBytes, integersCount int, payloadsSizeBytes uint64, reservedBits int) uint64 {
 	for w := 1; ; w++ {
-		sizeBytes := fixedSizeBytes + integersCount*w + payloadsSizeBytes
+		sizeBytes := uint64(fixedSizeBytes) + uint64(integersCount)*uint64(w) + payloadsSizeBytes
 		if w == maximumListWidthBytes || sizeBytes < 1<<(8*w-reservedBits) {
 			return sizeBytes
 		}
@@ -61,16 +71,17 @@ func computeContainerSizeBytes(fixedSizeBytes, integersCount, payloadsSizeBytes,
 // ListWidthBytes returns the width of the integers in the header of a
 // list having a given total size.
 func ListWidthBytes(sizeBytes int) int {
-	return widthBytes(sizeBytes, 1)
+	return widthBytes(saturateSizeBytes(uint64(sizeBytes)), 1)
 }
 
 // ComputeListSizeBytes returns the total size of a list containing a
-// given number of elements, whose payloads have a given total size.
-func ComputeListSizeBytes(elementsCount, payloadsSizeBytes int) int {
+// given number of elements, whose payloads have a given total size. The
+// size saturates at math.MaxUint32 (see PayloadBuilder).
+func ComputeListSizeBytes(elementsCount int, payloadsSizeBytes uint64) uint32 {
 	if elementsCount == 0 {
 		return 0
 	}
-	return computeContainerSizeBytes(0, elementsCount, payloadsSizeBytes, 1)
+	return saturateSizeBytes(computeContainerSizeBytes(0, elementsCount, payloadsSizeBytes, 1))
 }
 
 func appendListInteger(dst []byte, value, w int) []byte {
@@ -101,7 +112,7 @@ func AppendListHeader(dst []byte, count, payloadsSizeBytes int, elementSize func
 	if count == 0 {
 		return dst
 	}
-	w := ListWidthBytes(ComputeListSizeBytes(count, payloadsSizeBytes))
+	w := widthBytes(saturateSizeBytes(computeContainerSizeBytes(0, count, uint64(payloadsSizeBytes), 1)), 1)
 	dst = appendListInteger(dst, (count-1)<<1|flagBit(elementHasLinks(0)), w)
 	offset := 0
 	for i := range count - 1 {

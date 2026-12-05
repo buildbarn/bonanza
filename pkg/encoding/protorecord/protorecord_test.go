@@ -12,6 +12,7 @@ import (
 	testlinks_pb "bonanza.build/pkg/proto/encoding/protorecord/testlinks"
 	testmessages_pb "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
 	"google.golang.org/protobuf/proto"
@@ -144,7 +145,7 @@ func TestOneofSharedPayload(t *testing.T) {
 	b.SetChoiceLink(nil)
 	require.True(t, b.HasChoiceScalars())
 	require.False(t, b.HasChoiceLink())
-	view, err := protorecord.Parse[testlinks_pb.LinksView](protorecord.BuildPayload[[]byte](b).Marshal(), 0)
+	view, err := protorecord.Parse[testlinks_pb.LinksView](util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b))), 0)
 	require.NoError(t, err)
 	require.Equal(t, testlinks_pb.Links_ChoiceScalars_case, view.WhichChoice())
 	require.Equal(t, int32(42), view.GetChoiceScalars().GetInt32())
@@ -152,12 +153,12 @@ func TestOneofSharedPayload(t *testing.T) {
 	// Setting the member that is set to an unset value clears it.
 	b.SetChoiceScalars(protorecord.Built[testmessages_pb.ScalarsView]{})
 	require.False(t, b.HasChoiceScalars())
-	require.Empty(t, protorecord.BuildPayload[[]byte](b).Marshal())
+	require.Empty(t, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b))))
 
 	// Setting a scalar member replaces a message-typed member.
 	b.SetChoiceScalars(scalars).SetText("hello")
 	require.False(t, b.HasChoiceScalars())
-	view, err = protorecord.Parse[testlinks_pb.LinksView](protorecord.BuildPayload[[]byte](b).Marshal(), 0)
+	view, err = protorecord.Parse[testlinks_pb.LinksView](util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b))), 0)
 	require.NoError(t, err)
 	require.Equal(t, testlinks_pb.Links_Text_case, view.WhichChoice())
 	require.Equal(t, "hello", view.GetText())
@@ -171,7 +172,7 @@ func TestParseMaximumDepth(t *testing.T) {
 	t.Run("Singular", func(t *testing.T) {
 		// The maximum depth is the number of levels of nested
 		// messages permitted below the message being parsed.
-		data := nested().SetChild(nested().SetChild(nested().Build()).Build()).Build().Marshal()
+		data := util.Must(protorecord.Marshal(nested().SetChild(nested().SetChild(nested().Build()).Build()).Build()))
 		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)
@@ -181,10 +182,10 @@ func TestParseMaximumDepth(t *testing.T) {
 	t.Run("List", func(t *testing.T) {
 		// Elements of lists are nested at the same level as
 		// singular fields.
-		data := nested().SetChildren(protorecord.BuildRepeatedMessage(
+		data := util.Must(protorecord.Marshal(nested().SetChildren(protorecord.BuildRepeatedMessage(
 			nested().SetChild(nested().Build()).Build(),
 			nested().Build(),
-		)).Build().Marshal()
+		)).Build()))
 		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)
@@ -194,7 +195,7 @@ func TestParseMaximumDepth(t *testing.T) {
 	t.Run("ScalarsOnly", func(t *testing.T) {
 		// Messages that only contain scalar fields don't have
 		// any levels of nested messages.
-		data := nested().SetText("hello").Build().Marshal()
+		data := util.Must(protorecord.Marshal(nested().SetText("hello").Build()))
 		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 0, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), -1, protorecord.UnknownLinkTableSize)
@@ -209,9 +210,9 @@ func TestParseMaximumDepth(t *testing.T) {
 		links := func() *testlinks_pb.LinksBuilder {
 			return &testlinks_pb.LinksBuilder{}
 		}
-		data := links().SetChild(links().SetChild(links().
+		data := util.Must(protorecord.Marshal(links().SetChild(links().SetChild(links().
 			SetLink(new(testlinks_pb.Link(0))).
-			Build()).Build()).Build().Marshal()
+			Build()).Build()).Build()))
 		_, err := (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 		_, err = (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)

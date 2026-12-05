@@ -79,13 +79,6 @@ func NewRepeatedBoolFromValidatedField(m Message, num FieldNumber) RepeatedBool 
 	return newRepeatedBool(payload)
 }
 
-// FromValidatedRegion creates a RepeatedBool that provides access to
-// the values of a bitmask that has already been validated. This allows
-// lists that have been built to be converted to views using ToView().
-func (RepeatedBool) FromValidatedRegion(r Region) RepeatedBool {
-	return newRepeatedBool(r)
-}
-
 // Len returns the number of values.
 func (r RepeatedBool) Len() int {
 	return r.count
@@ -155,17 +148,18 @@ func (RepeatedBool) AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot {
 
 // embed returns a payload for copying the list into a message under
 // construction. Bitmasks are stored identically regardless of whether
-// they are the value of a field. It is part of Embeddable.
+// they are the value of a field, but can only be stored in fields of
+// records. It is part of Embeddable.
 func (r RepeatedBool) embed(links *embeddedMessage, flags PayloadFlags) Built[[]byte] {
-	return embedRegion(r.region, links, flags)
+	return embedRegion(r.region, links, flags, FieldLayoutValueWithoutLinks)
 }
 
 // boolListBuilder is a PayloadBuilder for a list of booleans, which
 // are stored as a bitmask.
 type boolListBuilder []bool
 
-func (b boolListBuilder) ComputeSize() (int, PayloadFlags) {
-	return bitmaskSizeBytes(len(b)), 0
+func (b boolListBuilder) ComputeSize() (uint32, PayloadFlags) {
+	return saturateSizeBytes(uint64(bitmaskSizeBytes(len(b)))), 0
 }
 
 func (b boolListBuilder) AppendTo(dst []byte) []byte {
@@ -179,5 +173,5 @@ func BuildRepeatedBool(values ...bool) Built[RepeatedBool] {
 	if len(values) == 0 {
 		return Built[RepeatedBool]{}
 	}
-	return BuildPayload[RepeatedBool](boolListBuilder(values))
+	return buildList[RepeatedBool](boolListBuilder(values), FieldLayoutValueWithoutLinks)
 }

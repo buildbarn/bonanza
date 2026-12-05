@@ -46,9 +46,14 @@ func NewProtoClient[
 }
 
 func (c *protoClient[TAction, TEvent, TResult]) RunAction(ctx context.Context, platformECDHPublicKey *ecdh.PublicKey, action TAction, actionAdditionalData *encryptedaction_pb.Action_AdditionalData, resultOut *TResult, errOut *error) iter.Seq[ExecutionUpdate[TEvent]] {
-	actionData := (&model_core_pb.TopLevelAnyBuilder{}).
+	actionData, err := protorecord.Marshal((&model_core_pb.TopLevelAnyBuilder{}).
 		SetFormat(model_format.NewProtoFormat(c.actionMessageType).Built()).
-		SetValue(protorecord.BuildPayload[[]byte](action)).Build().Marshal()
+		SetValue(protorecord.BuildPayload[[]byte](action)).Build())
+	if err != nil {
+		return func(yield func(ExecutionUpdate[TEvent]) bool) {
+			*errOut = util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to marshal action")
+		}
+	}
 
 	var resultData []byte
 	var baseErr error

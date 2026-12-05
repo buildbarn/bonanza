@@ -7,6 +7,8 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	browser_pb "bonanza.build/pkg/proto/browser"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
+
+	"github.com/buildbarn/bb-storage/pkg/util"
 )
 
 // browserLinker creates links to pages of the Bonanza Browser. Each
@@ -27,7 +29,7 @@ func newBrowserLinker(baseURL string, linkedEncoders *browser_pb.LinkedEncodersB
 	}
 	return &browserLinker{
 		baseURL:  baseURL,
-		fragment: "#encoders=" + base64.RawURLEncoding.EncodeToString(linkedEncoders.Build().Marshal()),
+		fragment: "#encoders=" + base64.RawURLEncoding.EncodeToString(util.Must(protorecord.Marshal(linkedEncoders.Build()))),
 	}
 }
 

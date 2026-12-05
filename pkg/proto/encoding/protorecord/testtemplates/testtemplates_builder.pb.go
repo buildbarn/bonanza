@@ -44,18 +44,18 @@ func (b *PairBuilder[TFirst, TSecond]) HasSecond() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *PairBuilder[TFirst, TSecond]) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *PairBuilder[TFirst, TSecond]) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -69,7 +69,7 @@ func (b *PairBuilder[TFirst, TSecond]) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -77,7 +77,7 @@ func (b *PairBuilder[TFirst, TSecond]) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -168,19 +168,19 @@ func (b *TreeBuilder[TLeaf, TSummary]) WhichLevel() case_Tree_Level {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *TreeBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *TreeBuilder[TLeaf, TSummary]) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofLevelPayload.SizeBytes())
 		flags |= b.oneofLevelPayload.Flags()
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
 		elementsSize, _ := b.f4.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f4.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -194,7 +194,7 @@ func (b *TreeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
+		sizes[n] = int(b.oneofLevelPayload.SizeBytes())
 		if b.oneofLevelPayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -202,7 +202,8 @@ func (b *TreeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n], layouts[n] = b.f4.FieldSize()
+		size, layout := b.f4.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if mask == 0 {
@@ -213,7 +214,7 @@ func (b *TreeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 		dst = b.oneofLevelPayload.AppendTo(dst)
 	}
 	if mask&0x20 != 0 {
-		dst = b.f4.AppendFieldTo(dst)
+		dst = b.f4.AppendTo(dst)
 	}
 	return dst
 }
@@ -277,19 +278,19 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) HasLink() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *Tree_ParentBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *Tree_ParentBuilder[TLeaf, TSummary]) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
 		elementsSize, _ := b.f1.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	if b.f3 != nil {
@@ -308,12 +309,13 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], layouts[n] = b.f1.FieldSize()
+		size, layout := b.f1.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -329,7 +331,7 @@ func (b *Tree_ParentBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = b.f1.AppendFieldTo(dst)
+		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
 		dst = b.f2.AppendTo(dst)
@@ -423,34 +425,34 @@ func (b *ContainerBuilder) HasPlain() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *ContainerBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *ContainerBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		elementsSize, _ := b.f2.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += b.f3.SizeBytes()
+		payloadsSize += uint64(b.f3.SizeBytes())
 		flags |= b.f3.Flags()
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		payloadsSize += b.f4.SizeBytes()
+		payloadsSize += uint64(b.f4.SizeBytes())
 		flags |= b.f4.Flags()
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
-		payloadsSize += b.f5.SizeBytes()
+		payloadsSize += uint64(b.f5.SizeBytes())
 		flags |= b.f5.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -464,7 +466,7 @@ func (b *ContainerBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -472,12 +474,13 @@ func (b *ContainerBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], layouts[n] = b.f2.FieldSize()
+		size, layout := b.f2.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n] = b.f3.SizeBytes()
+		sizes[n] = int(b.f3.SizeBytes())
 		if b.f3.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -485,7 +488,7 @@ func (b *ContainerBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n] = b.f4.SizeBytes()
+		sizes[n] = int(b.f4.SizeBytes())
 		if b.f4.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -493,7 +496,7 @@ func (b *ContainerBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f5.IsSet() {
 		mask |= 0x40
-		sizes[n] = b.f5.SizeBytes()
+		sizes[n] = int(b.f5.SizeBytes())
 		if b.f5.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
@@ -507,7 +510,7 @@ func (b *ContainerBuilder) AppendTo(dst []byte) []byte {
 		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = b.f2.AppendFieldTo(dst)
+		dst = b.f2.AppendTo(dst)
 	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)

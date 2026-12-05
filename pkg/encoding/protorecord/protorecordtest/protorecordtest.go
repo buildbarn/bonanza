@@ -10,6 +10,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
@@ -31,7 +32,7 @@ func marshal(b protorecord.PayloadBuilder) []byte {
 	if v := reflect.ValueOf(b); v.Kind() == reflect.Pointer && v.IsNil() {
 		return nil
 	}
-	return protorecord.BuildPayload[[]byte](b).Marshal()
+	return util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b)))
 }
 
 // RequireEqualView asserts that a view refers to a message that is

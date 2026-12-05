@@ -25,13 +25,6 @@ func NewRepeatedStringFromValidatedField(m Message, num FieldNumber) RepeatedStr
 	return RepeatedString{repeatedList: newRepeatedListFromValidatedField(m, num)}
 }
 
-// FromValidatedRegion creates a RepeatedString that provides access to
-// the values of a list of strings stored in the list layout that has
-// already been validated.
-func (RepeatedString) FromValidatedRegion(r Region) RepeatedString {
-	return RepeatedString{repeatedList: newValidatedRepeatedList(r)}
-}
-
 // At returns the value at a given index.
 func (r RepeatedString) At(index int) string {
 	return bytesToString(r.element(index).Raw())
@@ -82,8 +75,8 @@ func (RepeatedString) AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot {
 // stringBuilder is a PayloadBuilder for the value of a string.
 type stringBuilder string
 
-func (b stringBuilder) ComputeSize() (int, PayloadFlags) {
-	return len(b), 0
+func (b stringBuilder) ComputeSize() (uint32, PayloadFlags) {
+	return saturateSizeBytes(uint64(len(b))), 0
 }
 
 func (b stringBuilder) AppendTo(dst []byte) []byte {
@@ -101,5 +94,5 @@ func BuildRepeatedString(values ...string) Built[RepeatedString] {
 	for _, value := range values {
 		elements = append(elements, BuildPayload[[]byte](stringBuilder(value)))
 	}
-	return buildFieldEncoder[RepeatedString](newListBuilder(elements))
+	return buildMessageList[RepeatedString](elements)
 }

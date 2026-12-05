@@ -18,6 +18,7 @@ import (
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
 	"go.uber.org/mock/gomock"
@@ -206,12 +207,13 @@ func TestPackageTargets(t *testing.T) {
 		require.NoError(t, err)
 		targets := toMessage(value)
 		require.Equal(t, 4, targets.Message.Len())
-		require.Equal(t, (&model_analysis_pb.TargetList_ParentBuilder{}).
+		require.Equal(t, util.Must(protorecord.Marshal((&model_analysis_pb.TargetList_ParentBuilder{}).
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 				SetReference(new(model_core_pb.Reference(0))).Build()).
 			SetSummary((&model_analysis_pb.TargetListSummaryBuilder{}).
 				SetFirstName("a").
-				SetLastName("b").Build()).Build().Marshal(), targets.Message.At(0).GetParent().Raw())
+				SetLastName("b").Build()).Build())),
+			targets.Message.At(0).GetParent().Raw())
 		require.Equal(t, copiedObject.Value.GetLocalReference(), targets.OutgoingReferences.GetOutgoingReference(0).GetLocalReference())
 		names, _ := getAllLeaves(t, targets)
 		require.Equal(t, []string{"a", "b", "e", "m", "x"}, names)

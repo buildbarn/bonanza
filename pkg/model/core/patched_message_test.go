@@ -132,7 +132,7 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 			metadataCreator.Call,
 		)
 
-		m2 := model_core.MarshalOpaque(model_core.NewPatchedMessage(embedded.Untyped(), patcher))
+		m2 := model_core.MarshalOpaque(model_core.NewPatchedMessage(protorecord.UntypedMessage(embedded), patcher))
 
 		// The resulting Opaque should only reference the
 		// single object that is referenced by the message.
@@ -216,7 +216,7 @@ func TestMarshalAndEncodeDeterministic(t *testing.T) {
 				// separate steps.
 				expectedMessage := newReferenceListForTesting(referencesCount)
 				expectedReferences, _ := expectedMessage.Patcher.SortAndSetReferences()
-				data := protorecord.BuildPayload[[]byte](referenceListMarshalerForTesting.NewMarshaler(expectedMessage.Message)).Marshal()
+				data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](referenceListMarshalerForTesting.NewMarshaler(expectedMessage.Message))))
 				encodedData, expectedDecodingParameters, err := encoder.EncodeBinary(data, 0)
 				require.NoError(t, err)
 				expectedContents := object.MustNewContents(referenceFormat.ToProto(), expectedReferences, encodedData)

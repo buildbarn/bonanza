@@ -12,7 +12,7 @@ import (
 )
 
 // recordScalar describes how a scalar field is stored in the record
-// layout.
+// layout. sizeExpr yields the size of the value as an int.
 type recordScalar struct {
 	sizeExpr   func(v string) string
 	appendExpr func(dst, v string) string
@@ -70,7 +70,7 @@ func (gen *generator) recordScalarOf(field *schema.Field) (recordScalar, error) 
 	case protoreflect.BytesKind:
 		if field.DeferredPayload {
 			return recordScalar{
-				sizeExpr:   func(v string) string { return v + ".SizeBytes()" },
+				sizeExpr:   func(v string) string { return "int(" + v + ".SizeBytes())" },
 				appendExpr: func(dst, v string) string { return v + ".AppendTo(" + dst + ")" },
 			}, nil
 		}
@@ -97,9 +97,12 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 	g := gen.g
 	g.P("// ComputeSize returns the size of the marshaled message, and its")
 	g.P("// flags.")
-	g.P("func (b *", builderName, ") ComputeSize() (int, ", gen.pv("PayloadFlags"), ") {")
+	g.P("func (b *", builderName, ") ComputeSize() (uint32, ", gen.pv("PayloadFlags"), ") {")
 	g.P("var mask uint64")
-	g.P("payloadsSize := 0")
+	// Sizes are added using 64-bit arithmetic, so that sizes of
+	// payloads that are too large to be marshaled, which saturate
+	// at math.MaxUint32, can be added without overflowing.
+	g.P("var payloadsSize uint64")
 	g.P("var flags ", gen.pv("PayloadFlags"))
 	units, err := gen.recordUnits(message, true)
 	if err != nil {
@@ -130,7 +133,7 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 			g.P("if ", name, ".IsSet() {")
 			g.P("mask |= ", bit)
 			g.P("elementsSize, _ := ", name, ".FieldSize()")
-			g.P("payloadsSize += elementsSize")
+			g.P("payloadsSize += uint64(elementsSize)")
 			g.P("flags |= ", name, ".Flags()")
 			g.P("}")
 		case field.Kind == protoreflect.MessageKind:
@@ -140,7 +143,7 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 			}
 			g.P("if ", present, " {")
 			g.P("mask |= ", bit)
-			g.P("payloadsSize += ", name, ".SizeBytes()")
+			g.P("payloadsSize += uint64(", name, ".SizeBytes())")
 			g.P("flags |= ", name, ".Flags()")
 			g.P("}")
 		default:
@@ -154,7 +157,7 @@ func (gen *generator) generateRecordComputeSize(message *schema.Message, builder
 			}
 			g.P("if ", present, " {")
 			g.P("mask |= ", bit)
-			g.P("payloadsSize += ", s.sizeExpr(name))
+			g.P("payloadsSize += uint64(", s.sizeExpr(name), ")")
 			g.P("}")
 		}
 	}
@@ -224,9 +227,10 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		case codegen.IsLinkField(field) && !field.IsList:
 			g.P("sizes[n], layouts[n] = ", gen.pv("LinkSizeBytes"), ", ", gen.pv("FieldLayoutLinkOrMessageWithLinks"))
 		case field.IsList:
-			g.P("sizes[n], layouts[n] = ", name, ".FieldSize()")
+			g.P("size, layout := ", name, ".FieldSize()")
+			g.P("sizes[n], layouts[n] = int(size), layout")
 		case field.Kind == protoreflect.MessageKind:
-			g.P("sizes[n] = ", name, ".SizeBytes()")
+			g.P("sizes[n] = int(", name, ".SizeBytes())")
 			g.P("if ", name, ".ContainsLinks() {")
 			g.P("layouts[n] = ", gen.pv("FieldLayoutLinkOrMessageWithLinks"))
 			g.P("}")
@@ -260,7 +264,7 @@ func (gen *generator) generateRecordAppendTo(message *schema.Message, builderNam
 		case codegen.IsLinkField(field) && !field.IsList:
 			g.P("dst = ", gen.pv("AppendLink"), "(dst, int(*", name, "))")
 		case field.IsList:
-			g.P("dst = ", name, ".AppendFieldTo(dst)")
+			g.P("dst = ", name, ".AppendTo(dst)")
 		case field.Kind == protoreflect.MessageKind:
 			g.P("dst = ", name, ".AppendTo(dst)")
 		default:
@@ -346,8 +350,8 @@ func (gen *generator) recordUnits(message *schema.Message, acrossRuns bool) ([]r
 
 // generateMergedOneofSizeBody emits the statements that account for the
 // size of a group of members of a oneof, of which one is known to be
-// present.
-func (gen *generator) generateMergedOneofSizeBody(unit recordUnit, sizeTarget string, onLinks func()) error {
+// present. Sizes are converted to a given integer type.
+func (gen *generator) generateMergedOneofSizeBody(unit recordUnit, sizeTarget, sizeType string, onLinks func()) error {
 	g := gen.g
 	field := unit.fields[0]
 	name := valueExpr(field)
@@ -357,7 +361,7 @@ func (gen *generator) generateMergedOneofSizeBody(unit recordUnit, sizeTarget st
 		return nil
 	}
 	if field.Kind == protoreflect.MessageKind {
-		g.P(sizeTarget, " ", name, ".SizeBytes()")
+		g.P(sizeTarget, " ", sizeType, "(", name, ".SizeBytes())")
 		g.P("if ", name, ".ContainsLinks() {")
 		onLinks()
 		g.P("}")
@@ -367,7 +371,11 @@ func (gen *generator) generateMergedOneofSizeBody(unit recordUnit, sizeTarget st
 	if err != nil {
 		return err
 	}
-	g.P(sizeTarget, " ", s.sizeExpr(name))
+	if sizeType == "int" {
+		g.P(sizeTarget, " ", s.sizeExpr(name))
+	} else {
+		g.P(sizeTarget, " ", sizeType, "(", s.sizeExpr(name), ")")
+	}
 	return nil
 }
 
@@ -382,9 +390,9 @@ func (gen *generator) generateMergedOneofComputeSize(unit recordUnit) error {
 		g.P("flags |= ", gen.pv("LinkFlags"))
 	} else if field.Kind == protoreflect.MessageKind {
 		name := valueExpr(field)
-		g.P("payloadsSize += ", name, ".SizeBytes()")
+		g.P("payloadsSize += uint64(", name, ".SizeBytes())")
 		g.P("flags |= ", name, ".Flags()")
-	} else if err := gen.generateMergedOneofSizeBody(unit, "payloadsSize +=", func() {}); err != nil {
+	} else if err := gen.generateMergedOneofSizeBody(unit, "payloadsSize +=", "uint64", func() {}); err != nil {
 		return err
 	}
 	g.P("}")
@@ -397,7 +405,7 @@ func (gen *generator) generateMergedOneofSize(unit recordUnit) error {
 	g := gen.g
 	g.P("if members := b.state & ", unit.mask(), "; members != 0 {")
 	g.P("mask |= uint64(members)")
-	if err := gen.generateMergedOneofSizeBody(unit, "sizes[n] =", func() {
+	if err := gen.generateMergedOneofSizeBody(unit, "sizes[n] =", "int", func() {
 		g.P("layouts[n] = ", gen.pv("FieldLayoutLinkOrMessageWithLinks"))
 	}); err != nil {
 		return err

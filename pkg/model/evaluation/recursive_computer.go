@@ -1029,7 +1029,9 @@ func (e *recursivelyComputingEnvironment[TReference, TMetadata]) ReferenceObject
 func (e *recursivelyComputingEnvironment[TReference, TMetadata]) ReportProgress(progress protorecord.PayloadBuilder) {
 	var data []byte
 	if progress != nil {
-		data = protorecord.BuildPayload[[]byte](progress).Marshal()
+		// Progress messages are small, as they are intended
+		// to be displayed.
+		data = util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](progress)))
 	}
 	rc := e.computer
 	rc.lock.Lock()

@@ -16,6 +16,7 @@ import (
 	model_evaluation_description_pb "bonanza.build/pkg/proto/model/evaluation/description"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -35,7 +36,7 @@ func analysisTestMessage(t *testing.T, fullName string, builder protorecord.Payl
 	t.Helper()
 	descriptor, ok := analysisRegistry.FindMessageByName(fullName)
 	require.True(t, ok, fullName)
-	message, err := reflection.ParseDynamicMessage(descriptor, protorecord.BuildPayload[[]byte](builder).Marshal(), protorecord.UnknownLinkTableSize)
+	message, err := reflection.ParseDynamicMessage(descriptor, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](builder))), protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
 	return message
 }
@@ -63,7 +64,7 @@ func newSyntheticMessage(t *testing.T, option reflection.Option[model_evaluation
 	message := &data.Messages[len(data.Messages)-1]
 	message.Options = []codegen.OptionData{{
 		Name:  option.Name(),
-		Value: (&model_evaluation_description_pb.MessageDescriptionBuilder{}).SetTemplate(template).Build().Marshal(),
+		Value: util.Must(protorecord.Marshal((&model_evaluation_description_pb.MessageDescriptionBuilder{}).SetTemplate(template).Build())),
 	}}
 	raw, _, err := codegen.MarshalFileDescriptor(&data)
 	require.NoError(t, err)
@@ -333,7 +334,7 @@ func TestDescribeProgress(t *testing.T) {
 		})
 		counter := (&model_evaluation_pb.ProgressCounterBuilder{}).SetCurrent(3).SetTotal(10)
 		progress, err := reflection.ParseDynamicMessage(messageDescriptor, newRecord(
-			recordField{number: 1, payload: counter.Build().Marshal()},
+			recordField{number: 1, payload: util.Must(protorecord.Marshal(counter.Build()))},
 		), protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 

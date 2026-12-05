@@ -124,6 +124,7 @@ go_test(
         "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/model/core",
         "//pkg/proto/browser",
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/model/encoding",
         "//pkg/proto/storage/object",
         "//pkg/storage/object",

@@ -31,13 +31,13 @@ func (b *EncryptingBinaryEncoderBuilder) GetEncryptionKey() []byte {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *EncryptingBinaryEncoderBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EncryptingBinaryEncoderBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -118,18 +118,18 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) GetEncodingMode() En
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeInt(int64(b.f1))
+		payloadsSize += uint64(protorecord.SizeInt(int64(b.f1)))
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
 		elementsSize, _ := b.f2.FieldSize()
-		payloadsSize += elementsSize
+		payloadsSize += uint64(elementsSize)
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -148,7 +148,8 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) AppendTo(dst []byte)
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], layouts[n] = b.f2.FieldSize()
+		size, layout := b.f2.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if mask == 0 {
@@ -159,7 +160,7 @@ func (b *EncryptingBinaryEncoderAdditionalDataInputBuilder) AppendTo(dst []byte)
 		dst = protorecord.AppendInt(dst, int64(b.f1))
 	}
 	if mask&0x8 != 0 {
-		dst = b.f2.AppendFieldTo(dst)
+		dst = b.f2.AppendTo(dst)
 	}
 	return dst
 }
@@ -247,13 +248,13 @@ func (b *BinaryEncoderBuilder) WhichEncoder() case_BinaryEncoder_Encoder {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *BinaryEncoderBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *BinaryEncoderBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofEncoderPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofEncoderPayload.SizeBytes())
 		flags |= b.oneofEncoderPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -267,7 +268,7 @@ func (b *BinaryEncoderBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofEncoderPayload.SizeBytes()
+		sizes[n] = int(b.oneofEncoderPayload.SizeBytes())
 		if b.oneofEncoderPayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}

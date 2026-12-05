@@ -57,7 +57,7 @@ func appendTestRecord(dst []byte, fields map[protorecord.FieldNumber]testField) 
 func TestRecord(t *testing.T) {
 	t.Run("Empty", func(t *testing.T) {
 		require.Empty(t, appendTestRecord(nil, nil))
-		require.Equal(t, 0, protorecord.ComputeRecordSizeBytes(0, 0))
+		require.Equal(t, uint32(0), protorecord.ComputeRecordSizeBytes(0, 0))
 
 		_, err := protorecord.ParseRecord(mustNewRegion(nil))
 		require.NoError(t, err)
@@ -340,7 +340,7 @@ func TestWorstCaseMessageFieldSize(t *testing.T) {
 			for _, size := range payloadSizes {
 				totalPayloadsSizeBytes += size
 			}
-			messageSizeBytes := protorecord.ComputeRecordSizeBytes(mask, totalPayloadsSizeBytes)
+			messageSizeBytes := int(protorecord.ComputeRecordSizeBytes(mask, uint64(totalPayloadsSizeBytes)))
 
 			for range 10 {
 				var subsetMask uint64
@@ -353,7 +353,7 @@ func TestWorstCaseMessageFieldSize(t *testing.T) {
 						worstCaseSizeBytes += protorecord.WorstCaseMessageFieldSizeBytes(messageSizeBytes, num, size)
 					}
 				}
-				require.LessOrEqual(t, protorecord.ComputeRecordSizeBytes(subsetMask, subsetPayloadsSizeBytes), worstCaseSizeBytes)
+				require.LessOrEqual(t, int(protorecord.ComputeRecordSizeBytes(subsetMask, uint64(subsetPayloadsSizeBytes))), worstCaseSizeBytes)
 			}
 		}
 	})

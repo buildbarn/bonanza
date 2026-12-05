@@ -184,7 +184,7 @@ func importEncoderConfiguration(w http.ResponseWriter, r *http.Request) bool {
 	for _, encoder := range configuration {
 		encoders = append(encoders, model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
 	}
-	configurationView := protorecord.ToView(protorecord.BuildRepeatedMessage(encoders...))
+	configurationView := protorecord.ToView((&list_pb.ListBuilder[model_encoding_pb.BinaryEncoderView]{}).SetElements(protorecord.BuildRepeatedMessage(encoders...)).Build()).GetElements()
 	if err := validateEncoderConfiguration(configurationView); err != nil {
 		http.Error(w, "invalid encoder configuration: "+err.Error(), http.StatusBadRequest)
 		return true
@@ -467,9 +467,9 @@ func setCookie(w http.ResponseWriter, cookie *browserCookie) {
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name: "bonanza_browser",
-		Value: base64.RawURLEncoding.EncodeToString((&browser_pb.CookieBuilder{}).
+		Value: base64.RawURLEncoding.EncodeToString(util.Must(protorecord.Marshal((&browser_pb.CookieBuilder{}).
 			SetRecentlyObservedEncoders(protorecord.BuildRepeatedMessage(recentlyObservedEncoders...)).
-			SetEcdhPrivateKeys(protorecord.BuildRepeatedBytes(cookie.ecdhPrivateKeys...)).Build().Marshal()),
+			SetEcdhPrivateKeys(protorecord.BuildRepeatedBytes(cookie.ecdhPrivateKeys...)).Build()))),
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,

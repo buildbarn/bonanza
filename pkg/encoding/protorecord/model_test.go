@@ -11,6 +11,7 @@ import (
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
@@ -93,11 +94,12 @@ func newBenchmarkCompiledProgram(globalsCount int) ([]byte, []string) {
 	globals := (&model_starlark_pb.Struct_FieldsBuilder{}).
 		SetKeys(protorecord.BuildRepeatedString(keys...)).
 		SetValues(protorecord.BuildRepeatedMessage(values...))
-	return (&model_starlark_pb.CompiledProgramBuilder{}).SetGlobals(
+	program := (&model_starlark_pb.CompiledProgramBuilder{}).SetGlobals(
 		(&model_core_spill_pb.SpillableBuilder[model_starlark_pb.CompiledProgramView, model_starlark_pb.Struct_FieldsView]{}).
 			SetInline(globals.Build()).
 			Build(),
-	).Build().Marshal(), keys
+	).Build()
+	return util.Must(protorecord.Marshal(program)), keys
 }
 
 func BenchmarkCompiledProgramGlobalLookup(b *testing.B) {

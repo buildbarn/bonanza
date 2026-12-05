@@ -11,6 +11,7 @@ import (
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
@@ -46,7 +47,7 @@ func TestDirectoryClusterObjectParser(t *testing.T) {
 			directoryNodeEntry("a", 1),
 			directoryNodeEntry("c", 0),
 		}
-		data := protorecord.BuildPayload[[]byte]((&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).SetElements(protorecord.BuildAll[model_filesystem_pb.DirectoryEntryView](entries))).Marshal()
+		data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message]((&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).SetElements(protorecord.BuildAll[model_filesystem_pb.DirectoryEntryView](entries)))))
 
 		// Directory "c" refers to the object holding its
 		// entries.

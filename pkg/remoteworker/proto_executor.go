@@ -70,7 +70,11 @@ func (e *protoExecutor[TAction, TEvent, TResult]) Execute(ctx context.Context, a
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() error {
 		for executionEventMessage := range executionEventMessages {
-			executionEvents <- protorecord.BuildPayload[[]byte](executionEventMessage).Marshal()
+			executionEvent, err := protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](executionEventMessage))
+			if err != nil {
+				return util.StatusWrapWithCode(err, codes.Internal, "Failed to marshal execution event")
+			}
+			executionEvents <- executionEvent
 		}
 		return nil
 	})
@@ -83,5 +87,9 @@ func (e *protoExecutor[TAction, TEvent, TResult]) Execute(ctx context.Context, a
 		return nil, 0, 0, err
 	}
 
-	return protorecord.BuildPayload[[]byte](completedEvent).Marshal(), virtualExecutionDuration, result, nil
+	completedEventData, err := protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](completedEvent))
+	if err != nil {
+		return nil, 0, 0, util.StatusWrapWithCode(err, codes.Internal, "Failed to marshal completed event")
+	}
+	return completedEventData, virtualExecutionDuration, result, nil
 }

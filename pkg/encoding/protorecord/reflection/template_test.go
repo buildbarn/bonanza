@@ -70,8 +70,8 @@ func TestTemplateExpansion(t *testing.T) {
 
 		// The types of instances should be identical to the ones
 		// returned by the generated views.
-		require.Equal(t, testtemplates_pb.ScalarsTreeView{}.Type().Marshal(), tree.MarshaledType())
-		require.Equal(t, testtemplates_pb.ScalarsTree_ParentView{}.Type().Marshal(), parent.MarshaledType())
+		require.Equal(t, util.Must(protorecord.Marshal(testtemplates_pb.ScalarsTreeView{}.Type())), tree.MarshaledType())
+		require.Equal(t, util.Must(protorecord.Marshal(testtemplates_pb.ScalarsTree_ParentView{}.Type())), parent.MarshaledType())
 	})
 
 	t.Run("FieldOfPlainMessage", func(t *testing.T) {
@@ -98,14 +98,14 @@ func TestTemplateExpansion(t *testing.T) {
 		// Instances can be used to access messages dynamically.
 		tree, ok := registry.FindMessageByName(scalarsTreeName)
 		require.True(t, ok)
-		data := (&testtemplates_pb.ScalarsTreeBuilder{}).
+		data := util.Must(protorecord.Marshal((&testtemplates_pb.ScalarsTreeBuilder{}).
 			SetParent(
 				(&testtemplates_pb.ScalarsTree_ParentBuilder{}).
 					SetChildren(protorecord.BuildRepeatedMessage((&testtemplates_pb.ScalarsTreeBuilder{}).SetLeaf((&testmessages_pb.ScalarsBuilder{}).SetString_("hello").Build()).Build())).
 					SetSummary((&testmessages_pb.AnnotationBuilder{}).SetText("summary").Build()).
 					Build(),
 			).
-			Build().Marshal()
+			Build()))
 		m, err := reflection.ParseDynamicMessage(tree, data, 0)
 		require.NoError(t, err)
 		parent := m.Get(fieldByJSONName(t, tree, "parent")).Message()
@@ -175,5 +175,5 @@ func TestTemplateOptionExpansion(t *testing.T) {
 	// should be replaced by the type of the type argument.
 	format, ok := reflection.NewOption[model_format_pb.FormatView]("example.format").GetFromField(value)
 	require.True(t, ok)
-	require.Equal(t, testmessages_pb.ScalarsView{}.Type().Marshal(), format.GetProto().Raw())
+	require.Equal(t, util.Must(protorecord.Marshal(testmessages_pb.ScalarsView{}.Type())), format.GetProto().Raw())
 }

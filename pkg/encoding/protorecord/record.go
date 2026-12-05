@@ -172,7 +172,7 @@ func readRecordHeader(b []byte) recordHeader {
 		mask:            mask,
 		highFieldsCount: highFieldsCount,
 		maskSizeBytes:   maskSizeBytes,
-		width:           widthBytes(len(b), 2),
+		width:           widthBytes(uint32(len(b)), 2),
 		count:           bits.OnesCount64(mask&^recordLayoutMask) + highFieldsCount,
 	}
 	h.payloadsStart = maskSizeBytes + (h.count-1)*h.width
@@ -405,8 +405,14 @@ func (r Record) CheckOneof(members uint64) error {
 
 // ComputeRecordSizeBytes returns the total size of a record having a
 // given presence mask, whose fields have payloads of a given total
-// size. The presence mask must not contain a field layout.
-func ComputeRecordSizeBytes(mask uint64, payloadsSizeBytes int) int {
+// size. The presence mask must not contain a field layout. The size
+// saturates at math.MaxUint32 (see PayloadBuilder). It is used by
+// generated code.
+func ComputeRecordSizeBytes(mask, payloadsSizeBytes uint64) uint32 {
+	return saturateSizeBytes(computeRecordSizeBytes(mask, payloadsSizeBytes))
+}
+
+func computeRecordSizeBytes(mask, payloadsSizeBytes uint64) uint64 {
 	count := bits.OnesCount64(mask)
 	if count == 0 {
 		return 0
@@ -451,7 +457,7 @@ func WorstCaseMessageFieldSizeBytes(messageSizeBytes int, fieldNumber FieldNumbe
 	if RecordFieldBit(fieldNumber) < 1<<minimumSkipBits {
 		maskSizeBytes = 1
 	}
-	return maskSizeBytes + widthBytes(messageSizeBytes, 2) + fieldSizeBytes
+	return maskSizeBytes + widthBytes(saturateSizeBytes(uint64(messageSizeBytes)), 2) + fieldSizeBytes
 }
 
 // AppendRecordHeader appends the presence mask and the cumulative sizes
@@ -474,7 +480,7 @@ func AppendRecordHeader(dst []byte, mask uint64, sizes []int, layouts []FieldLay
 	for _, size := range sizes {
 		payloadsSizeBytes += size
 	}
-	w := widthBytes(ComputeRecordSizeBytes(mask, payloadsSizeBytes), 2)
+	w := widthBytes(saturateSizeBytes(computeRecordSizeBytes(mask, uint64(payloadsSizeBytes))), 2)
 	dst = appendPresenceMask(dst, mask, layouts[0])
 	offset := 0
 	for i, size := range sizes[:len(sizes)-1] {

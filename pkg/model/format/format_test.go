@@ -30,7 +30,7 @@ func TestProto(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data := protorecord.BuildPayload[[]byte](model_format.Builder[*wellknown.StringValueBuilder]{}.NewMarshaler((&wellknown.StringValueBuilder{}).SetValue("a"))).Marshal()
+		data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](model_format.Builder[*wellknown.StringValueBuilder]{}.NewMarshaler((&wellknown.StringValueBuilder{}).SetValue("a")))))
 		// Field 1 is stored in bit 2 of the presence mask.
 		require.Equal(t, []byte{0x04, 0x61}, data)
 
@@ -56,14 +56,14 @@ func TestDynamic(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		original := (&wellknown.StringValueBuilder{}).SetValue("a").Build().Marshal()
+		original := util.Must(protorecord.Marshal((&wellknown.StringValueBuilder{}).SetValue("a").Build()))
 		m, err := f.Unmarshal(original, 0)
 		require.NoError(t, err)
 		field, ok := m.Descriptor().FieldByJSONName("value")
 		require.True(t, ok)
 		require.Equal(t, "a", m.Get(field).String())
 
-		data := protorecord.BuildPayload[[]byte](f.NewMarshaler(m)).Marshal()
+		data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](f.NewMarshaler(m))))
 		require.Equal(t, original, data)
 	})
 
@@ -88,10 +88,9 @@ func TestProtoList(t *testing.T) {
 		for _, value := range values {
 			elements = append(elements, (&wellknown.StringValueBuilder{}).SetValue(value).Build())
 		}
-		return (&list_pb.ListBuilder[wellknown.StringValueView]{}).
+		return util.Must(protorecord.Marshal((&list_pb.ListBuilder[wellknown.StringValueView]{}).
 			SetElements(protorecord.BuildRepeatedMessage(elements...)).
-			Build().
-			Marshal()
+			Build()))
 	}
 
 	t.Run("ToProto", func(t *testing.T) {
@@ -129,7 +128,7 @@ func TestRaw(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data := protorecord.BuildPayload[[]byte](model_format.Raw{}.NewMarshaler([]byte("Hello"))).Marshal()
+		data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](model_format.Raw{}.NewMarshaler([]byte("Hello")))))
 		require.Equal(t, []byte("Hello"), data)
 
 		value, err := model_format.Raw{}.Unmarshal(data, 0)
@@ -180,7 +179,7 @@ func TestType(t *testing.T) {
 			// Conversions to and from messages should
 			// preserve the type.
 			protorecordtest.RequireEqual(t, tc.builder, tc.t.Built())
-			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](tc.t.Built().Marshal(), protorecord.UnknownLinkTableSize))))
+			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](util.Must(protorecord.Marshal(tc.t.Built())), protorecord.UnknownLinkTableSize))))
 		})
 	}
 
@@ -215,11 +214,11 @@ func TestType(t *testing.T) {
 		// schema cannot be compared reliably, and are therefore
 		// rejected. Field 4 of Scalars is unknown to Type.
 		unknownType := util.Must(protorecord.Parse[messagetype_pb.TypeView](
-			(&testmessages.ScalarsBuilder{}).SetInt64(5).Build().Marshal(),
+			util.Must(protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetInt64(5).Build())),
 			0,
 		))
 		formatWithUnknownFields := util.Must(protorecord.Parse[model_format_pb.FormatView](
-			(&model_format_pb.FormatBuilder{}).SetProto(protorecordtest.EmbedWithSameLinks(unknownType)).Build().Marshal(),
+			util.Must(protorecord.Marshal((&model_format_pb.FormatBuilder{}).SetProto(protorecordtest.EmbedWithSameLinks(unknownType)).Build())),
 			0,
 		))
 		require.Equal(t, model_format.Format{}, model_format.NewFormatFromView(formatWithUnknownFields))

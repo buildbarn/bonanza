@@ -10,6 +10,7 @@ import (
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
@@ -21,8 +22,8 @@ func TestRecordGenerated(t *testing.T) {
 	t.Run("SingleElement", func(t *testing.T) {
 		// A repeated field holding a single element is stored
 		// as if the field were singular, without a list header.
-		data := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			SetPreviousExecutions(protorecord.BuildRepeatedMessage(failed().Build())).Build().Marshal()
+		data := util.Must(protorecord.Marshal((&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage(failed().Build())).Build()))
 		require.Equal(t, []byte{0x04, 0x04}, data)
 
 		v, err := protorecord.Parse[model_initialsizeclass_pb.PerSizeClassStatsView](data, protorecord.UnknownLinkTableSize)
@@ -33,8 +34,8 @@ func TestRecordGenerated(t *testing.T) {
 	})
 
 	t.Run("MultipleElements", func(t *testing.T) {
-		data := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			SetPreviousExecutions(protorecord.BuildRepeatedMessage(failed().Build(), failed().Build())).Build().Marshal()
+		data := util.Must(protorecord.Marshal((&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage(failed().Build(), failed().Build())).Build()))
 		// Field 1 with field layout 2, holding a list of two elements.
 		require.Equal(t, []byte{0x06, 0x02, 0x02, 0x04, 0x04}, data)
 
@@ -61,13 +62,13 @@ func TestRecordGenerated(t *testing.T) {
 
 		// Two or more references are stored in the packed
 		// layout, using stride zero.
-		require.Equal(t, []byte{0x0b, 0x00, 0x01, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00}, (&model_core_pb.OpaqueBuilder{}).
-			SetReferences(buildReferences([]int{1, 3})).Build().Marshal())
+		require.Equal(t, []byte{0x0b, 0x00, 0x01, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00}, util.Must(protorecord.Marshal((&model_core_pb.OpaqueBuilder{}).
+			SetReferences(buildReferences([]int{1, 3})).Build())))
 
 		for _, indices := range [][]int{{2}, {0, 2, 5}} {
-			data := (&model_core_pb.OpaqueBuilder{}).
+			data := util.Must(protorecord.Marshal((&model_core_pb.OpaqueBuilder{}).
 				SetValue([]byte("x")).
-				SetReferences(buildReferences(indices)).Build().Marshal()
+				SetReferences(buildReferences(indices)).Build()))
 
 			v, err := protorecord.Parse[model_core_pb.OpaqueView](data, protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
@@ -97,8 +98,8 @@ func TestRecordGenerated(t *testing.T) {
 		// Repeated fields holding two or more links store them
 		// in the packed layout, which permits locating them
 		// without knowing the schema.
-		data := (&testlinks_pb.LinksBuilder{}).
-			SetLinks(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(0)), new(testlinks_pb.Link(2)))).Build().Marshal()
+		data := util.Must(protorecord.Marshal((&testlinks_pb.LinksBuilder{}).
+			SetLinks(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(0)), new(testlinks_pb.Link(2)))).Build()))
 		require.Equal(t, packed, data)
 
 		v, err := protorecord.Parse[testlinks_pb.LinksView](data, protorecord.UnknownLinkTableSize)
@@ -136,23 +137,16 @@ func TestRecordGenerated(t *testing.T) {
 		links := protorecord.BuildRepeatedLink(first, second)
 		built := (&testlinks_pb.LinksBuilder{}).SetLinks(links).Build()
 		*first, *second = 0, 2
-		require.Equal(t, (&testlinks_pb.LinksBuilder{}).
-			SetLinks(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(0)), new(testlinks_pb.Link(2)))).Build().Marshal(), built.Marshal())
-
-		// Lists that are not stored in a field always use the
-		// packed layout, even if they hold a single link.
-		require.Equal(t, protorecord.AppendPackedLinks(nil, []uint32{0, 2}), links.Marshal())
-		single := protorecord.BuildRepeatedLink(new(testlinks_pb.Link(3)))
-		require.Equal(t, protorecord.AppendPackedLinks(nil, []uint32{3}), single.Marshal())
-		require.Equal(t, []testlinks_pb.Link{3}, protorecord.ToView(single).ToSlice())
-		require.Equal(t, []testlinks_pb.Link{0, 2}, protorecord.ToView(links).ToSlice())
+		require.Equal(t, util.Must(protorecord.Marshal((&testlinks_pb.LinksBuilder{}).
+			SetLinks(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(0)), new(testlinks_pb.Link(2)))).Build())),
+			util.Must(protorecord.Marshal(built)))
 
 		require.False(t, protorecord.BuildRepeatedLink[testlinks_pb.Link]().IsSet())
 	})
 
 	t.Run("EmbedLinks", func(t *testing.T) {
 		parse := func(b protorecord.PayloadBuilder) testlinks_pb.LinksView {
-			v, err := protorecord.Parse[testlinks_pb.LinksView](protorecord.BuildPayload[[]byte](b).Marshal(), protorecord.UnknownLinkTableSize)
+			v, err := protorecord.Parse[testlinks_pb.LinksView](util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b))), protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
 			return v
 		}
@@ -165,11 +159,9 @@ func TestRecordGenerated(t *testing.T) {
 			links := original.GetLinks()
 			require.True(t, links.ContainsLinks())
 
-			// Copying links verbatim retains their indices,
-			// both when stored in a field and standalone.
+			// Copying links verbatim retains their indices.
 			require.Equal(t, indices, parse((&testlinks_pb.LinksBuilder{}).
 				SetLinks(protorecordtest.EmbedWithSameLinks(links))).GetLinks().ToSlice())
-			require.Equal(t, indices, protorecord.ToView(protorecordtest.EmbedWithSameLinks(links)).ToSlice())
 
 			// When embedding links, their indices can be
 			// rewritten.
@@ -183,16 +175,7 @@ func TestRecordGenerated(t *testing.T) {
 				expected = append(expected, index+10)
 			}
 			require.Equal(t, expected, parse((&testlinks_pb.LinksBuilder{}).SetLinks(embedded)).GetLinks().ToSlice())
-			require.Equal(t, expected, protorecord.ToView(embedded).ToSlice())
 		}
-
-		// Standalone lists holding a single link are converted
-		// to a singular field when embedded.
-		standalone := protorecord.ToView(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(4))))
-		require.Equal(t, []testlinks_pb.Link{4}, parse((&testlinks_pb.LinksBuilder{}).
-			SetLinks(protorecordtest.EmbedWithSameLinks(standalone))).GetLinks().ToSlice())
-		require.Equal(t, []testlinks_pb.Link{7}, parse((&testlinks_pb.LinksBuilder{}).
-			SetLinks(protorecord.NewEmbedded(standalone, func(int) *int { return new(7) }))).GetLinks().ToSlice())
 	})
 
 	t.Run("SingularLink", func(t *testing.T) {
@@ -200,9 +183,9 @@ func TestRecordGenerated(t *testing.T) {
 		// can be assigned after the field is set.
 		index := new(testlinks_pb.Link(-1))
 		built := (&testlinks_pb.LinksBuilder{}).SetLink(index).Build()
-		require.Panics(t, func() { built.Marshal() })
+		require.Panics(t, func() { util.Must(protorecord.Marshal(built)) })
 		*index = 7
-		data := built.Marshal()
+		data := util.Must(protorecord.Marshal(built))
 		require.Equal(t, appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 			5: {payload: []byte{0x07, 0x00, 0x00, 0x00}, layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 		}), data)
@@ -226,12 +209,13 @@ func TestRecordGenerated(t *testing.T) {
 	t.Run("EmbedWithSameLinks", func(t *testing.T) {
 		// Messages embedded verbatim retain their links,
 		// meaning the parent must flag them as such.
-		child, err := protorecord.Parse[testlinks_pb.LinksView]((&testlinks_pb.LinksBuilder{}).
-			SetLink(new(testlinks_pb.Link(2))).Build().Marshal(), protorecord.UnknownLinkTableSize)
+		child, err := protorecord.Parse[testlinks_pb.LinksView](util.Must(protorecord.Marshal((&testlinks_pb.LinksBuilder{}).
+			SetLink(new(testlinks_pb.Link(2))).Build())),
+			protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		data := (&testlinks_pb.LinksBuilder{}).
+		data := util.Must(protorecord.Marshal((&testlinks_pb.LinksBuilder{}).
 			SetChild(protorecordtest.EmbedWithSameLinks(child)).
-			SetText("x").Build().Marshal()
+			SetText("x").Build()))
 
 		v, err := protorecord.Parse[testlinks_pb.LinksView](data, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)

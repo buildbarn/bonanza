@@ -9,6 +9,10 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	"bonanza.build/pkg/storage/object"
+
+	"github.com/buildbarn/bb-storage/pkg/util"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // PatchedMessage is a tuple for storing a Protobuf message that
@@ -134,9 +138,9 @@ func SortAndSetReferences[TView protorecord.ValidatedViewConstructor[TView], TMe
 // SortAndSetPayloadReferences is identical to SortAndSetReferences(),
 // except that it can be applied to payloads whose type is not known
 // statically. The payload is returned in marshaled form.
-func SortAndSetPayloadReferences[TMetadata ReferenceMetadata](m PatchedMessage[protorecord.Built[[]byte], TMetadata]) (TopLevelMessage[[]byte, object.LocalReference], []TMetadata) {
+func SortAndSetPayloadReferences[TMetadata ReferenceMetadata](m PatchedMessage[protorecord.Built[protorecord.Message], TMetadata]) (TopLevelMessage[[]byte, object.LocalReference], []TMetadata) {
 	references, metadata := m.Patcher.SortAndSetReferences()
-	return NewTopLevelMessage(m.Message.Marshal(), references), metadata
+	return NewTopLevelMessage(util.Must(protorecord.Marshal(m.Message)), references), metadata
 }
 
 // PatchedMessagesEqual returns true if two patched messages contain the
@@ -151,17 +155,21 @@ func PatchedMessagesEqual[
 	references1, _ := m1.Patcher.SortAndSetReferences()
 	references2, _ := m2.Patcher.SortAndSetReferences()
 	return slices.Equal(references1, references2) &&
-		bytes.Equal(protorecord.BuildPayload[[]byte](m1.Message).Marshal(), protorecord.BuildPayload[[]byte](m2.Message).Marshal())
+		bytes.Equal(util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](m1.Message))), util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](m2.Message))))
 }
 
 // marshalIntoObjectBuffer marshals a message into a newly allocated
 // buffer, preceded by space for the outgoing references of the object.
 // The buffer has enough capacity to encode the message in place,
 // meaning that a single buffer is used for the entire object.
-func marshalIntoObjectBuffer(m protorecord.PayloadBuilder, referencesSizeBytes int, encoder model_encoding.BinaryEncoder) []byte {
+func marshalIntoObjectBuffer(m protorecord.PayloadBuilder, referencesSizeBytes int, encoder model_encoding.BinaryEncoder) ([]byte, error) {
 	built := protorecord.BuildPayload[[]byte](m)
-	sizeBytes := built.SizeBytes()
-	return built.AppendTo(make([]byte, referencesSizeBytes, referencesSizeBytes+max(sizeBytes, encoder.GetEncodingCapacityBytes(sizeBytes))))
+	sizeBytes32 := built.SizeBytes()
+	if sizeBytes32 == protorecord.TooLargeSizeBytes {
+		return nil, status.Error(codes.InvalidArgument, "Message is too large to be marshaled")
+	}
+	sizeBytes := int(sizeBytes32)
+	return built.AppendTo(make([]byte, referencesSizeBytes, referencesSizeBytes+max(sizeBytes, encoder.GetEncodingCapacityBytes(sizeBytes)))), nil
 }
 
 // MarshalAndEncodeDeterministic marshals a patched message, encodes it
@@ -174,7 +182,11 @@ func MarshalAndEncodeDeterministic[TMetadata ReferenceMetadata](
 ) (Decodable[CreatedObject[TMetadata]], error) {
 	references, metadata := m.Patcher.SortAndSetReferences()
 	referencesSizeBytes := len(references) * referenceFormat.GetReferenceSizeBytes()
-	buf := marshalIntoObjectBuffer(m.Message, referencesSizeBytes, encoder)
+	buf, err := marshalIntoObjectBuffer(m.Message, referencesSizeBytes, encoder)
+	if err != nil {
+		m.Discard()
+		return Decodable[CreatedObject[TMetadata]]{}, err
+	}
 	encodedData, decodingParameters, err := encoder.EncodeBinary(buf, referencesSizeBytes)
 	if err != nil {
 		m.Discard()
@@ -205,7 +217,11 @@ func MarshalAndEncodeKeyed[TMetadata ReferenceMetadata](
 ) (CreatedObject[TMetadata], error) {
 	references, metadata := m.Patcher.SortAndSetReferences()
 	referencesSizeBytes := len(references) * referenceFormat.GetReferenceSizeBytes()
-	buf := marshalIntoObjectBuffer(m.Message, referencesSizeBytes, encoder)
+	buf, err := marshalIntoObjectBuffer(m.Message, referencesSizeBytes, encoder)
+	if err != nil {
+		m.Discard()
+		return CreatedObject[TMetadata]{}, err
+	}
 	encodedData, err := encoder.EncodeBinary(buf, referencesSizeBytes, decodingParameters)
 	if err != nil {
 		m.Discard()

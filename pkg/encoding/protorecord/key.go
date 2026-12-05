@@ -42,7 +42,10 @@ func NewKey[TView ValidatedViewConstructor[TView]](m Built[TView]) (Key[TView], 
 	}
 	// The marshaled data isn't referenced by anything else, so it
 	// can be converted to a string without copying it.
-	data := m.Marshal()
+	data, err := Marshal(m)
+	if err != nil {
+		return Key[TView]{}, err
+	}
 	return Key[TView]{data: unsafe.String(unsafe.SliceData(data), len(data))}, nil
 }
 
@@ -87,8 +90,8 @@ func (k Key[TView]) Built() Built[TView] {
 // keyBuilder is a PayloadBuilder for a message held by a key.
 type keyBuilder string
 
-func (b keyBuilder) ComputeSize() (int, PayloadFlags) {
-	return len(b), 0
+func (b keyBuilder) ComputeSize() (uint32, PayloadFlags) {
+	return uint32(len(b)), 0
 }
 
 func (b keyBuilder) AppendTo(dst []byte) []byte {

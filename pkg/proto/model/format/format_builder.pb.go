@@ -62,13 +62,13 @@ func (b *FormatBuilder) WhichFormat() case_Format_Format {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FormatBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FormatBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofFormatPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofFormatPayload.SizeBytes())
 		flags |= b.oneofFormatPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -82,7 +82,7 @@ func (b *FormatBuilder) AppendTo(dst []byte) []byte {
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofFormatPayload.SizeBytes()
+		sizes[n] = int(b.oneofFormatPayload.SizeBytes())
 		if b.oneofFormatPayload.ContainsLinks() {
 			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}

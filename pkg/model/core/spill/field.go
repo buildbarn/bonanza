@@ -123,7 +123,7 @@ func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getFie
 // stored inline, not including the size of the value's outgoing
 // references.
 func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getInlineSizeBytes() int {
-	return f.newInline().SizeBytes()
+	return int(f.newInline().SizeBytes())
 }
 
 func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) setInline(b TBuilderPtr) {

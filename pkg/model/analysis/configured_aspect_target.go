@@ -310,7 +310,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		if err != nil {
 			return PatchedConfiguredTargetValue[TMetadata]{}, err
 		}
-		targetProviders = model_core.Unpatch(e, mergedTargetProviders).Decay()
+		targetProviders = model_core.UnpatchList(e, mergedTargetProviders).Decay()
 	}
 	target := model_starlark.NewTargetReference(
 		targetLabel.AsResolved(),

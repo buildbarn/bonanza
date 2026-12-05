@@ -27,7 +27,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
 			render.Layout(
 				sr.TargetView(
 					util.Must(label.NewCanonicalLabel(targetLabel)),
-					model_core.NewSimpleMessage[object.LocalReference](util.Must(protorecord.Parse[model_starlark_pb.Target_DefinitionView](definition.Build().Marshal(), protorecord.UnknownLinkTableSize))),
+					model_core.NewSimpleMessage[object.LocalReference](util.Must(protorecord.Parse[model_starlark_pb.Target_DefinitionView](util.Must(protorecord.Marshal(definition.Build())), protorecord.UnknownLinkTableSize))),
 					publicAttrNames,
 				),
 				render.LayoutOptions{Width: width, IndentWidth: 4},
@@ -272,10 +272,9 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 				SetReference(new(model_core_pb.Reference(0))).Build()).Build())
 	listView := func(elements ...*model_starlark_pb.ValueListBuilder) list_pb.ListView[model_starlark_pb.ValueListView] {
-		data := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+		data := util.Must(protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 			SetElements(protorecord.BuildAll[model_starlark_pb.ValueListView](elements)).
-			Build().
-			Marshal()
+			Build()))
 		return util.Must(protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize))
 	}
 
@@ -294,7 +293,7 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 	root := (&model_starlark_pb.ValueBuilder{}).
 		SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
 			SetElements(protorecord.BuildRepeatedMessage(leaf("before").Build(), parent.Build(), leaf("after").Build())).Build())
-	doc := sr.ValueView(model_core.NewMessage(util.Must(protorecord.Parse[model_starlark_pb.ValueView](root.Build().Marshal(), protorecord.UnknownLinkTableSize)), object.OutgoingReferencesList[object.LocalReference]{child}))
+	doc := sr.ValueView(model_core.NewMessage(util.Must(protorecord.Parse[model_starlark_pb.ValueView](util.Must(protorecord.Marshal(root.Build())), protorecord.UnknownLinkTableSize)), object.OutgoingReferencesList[object.LocalReference]{child}))
 	require.Equal(t, `["before", "child", "grandchild", "after"]`, render.PlainText(
 		render.Layout(doc, render.LayoutOptions{Width: 80, IndentWidth: 4}), "    ",
 	))

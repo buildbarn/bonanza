@@ -31,7 +31,7 @@ func TestFlattenReferences(t *testing.T) {
 	}
 	flatten := func(indices ...int) (object.OutgoingReferences[object.LocalReference], error) {
 		opaque := util.Must(protorecord.Parse[model_core_pb.OpaqueView](
-			(&model_core_pb.OpaqueBuilder{}).SetReferences(buildReferences(indices...)).Build().Marshal(),
+			util.Must(protorecord.Marshal((&model_core_pb.OpaqueBuilder{}).SetReferences(buildReferences(indices...)).Build())),
 			protorecord.UnknownLinkTableSize,
 		))
 		return model_core.FlattenReferences(
@@ -54,7 +54,7 @@ func TestFlattenReferences(t *testing.T) {
 		// Messages containing indices that are out of bounds
 		// are rejected when they are unmarshaled. Encountering
 		// them afterwards indicates a programming error.
-		data := (&model_core_pb.OpaqueBuilder{}).SetReferences(buildReferences(0, 3)).Build().Marshal()
+		data := util.Must(protorecord.Marshal((&model_core_pb.OpaqueBuilder{}).SetReferences(buildReferences(0, 3)).Build()))
 		_, err := model_format.NewProto[model_core_pb.OpaqueView]().Unmarshal(data, outer.GetDegree())
 		require.Equal(t, codes.InvalidArgument, status.Code(err))
 		require.ErrorContains(t, err, "link index 3 is out of range, as the link table only has 3 entries")

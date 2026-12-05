@@ -30,14 +30,6 @@ func NewRepeatedFloatFromValidatedField[T Float](m Message, num FieldNumber) Rep
 	return RepeatedFloat[T]{packedValues: newPackedValuesFromValidatedField(m, num)}
 }
 
-// FromValidatedRegion creates a RepeatedFloat that provides access to
-// the values of a packed list that has already been validated. This
-// allows lists that have been built to be converted to views using
-// ToView().
-func (RepeatedFloat[T]) FromValidatedRegion(r Region) RepeatedFloat[T] {
-	return RepeatedFloat[T]{packedValues: newValidatedPackedValues(r)}
-}
-
 // isSinglePrecision returns whether a floating point type is single
 // precision. As it only depends on the type, it is evaluated at
 // compile time.

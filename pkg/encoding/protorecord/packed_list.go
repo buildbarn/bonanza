@@ -42,12 +42,13 @@ const packedHeaderSizeBytes = 1
 const maximumPackedStride = 255
 
 // ComputePackedSizeBytes returns the total size of a packed list
-// containing a given number of values, each of a given width.
-func ComputePackedSizeBytes(valuesCount, valueSizeBytes int) int {
+// containing a given number of values, each of a given width. The size
+// saturates at math.MaxUint32 (see PayloadBuilder).
+func ComputePackedSizeBytes(valuesCount, valueSizeBytes int) uint32 {
 	if valuesCount == 0 {
 		return 0
 	}
-	return packedHeaderSizeBytes + valuesCount*valueSizeBytes
+	return saturateSizeBytes(packedHeaderSizeBytes + uint64(valuesCount)*uint64(valueSizeBytes))
 }
 
 // AppendPackedHeader appends the header of a packed list to a byte

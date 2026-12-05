@@ -26,13 +26,6 @@ func NewRepeatedBytesFromValidatedField(m Message, num FieldNumber) RepeatedByte
 	return RepeatedBytes{repeatedList: newRepeatedListFromValidatedField(m, num)}
 }
 
-// FromValidatedRegion creates a RepeatedBytes that provides access to
-// the values of a list of byte sequences stored in the list layout that
-// has already been validated.
-func (RepeatedBytes) FromValidatedRegion(r Region) RepeatedBytes {
-	return RepeatedBytes{repeatedList: newValidatedRepeatedList(r)}
-}
-
 // At returns the value at a given index.
 func (r RepeatedBytes) At(index int) []byte {
 	return r.element(index).Raw()
@@ -91,5 +84,5 @@ func BuildRepeatedBytes(values ...[]byte) Built[RepeatedBytes] {
 	for _, value := range values {
 		elements = append(elements, BuildPayload[[]byte](bytesBuilder(value)))
 	}
-	return buildFieldEncoder[RepeatedBytes](newListBuilder(elements))
+	return buildMessageList[RepeatedBytes](elements)
 }

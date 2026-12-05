@@ -2,7 +2,6 @@ package protorecord
 
 import (
 	"fmt"
-	"slices"
 )
 
 // packedValues provides access to the values of a repeated field whose
@@ -43,12 +42,6 @@ func newPackedValuesFromValidatedField(m Message, num FieldNumber) packedValues 
 			single: true,
 		}
 	}
-}
-
-// newValidatedPackedValues creates a packedValues that provides access
-// to the values of a packed list that has already been validated.
-func newValidatedPackedValues(r Region) packedValues {
-	return packedValues{list: readPacked(r)}
 }
 
 // Len returns the number of values.
@@ -119,60 +112,29 @@ func (packedValues) AppendLinkSlots(dst []LinkSlot, offset int) []LinkSlot {
 }
 
 // embed returns a payload for copying the list into a message under
-// construction. It is part of Embeddable.
+// construction. Lists of scalar values can only be stored in fields of
+// records, where lists holding a single value are stored as if the
+// field were singular. Either way, the list can be copied verbatim. It
+// is part of Embeddable.
 func (p packedValues) embed(links *embeddedMessage, flags PayloadFlags) Built[[]byte] {
-	if links == nil && !p.single && p.list.count > 1 {
-		// Lists holding multiple values are stored identically
-		// regardless of whether they are the value of a field,
-		// meaning they can be copied verbatim.
-		return newVerbatimPayload(p.list.region, flags, FieldLayoutPackedScalarsOrLinks)
+	if p.single {
+		return embedScalarValue(p.list.region)
 	}
-	return buildFieldEncoder[[]byte](p.embedList(setEmbeddedData(links, p.Raw(), flags)))
+	return newVerbatimPayload(p.list.region, flags, FieldLayoutPackedScalarsOrLinks)
 }
 
-// embedList returns a payload for copying the list into a message
-// under construction, given its marshaled form. Lists holding a single
-// value are stored as if the field were singular if they are the value
-// of a field, and in the packed layout otherwise.
-func (p packedValues) embedList(e *embeddedMessage) *embeddedList {
-	switch {
-	case p.single:
-		// Values in packed lists take at least one byte, while
-		// singular fields store zero values as zero bytes.
-		prefix := AppendPackedHeader(nil, 1, max(len(e.data), 1), false)
-		if len(e.data) == 0 {
-			prefix = append(prefix, 0)
-		}
-		return &embeddedList{
-			list: &embeddedMessage{
-				prefix: prefix,
-				data:   e.data,
-			},
-			field:       e,
-			fieldLayout: FieldLayoutValueWithoutLinks,
-		}
-	case p.list.count == 1:
-		// Values whose bytes are all zero need to be stored as
-		// zero bytes if the field is singular.
-		field := &embeddedMessage{}
-		if slices.ContainsFunc(p.list.At(0), func(b byte) bool { return b != 0 }) {
-			field = e.nested(span{
-				offset: packedHeaderSizeBytes,
-				length: uint32(p.list.valueSizeBytes),
-			}, 0)
-		}
-		return &embeddedList{
-			list:        e,
-			field:       field,
-			fieldLayout: FieldLayoutValueWithoutLinks,
-		}
-	default:
-		return &embeddedList{
-			list:        e,
-			field:       e,
-			fieldLayout: FieldLayoutPackedScalarsOrLinks,
+// embedScalarValue returns a payload for copying a single scalar value
+// into a message under construction, given its marshaled form as it is
+// stored if the field is singular.
+func embedScalarValue(value Region) Built[[]byte] {
+	if value.span.length == 0 {
+		// The value may not be backed by a Buffer. Use a
+		// payload that is non-nil, so that the field is set.
+		return Built[[]byte]{
+			payload: emptyMessage{},
 		}
 	}
+	return newVerbatimPayload(value, 0, FieldLayoutValueWithoutLinks)
 }
 
 // packedBuilder is a PayloadBuilder for a list of scalar values,
@@ -180,7 +142,6 @@ func (p packedValues) embedList(e *embeddedMessage) *embeddedList {
 type packedBuilder[T any] struct {
 	values         []T
 	valueSizeBytes int
-	sizeBytes      func(v T) int
 	appendPadded   func(dst []byte, v T, sizeBytes int) []byte
 }
 
@@ -191,7 +152,6 @@ func newPackedBuilder[T any](values []T, sizeBytes func(v T) int, appendPadded f
 	b := &packedBuilder[T]{
 		values:         values,
 		valueSizeBytes: 1,
-		sizeBytes:      sizeBytes,
 		appendPadded:   appendPadded,
 	}
 	for _, v := range values {
@@ -200,7 +160,7 @@ func newPackedBuilder[T any](values []T, sizeBytes func(v T) int, appendPadded f
 	return b
 }
 
-func (b *packedBuilder[T]) ComputeSize() (int, PayloadFlags) {
+func (b *packedBuilder[T]) ComputeSize() (uint32, PayloadFlags) {
 	return ComputePackedSizeBytes(len(b.values), b.valueSizeBytes), 0
 }
 
@@ -212,25 +172,20 @@ func (b *packedBuilder[T]) AppendTo(dst []byte) []byte {
 	return dst
 }
 
-// fieldEncoding returns how the list is stored if it is the value of a
-// repeated field. A list holding a single value is stored as if the
-// field were singular.
-func (b *packedBuilder[T]) fieldEncoding() fieldEncoding {
-	if len(b.values) == 1 {
-		v := b.values[0]
-		value := bytesBuilder(b.appendPadded(nil, v, b.sizeBytes(v)))
-		return fieldEncoding{
-			payload:   value,
-			sizeBytes: len(value),
-			layout:    FieldLayoutValueWithoutLinks,
-		}
-	}
-	sizeBytes, _ := b.ComputeSize()
-	return fieldEncoding{
-		payload:   b,
-		sizeBytes: sizeBytes,
-		layout:    FieldLayoutPackedScalarsOrLinks,
-	}
+// singleScalarBuilder is a PayloadBuilder for a single scalar value,
+// stored as if the field were singular.
+type singleScalarBuilder[T any] struct {
+	value        T
+	sizeBytes    int
+	appendPadded func(dst []byte, v T, sizeBytes int) []byte
+}
+
+func (b *singleScalarBuilder[T]) ComputeSize() (uint32, PayloadFlags) {
+	return uint32(b.sizeBytes), 0
+}
+
+func (b *singleScalarBuilder[T]) AppendTo(dst []byte) []byte {
+	return b.appendPadded(dst, b.value, b.sizeBytes)
 }
 
 // buildPacked converts a list of scalar values into a payload, so that
@@ -238,10 +193,29 @@ func (b *packedBuilder[T]) fieldEncoding() fieldEncoding {
 // If the list is empty, the returned value is unset, meaning that
 // repeated fields set to it are cleared.
 func buildPacked[TList, T any](values []T, sizeBytes func(v T) int, appendPadded func(dst []byte, v T, sizeBytes int) []byte) Built[TList] {
-	if len(values) == 0 {
+	switch len(values) {
+	case 0:
 		return Built[TList]{}
+	case 1:
+		// Lists holding a single value are stored as if the
+		// field were singular.
+		v := values[0]
+		valueSizeBytes := sizeBytes(v)
+		var payload PayloadBuilder = emptyMessage{}
+		if valueSizeBytes > 0 {
+			payload = &singleScalarBuilder[T]{
+				value:        v,
+				sizeBytes:    valueSizeBytes,
+				appendPadded: appendPadded,
+			}
+		}
+		return Built[TList]{
+			payload: payload,
+			span:    span{length: uint32(valueSizeBytes)},
+		}
+	default:
+		return buildList[TList](newPackedBuilder(values, sizeBytes, appendPadded), FieldLayoutPackedScalarsOrLinks)
 	}
-	return buildFieldEncoder[TList](newPackedBuilder(values, sizeBytes, appendPadded))
 }
 
 // packedToSlice returns all values of a list as a slice, given a

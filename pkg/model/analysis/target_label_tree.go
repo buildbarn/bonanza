@@ -10,6 +10,7 @@ import (
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	"bonanza.build/pkg/storage/object"
 )
@@ -78,7 +79,7 @@ func newTargetLabelLeafViews[TReference any](labels []label.CanonicalLabel) mode
 	for _, l := range labels {
 		leaves = append(leaves, (&model_analysis_pb.TargetLabelListBuilder{}).SetLeaf(newTargetLabelValue(l)).Build())
 	}
-	return model_core.NewSimpleMessage[TReference](protorecord.ToView(protorecord.BuildRepeatedMessage(leaves...)))
+	return model_core.NewSimpleMessage[TReference](protorecord.ToView((&list_pb.ListBuilder[model_analysis_pb.TargetLabelListView]{}).SetElements(protorecord.BuildRepeatedMessage(leaves...)).Build()).GetElements())
 }
 
 // newTargetLabelTreeBuilder creates a B-tree builder for storing lists

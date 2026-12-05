@@ -87,7 +87,7 @@ func TestProllyChunkerFactory(t *testing.T) {
 							nodeSizes := make([]int, 0, len(nodes))
 							for _, node := range nodes {
 								messageSizeBytes, _ := node.Message.ComputeSize()
-								nodeSizes = append(nodeSizes, node.Patcher.GetReferencesSizeBytes()+protorecord.ListWidthBytes(2*minimumSizeBytes)+messageSizeBytes)
+								nodeSizes = append(nodeSizes, node.Patcher.GetReferencesSizeBytes()+protorecord.ListWidthBytes(2*minimumSizeBytes)+int(messageSizeBytes))
 							}
 							objectSizes = append(objectSizes, nodeSizes)
 						}

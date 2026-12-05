@@ -138,11 +138,11 @@ func (*cacheTestComputer) getValue(e model_evaluation.Environment[object.LocalRe
 	return value.Message.(wellknown.UInt32ValueView).GetValue(), true
 }
 
-func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.Built[[]byte], model_core.ReferenceMetadata], error) {
+func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.Built[protorecord.Message], model_core.ReferenceMetadata], error) {
 	if _, ok := decodeTestKey(key).(*wrapperspb.StringValue); ok {
 		v, ok := c.getValue(e, c.root)
 		if !ok {
-			return model_core.PatchedMessage[protorecord.Built[[]byte], model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Message], model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 		}
 		c.lock.Lock()
 		c.rootValue = v
@@ -161,7 +161,7 @@ func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.Top
 		return c.getValue(e, dependency)
 	})
 	if !ok {
-		return model_core.PatchedMessage[protorecord.Built[[]byte], model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[protorecord.Built[protorecord.Message], model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 	}
 	return protoValue(
 		&wrapperspb.UInt32Value{Value: v},

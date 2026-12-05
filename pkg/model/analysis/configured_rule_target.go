@@ -171,7 +171,7 @@ func (a *ruleTargetAnalysis[TReference, TMetadata]) getLabelAttrAspects(namedAtt
 	if err != nil {
 		return model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}, err
 	}
-	unpatchedAspects := model_core.Unpatch(e, patchedAspects).Decay()
+	unpatchedAspects := model_core.UnpatchList(e, patchedAspects).Decay()
 	aspects := model_core.Nested(unpatchedAspects, unpatchedAspects.Message.ToSlice())
 
 	// Remove duplicate aspects. It is an error for an aspect to

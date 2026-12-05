@@ -153,7 +153,10 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 	// with all fields stored inline, nothing is spilled, meaning
 	// only the patchers of the fields need to be merged.
 	minimumSizeBytes := b.options.MinimumSizeBytes
-	messageSizeBytes, _ := b.message.Message.ComputeSize()
+	// Messages that are too large to be marshaled have their size
+	// saturated, which is still large enough to cause spilling.
+	messageSizeBytes32, _ := b.message.Message.ComputeSize()
+	messageSizeBytes := int(messageSizeBytes32)
 	b.sizeBytes = messageSizeBytes + referencesSizeBytes
 	if b.sizeBytes < minimumSizeBytes {
 		for i := range b.candidates.indices() {
@@ -213,7 +216,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 	// this causes a spill object to need wider cumulative sizes, its
 	// computed size may be a few bytes too low. Otherwise, spill
 	// objects are at most the computed size.
-	spilledSizeBytes := (&model_core_spill_pb.SpillableBuilder[wellknown.EmptyView, wellknown.EmptyView]{}).
+	spilledSizeBytes := int((&model_core_spill_pb.SpillableBuilder[wellknown.EmptyView, wellknown.EmptyView]{}).
 		SetSpilled(
 			(&model_core_pb.DecodableReferenceBuilder{}).
 				SetReference(new(model_core_pb.Reference)).
@@ -221,7 +224,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 				Build(),
 		).
 		Build().
-		SizeBytes()
+		SizeBytes())
 	b.spilledSavingsSizeBytes = make([]int, len(b.fields))
 	b.spillObjectFieldSizeBytes = make([]int, len(b.fields))
 	for i, field := range b.fields {
