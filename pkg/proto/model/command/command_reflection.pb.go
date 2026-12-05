@@ -14,7 +14,7 @@ import (
 )
 
 const rawCommandFileDescriptor = "" +
-	"\x16L\x14\x12\x00Z\x02\xe4\x02l\x03\xee\x03\x8c\x04\x10\x05r\x06\xb6\a.\b" +
+	"\x16\xf4\x14\x12\x00Z\x02\xe4\x02l\x03\xee\x03\x8c\x04\x10\x05\xc6\x06\n\b\x82\b" +
 	"\fv\x00bonanza.model.command.Command\x0e\x00D\x00\x9a\x00\xe4\x00$\x01`\x01\x8a\x01\xc2\x01" +
 	"\xdc\b$(,2arguments\x01\r\x04\x02\x00" +
 	"$\x04\x01" +
@@ -60,8 +60,8 @@ const rawCommandFileDescriptor = "" +
 	"\\(,0totalDelay\x01\r\a" +
 	"<48<logSizesBytes\x02\a\x01" +
 	"\xdc\x03<\x00@\x00D\x00H\x00L\x00parentReference\x03\r\x03\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\fTbonanza.model.command\x04LogT" +
-	"iming" +
+	"\f\x80\x00bonanza.model.core.object_format\b\f\x84\x00bonanza.encoding.protorec" +
+	"ord.list\f\x10List\fTbonanza.model.command\x04LogTiming" +
 	"\fr\x00bonanza.model.command.Action\x02\x00\xc6\x00" +
 	"\xdc\x03@\x00D\x00H\x00L\x00P\x00commandReference\x01\r\x03\x01" +
 	"\f\x80\x00bonanza.model.core.object_format\b\fTbonanza.model.command\x04Comm" +

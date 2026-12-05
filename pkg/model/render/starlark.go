@@ -14,6 +14,7 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
@@ -112,9 +113,9 @@ type StarlarkRenderer struct {
 	// in other objects are rendered in full, by reading these
 	// objects. Otherwise, links to these objects are rendered.
 	Context             context.Context
-	ListReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]]
-	DictReader          model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_starlark_pb.Dict_EntryNodeView]]
-	TestSuiteTestReader model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]]
+	ListReader          model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_starlark_pb.ValueListView]]
+	DictReader          model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_starlark_pb.Dict_EntryNodeView]]
+	TestSuiteTestReader model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
 // ValueView renders a stored Starlark value.
@@ -276,7 +277,7 @@ func renderStarlarkViews[
 	TSummaryView messagetype.TemplateArgument[TSummaryView],
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	reader model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
 	nodes model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], object.LocalReference],
 	renderLeaf func(model_core.Message[TLeafView, object.LocalReference]) Doc,
 	renderParent func(model_core.Message[model_core_btree_pb.Node_ParentView[TLeafView, TSummaryView], object.LocalReference]) Doc,

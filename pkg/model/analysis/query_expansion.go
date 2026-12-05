@@ -1486,13 +1486,18 @@ func (mc *targetLabelsMergeCursor[TReference]) advance() {
 
 // descend into the current node, which must be a parent node, so that
 // its first child becomes the current node.
-func (mc *targetLabelsMergeCursor[TReference]) descend(ctx context.Context, reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView]]) error {
+func (mc *targetLabelsMergeCursor[TReference]) descend(ctx context.Context, reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.TargetLabelListView]]) error {
 	head := mc.getHead()
 	parent := head.Message.GetParent()
 	if !parent.IsSet() {
 		return errors.New("cannot descend into a leaf")
 	}
-	children, err := model_parser.Dereference(ctx, reader, model_core.Nested(head, head.Message.GetParent().GetReference()))
+	children, err := model_parser.DereferenceList(
+		ctx,
+		reader,
+		model_core.Nested(head, head.Message.GetParent().GetReference()),
+		/* requireNonEmpty = */ true,
+	)
 	if err != nil {
 		return err
 	}

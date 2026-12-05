@@ -17,6 +17,7 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
@@ -208,7 +209,7 @@ func (bct *baseComputerTester) expectGetDirectoryAccessParametersObject(t *testi
 	).Return(&model_analysis.DirectoryReaders[model_core.CreatedObjectTree]{
 		DirectoryEntries: model_parser.LookupParsedObjectReader(
 			bct.parsedObjectPoolIngester,
-			model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
+			model_parser.NewProtoObjectParser[model_core.CreatedObjectTree, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 		),
 	}, true)
 }

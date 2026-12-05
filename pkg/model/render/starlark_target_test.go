@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
-	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -253,9 +252,9 @@ func TestStarlarkRendererTarget(t *testing.T) {
 	})
 }
 
-type starlarkListViewReader map[object.LocalReference]model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], object.LocalReference]
+type starlarkListViewReader map[object.LocalReference]model_core.Message[list_pb.ListView[model_starlark_pb.ValueListView], object.LocalReference]
 
-func (r starlarkListViewReader) ReadObject(ctx context.Context, ref model_core.Decodable[object.LocalReference]) (model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], object.LocalReference], error) {
+func (r starlarkListViewReader) ReadObject(ctx context.Context, ref model_core.Decodable[object.LocalReference]) (model_core.Message[list_pb.ListView[model_starlark_pb.ValueListView], object.LocalReference], error) {
 	return r[ref.Value], nil
 }
 
@@ -272,22 +271,23 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 		SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 				SetReference(new(model_core_pb.Reference(0))).Build()).Build())
-	view := func(element *model_starlark_pb.ValueListBuilder) model_starlark_pb.ValueListView {
-		data := element.Build().Marshal()
-		elementView, err := protorecord.Parse[model_starlark_pb.ValueListView](data, protorecord.UnknownLinkTableSize)
-		require.NoError(t, err)
-		return elementView
+	listView := func(elements ...*model_starlark_pb.ValueListBuilder) list_pb.ListView[model_starlark_pb.ValueListView] {
+		data := (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+			SetElements(protorecord.BuildAll[model_starlark_pb.ValueListView](elements)).
+			Build().
+			Marshal()
+		return util.Must(protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize))
 	}
 
 	sr := render.StarlarkRenderer{
 		Context: t.Context(),
 		ListReader: starlarkListViewReader{
 			child: model_core.NewMessage(
-				protorecordtest.NewRepeatedMessage(view(leaf("child")), view(parent)),
+				listView(leaf("child"), parent),
 				object.OutgoingReferencesList[object.LocalReference]{grandchild},
 			),
 			grandchild: model_core.NewSimpleMessage[object.LocalReference](
-				protorecordtest.NewRepeatedMessage(view(leaf("grandchild"))),
+				listView(leaf("grandchild")),
 			),
 		},
 	}

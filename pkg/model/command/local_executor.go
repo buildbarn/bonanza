@@ -22,6 +22,7 @@ import (
 	model_filesystem_virtual "bonanza.build/pkg/model/filesystem/virtual"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
@@ -322,7 +323,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.Command_ArgumentNodeView](),
+					model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_command_pb.Command_ArgumentNodeView]](),
 				),
 			),
 			argumentsRoot,
@@ -347,7 +348,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.EnvironmentVariableListView](),
+					model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_command_pb.EnvironmentVariableListView]](),
 				),
 			),
 			environmentVariablesRoot,
@@ -659,7 +660,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 									parsedObjectPoolIngester,
 									model_parser.NewChainedObjectParser(
 										model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-										model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.PathPattern_ChildNodeView](),
+										model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_command_pb.PathPattern_ChildNodeView]](),
 									),
 								),
 								writableFileUploadDelay: writableFileUploadDelayChan,
@@ -758,7 +759,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 type prepopulatedCapturableDirectoryOptions struct {
 	context                    context.Context
 	pathPatternReader          model_parser.MessageObjectReader[object.LocalReference, model_command_pb.PathPatternView]
-	pathPatternChildListReader model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_command_pb.PathPattern_ChildNodeView]]
+	pathPatternChildListReader model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_command_pb.PathPattern_ChildNodeView]]
 
 	writableFileUploadDelay <-chan struct{}
 	fileCreationParameters  *model_filesystem.FileCreationParameters

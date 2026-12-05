@@ -34,6 +34,7 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	browser_pb "bonanza.build/pkg/proto/browser"
 	buildqueuestate_pb "bonanza.build/pkg/proto/buildqueuestate"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
@@ -958,8 +959,8 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	ctx := r.Context()
 	var graphletReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[model_evaluation_pb.GraphletView, object.LocalReference]]
 	var evaluationReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[model_evaluation_pb.EvaluationView, object.LocalReference]]
-	var evaluationsReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.EvaluationsView], object.LocalReference]]
-	var keysReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.KeysView], object.LocalReference]]
+	var evaluationsReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[list_pb.ListView[model_evaluation_pb.EvaluationsView], object.LocalReference]]
+	var keysReader model_parser.DecodingObjectReader[object.LocalReference, model_core.Message[list_pb.ListView[model_evaluation_pb.KeysView], object.LocalReference]]
 	var evaluationsList model_core.Message[protorecord.RepeatedMessage[model_evaluation_pb.EvaluationsView], object.LocalReference]
 	usedEncoderIndex := -1
 	for i, recentlyObservedEncoder := range cookie.recentlyObservedEncoders {
@@ -978,7 +979,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](binaryEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.EvaluationsView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_evaluation_pb.EvaluationsView]](),
 			),
 		)
 		candidateEvaluationsList, readErr := candidateEvaluationsReader.ReadObject(
@@ -1009,10 +1010,10 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](binaryEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.KeysView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_evaluation_pb.KeysView]](),
 			),
 		)
-		evaluationsList = candidateEvaluationsList
+		evaluationsList = model_core.Nested(candidateEvaluationsList, candidateEvaluationsList.Message.GetElements())
 		usedEncoderIndex = i
 		break
 	}
@@ -1454,15 +1455,6 @@ func (s *BrowserService) doObjectWithFormat(w http.ResponseWriter, r *http.Reque
 			messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
 		}
 		titlePrefix = messageName + " "
-	case model_format_pb.Format_ProtoList_case:
-		messageName := v.GetProtoList().String()
-		payloadRenderers = []payloadRenderer{
-			rawPayloadRenderer{},
-			decodedPayloadRenderer{},
-			messageListPayloadRenderer{registry: s.registry, messageName: messageName, pretty: false},
-			messageListPayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
-		}
-		titlePrefix = messageName + " list "
 	default:
 		payloadRenderers = []payloadRenderer{
 			rawPayloadRenderer{},
@@ -2564,42 +2556,5 @@ func (s messagePayloadRenderer) render(r *http.Request, o model_core.Decodable[*
 	referenceFormat := o.Value.GetReferenceFormat()
 	mr := newMessageRenderer(s.registry, "..", &referenceFormat, s.pretty)
 	rendered := mr.renderTopLevelMessage(model_core.NewTopLevelMessage(message, o.Value))
-	return rendered, usedEncoderIndex, mr.observedEncoders
-}
-
-// messageListPayloadRenderer renders the decoded payload of an object,
-// assuming it is a varint separated list of Protobuf messages. The
-// messages are either rendered as JSON, or pretty printed.
-type messageListPayloadRenderer struct {
-	registry    *reflection.Registry
-	messageName string
-	pretty      bool
-}
-
-var _ payloadRenderer = messageListPayloadRenderer{}
-
-func (s messageListPayloadRenderer) queryParameter() string {
-	return payloadRendererQueryParameter(s.pretty)
-}
-func (s messageListPayloadRenderer) name() string { return payloadRendererName(s.pretty) }
-
-func (s messageListPayloadRenderer) render(r *http.Request, o model_core.Decodable[*object.Contents], recentlyObservedEncoders []browser_pb.RecentlyObservedEncoderView) ([]g.Node, int, []browser_pb.RecentlyObservedEncoderView) {
-	decodedObject, usedEncoderIndex, err := decodeObject(o, recentlyObservedEncoders)
-	if err != nil {
-		return renderErrorAlert(err), -1, nil
-	}
-
-	messageDescriptor, ok := s.registry.FindMessageByName(s.messageName)
-	if !ok {
-		return renderErrorAlert(fmt.Errorf("unknown message type %#v", s.messageName)), usedEncoderIndex, nil
-	}
-	elements, err := model_format.NewDynamicList(messageDescriptor).Unmarshal(decodedObject, o.Value.GetDegree())
-	if err != nil {
-		return renderErrorAlert(err), usedEncoderIndex, nil
-	}
-
-	referenceFormat := o.Value.GetReferenceFormat()
-	mr := newMessageRenderer(s.registry, "..", &referenceFormat, s.pretty)
-	rendered := mr.renderMessageList(model_core.NewMessage(elements, o.Value))
 	return rendered, usedEncoderIndex, mr.observedEncoders
 }

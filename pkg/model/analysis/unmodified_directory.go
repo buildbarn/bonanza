@@ -7,6 +7,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 )
@@ -80,7 +81,7 @@ func (d *unmodifiedDirectory[TReference]) maximumSymlinkEscapementLevelsAtMost(m
 }
 
 // load the contents of the directory.
-func (d *unmodifiedDirectory[TReference]) load(ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
+func (d *unmodifiedDirectory[TReference]) load(ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	if d.reference.IsSet() {
 		return model_filesystem.DirectoryDereference(ctx, entriesReader, d.reference)
 	}

@@ -11,6 +11,7 @@ import (
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -25,15 +26,15 @@ type ValueReaders[TReference any] struct {
 	// programs, which contain the globals and functions of a
 	// program if they are too large to be stored inline.
 	CompiledProgram          model_parser.MessageObjectReader[TReference, model_starlark_pb.CompiledProgramView]
-	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.CompiledProgram_FunctionNodeView]]
-	PackageGroupPackage      model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.PackageGroup_PackageNodeView]]
+	CompiledProgramFunctions model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.CompiledProgram_FunctionNodeView]]
+	PackageGroupPackage      model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.PackageGroup_PackageNodeView]]
 	PackageGroupSubpackages  model_parser.MessageObjectReader[TReference, model_starlark_pb.PackageGroup_SubpackagesView]
 
 	// Readers of lists and dicts that return views. These are used
 	// by values that are backed by storage, so that lists and
 	// dicts can be accessed without unmarshaling them.
-	ListView model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]]
-	DictView model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.Dict_EntryNodeView]]
+	ListView model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]]
+	DictView model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.Dict_EntryNodeView]]
 
 	// FileReader is used to read the contents of strings that are
 	// too large to be stored inline.
@@ -453,7 +454,12 @@ descend:
 			case model_core_btree_pb.Node_Parent_case:
 				parent := element.GetParent()
 				if count := parent.GetSummary().GetCount(); remaining < count {
-					elements, err = model_parser.Dereference(t.Context(), options.Readers.ListView, model_core.Nested(elements, parent.GetReference()))
+					elements, err = model_parser.DereferenceList(
+						t.Context(),
+						options.Readers.ListView,
+						model_core.Nested(elements, parent.GetReference()),
+						/* requireNonEmpty = */ true,
+					)
 					if err != nil {
 						return nil, err
 					}

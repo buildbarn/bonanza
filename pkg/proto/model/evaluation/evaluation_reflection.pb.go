@@ -14,7 +14,7 @@ import (
 )
 
 const rawEvaluationFileDescriptor = "" +
-	"\x1e\xa8\x16\xec\x16\x12\x00\x9a\x00v\x01P\x02\xd8\x02n\x03\xac\x05v\a\xa2\b\x86\n" +
+	"\x1e\x00\x18D\x18\x12\x00\x9a\x00v\x01P\x02\xd8\x02n\x03\x02\x06\xcc\a\xf8\b2\v" +
 	"\f\xa2\x00bonanza.model.evaluation.ProgressCounter\x04\x18," +
 	"\x1c\x1c current\x01\a" +
 	"\x1c\x14\x18total\x02\a" +
@@ -42,11 +42,12 @@ const rawEvaluationFileDescriptor = "" +
 	"\f\x96\x00bonanza.model.evaluation.EvaluatedKey\x02\"" +
 	"\x1c04keyReference\x01\v" +
 	"\x9c\x01 $(graphlet\x02\r\x02" +
-	"\f~\x00bonanza.model.evaluation.Action\x04\x00|\x01\xbc\x01" +
+	"\f~\x00bonanza.model.evaluation.Action\x04\x00\xd2\x01\x12\x02" +
 	"\xdc\x03H\x00L\x00P\x00T\x00X\x00overridesReference\x01\r\x04\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\f`\x00bonanza.model.core.btree\f" +
-	"\x12\x00Node\x02N\f`bonanza.model.evaluation\x04EvaluatedKey\f`bonanza.model.e" +
-	"valuation\x04EvaluationsSummary" +
+	"\f\x80\x00bonanza.model.core.object_format\b\f\x84\x00bonanza.encoding.protorec" +
+	"ord.list\f\x10\x00List\f`\x00bonanza.model.core.btree\f\x12\x00Node\x02N\f`bonanza.mod" +
+	"el.evaluation\x04EvaluatedKey\f`bonanza.model.evaluation\x04Evaluations" +
+	"Summary" +
 	"\xfc\b48<@FrequestedKeys\x02\r\x01\x03\x02\b" +
 	"\f\x04\x04\x04" +
 	"\x04\x06" +
@@ -68,9 +69,10 @@ const rawEvaluationFileDescriptor = "" +
 	"\f~\x00bonanza.model.evaluation.Result\x02\x00\x1e\x00" +
 	"\x9c\x01\x1c $failure\x01\r\t" +
 	"\xdc\x03D\x00H\x00L\x00P\x00T\x00outcomesReference\x02\r\x04\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\f`\x00bonanza.model.core.btree\f" +
-	"\x12\x00Node\x02N\f`bonanza.model.evaluation\x04EvaluatedKey\f`bonanza.model.e" +
-	"valuation\x04EvaluationsSummary" +
+	"\f\x80\x00bonanza.model.core.object_format\b\f\x84\x00bonanza.encoding.protorec" +
+	"ord.list\f\x10\x00List\f`\x00bonanza.model.core.btree\f\x12\x00Node\x02N\f`bonanza.mod" +
+	"el.evaluation\x04EvaluatedKey\f`bonanza.model.evaluation\x04Evaluations" +
+	"Summary" +
 	"\f\x9e\x00bonanza.model.evaluation.Result.Failure\x024" +
 	"\xfc\x018<@DHstackTraceKeys\x01\r\x01\x04\x04" +
 	"\\\x18\x1c status\x02\r\b" +

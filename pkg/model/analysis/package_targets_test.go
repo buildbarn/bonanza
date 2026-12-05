@@ -11,6 +11,7 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
@@ -53,13 +54,13 @@ func TestPackageTargets(t *testing.T) {
 	}
 	targetsReader := model_parser.LookupParsedObjectReader(
 		bct.parsedObjectPoolIngester,
-		model_parser.NewFormatObjectParser[model_core.CreatedObjectTree](model_format.NewProtoList[model_analysis_pb.TargetListView]()),
+		model_parser.NewFormatObjectParser[model_core.CreatedObjectTree](model_format.NewProto[list_pb.ListView[model_analysis_pb.TargetListView]]()),
 	)
 	// newTargetsObject creates an object containing a list of
 	// targets, which can be referenced by parent nodes.
 	newTargetsObject := func(targets ...*model_analysis_pb.TargetListBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
 		return newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-			return model_format.MessageListMarshaler[*model_analysis_pb.TargetListBuilder]{}.NewMarshaler(targets)
+			return (&list_pb.ListBuilder[model_analysis_pb.TargetListView]{}).SetElements(protorecord.BuildAll[model_analysis_pb.TargetListView](targets))
 		})
 	}
 	newParent := func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], createdObject model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], firstName, lastName string) *model_analysis_pb.TargetListBuilder {
@@ -86,7 +87,7 @@ func TestPackageTargets(t *testing.T) {
 				require.NoError(t, err)
 				children, err := targetsReader.ReadObject(ctx, reference)
 				require.NoError(t, err)
-				childNames, childParents := getAllLeaves(t, children)
+				childNames, childParents := getAllLeaves(t, model_core.Nested(children, children.Message.GetElements()))
 				require.NotEmpty(t, childNames)
 				require.Equal(t, childNames[0], entry.GetParent().GetSummary().GetFirstName())
 				require.Equal(t, childNames[len(childNames)-1], entry.GetParent().GetSummary().GetLastName())

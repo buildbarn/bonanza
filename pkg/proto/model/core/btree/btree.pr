@@ -2,6 +2,7 @@
 // data model.
 package bonanza.model.core.btree;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/core/core.pr";
 
 // A node of a B-tree. The objects of a B-tree contain lists of nodes,
@@ -14,7 +15,7 @@ message Node<TLeaf, TSummary> {
   message Parent {
     // Reference to an object containing the children of this node.
     bonanza.model.core.DecodableReference reference = 1
-        [(bonanza.model.core.object_format) = { proto_list: Node<TLeaf, TSummary> }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<Node<TLeaf, TSummary>> }];
 
     // Summary of the leaves contained in the children.
     TSummary summary = 2;

@@ -76,12 +76,6 @@ func NewProtoFormat(messageType protorecord.Built[messagetype_pb.TypeView]) Form
 	return newFormat((&model_format_pb.FormatBuilder{}).SetProto(messageType))
 }
 
-// NewProtoListFormat returns a Format for payloads containing a list of
-// messages of a given type.
-func NewProtoListFormat(messageType protorecord.Built[messagetype_pb.TypeView]) Format {
-	return newFormat((&model_format_pb.FormatBuilder{}).SetProtoList(messageType))
-}
-
 // NewFormatFromView converts a bonanza.model.format.Format message to a
 // Format. If the message contains fields that are unknown to the schema
 // (e.g., because it describes a format that is not known), the zero

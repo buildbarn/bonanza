@@ -10,6 +10,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/syntax"
@@ -43,7 +44,7 @@ type ExistingRulesResolver[TReference any] interface {
 	// GetTestSuiteTestReader returns a reader for objects containing
 	// the tests of test_suite() targets, which are needed to report
 	// the value of their "tests" attribute.
-	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]]
+	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
 func getExistingRulesResolver[TReference any](thread *eval.Thread) (ExistingRulesResolver[TReference], error) {
@@ -122,7 +123,7 @@ type existingRuleBuilder[TReference object.BasicReference, TMetadata model_core.
 	thread              *eval.Thread
 	currentPackage      pg_label.CanonicalPackage
 	options             *ValueDecodingOptions[TReference]
-	testSuiteTestReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]]
+	testSuiteTestReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]]
 	attrs               [][2]eval.Value
 }
 

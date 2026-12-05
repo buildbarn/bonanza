@@ -8,6 +8,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 )
@@ -16,7 +17,7 @@ import (
 // contained within.
 func AllListLeafElements[TReference object.BasicReference](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]],
 	rootList model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[model_starlark_pb.ValueView, TReference]] {
@@ -35,7 +36,7 @@ func AllListLeafElements[TReference object.BasicReference](
 // elements. Only parents are deduplicated.
 func AllListLeafElementsSkippingDuplicateParents[TReference object.BasicReference](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]],
 	rootList model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], TReference],
 	listsSeen map[model_core.Decodable[object.LocalReference]]struct{},
 	errOut *error,

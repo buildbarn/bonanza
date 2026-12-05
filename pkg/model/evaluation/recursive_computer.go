@@ -84,7 +84,7 @@ type RecursiveComputer[TReference object.BasicReference, TMetadata model_core.Re
 	graphletReader            model_parser.MessageObjectReader[TReference, model_evaluation_pb.GraphletView]
 	lookupResultReader        model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResultView]
 	lookupResultInitialReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResult_InitialView]
-	keysReader                model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_evaluation_pb.KeysView]]
+	keysReader                model_parser.MessageObjectReader[TReference, list_pb.ListView[model_evaluation_pb.KeysView]]
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
 	clock                     clock.Clock
@@ -138,7 +138,7 @@ func NewRecursiveComputer[TReference object.BasicReference, TMetadata model_core
 	graphletReader model_parser.MessageObjectReader[TReference, model_evaluation_pb.GraphletView],
 	lookupResultReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResultView],
 	lookupResultInitialReader model_parser.MessageObjectReader[TReference, model_evaluation_cache_pb.LookupResult_InitialView],
-	keysReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_evaluation_pb.KeysView]],
+	keysReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_evaluation_pb.KeysView]],
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder,
 	cacheKeyedEncoder model_encoding.KeyedBinaryEncoder,
 	clock clock.Clock,
@@ -2698,7 +2698,7 @@ type (
 	BoundStoreForTesting = model_tag.BoundStore[object.LocalReference]
 	// KeysReaderForTesting is used to generate mocks that
 	// are used by RecursiveComputer's unit tests.
-	KeysReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_evaluation_pb.KeysView]]
+	KeysReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_evaluation_pb.KeysView]]
 	// LookupResultReaderForTesting is used to generate mocks that
 	// are used by RecursiveComputer's unit tests.
 	LookupResultReaderForTesting = model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResultView]

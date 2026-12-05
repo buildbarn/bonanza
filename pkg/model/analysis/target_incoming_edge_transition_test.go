@@ -7,7 +7,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -22,12 +22,12 @@ func TestTargetIncomingEdgeTransition(t *testing.T) {
 
 	newConfiguration := func(platform string) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
 		return newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-			return model_format.MessageListMarshaler[*model_starlark_pb.BuildSettingOverrideListBuilder]{}.NewMarshaler([]*model_starlark_pb.BuildSettingOverrideListBuilder{
+			return (&list_pb.ListBuilder[model_starlark_pb.BuildSettingOverrideListView]{}).SetElements(protorecord.BuildAll[model_starlark_pb.BuildSettingOverrideListView]([]*model_starlark_pb.BuildSettingOverrideListBuilder{
 				(&model_starlark_pb.BuildSettingOverrideListBuilder{}).
 					SetLeaf((&model_starlark_pb.BuildSettingOverrideBuilder{}).
 						SetLabel("@@bazel_tools+//command_line_option:platforms").
 						SetValue(labelValue(platform).Build()).Build()),
-			})
+			}))
 		})
 	}
 	requestedConfiguration := newConfiguration("@@platforms+//requested")

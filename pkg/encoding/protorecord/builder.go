@@ -303,8 +303,7 @@ func BuildBytes(b []byte) Built[[]byte] {
 }
 
 // ListElement is the constraint for the elements of lists of messages
-// that have been built, as used by BuildRepeatedMessage() and
-// BuildRepeatedPayload().
+// that have been built, as used by BuildRepeatedMessage().
 type ListElement interface {
 	PayloadBuilder
 	SizeBytes() int
@@ -386,16 +385,6 @@ func BuildRepeatedMessage[TView RepeatedMessageElement[TView]](elements ...Built
 		return Built[RepeatedMessage[TView]]{}
 	}
 	return buildFieldEncoder[RepeatedMessage[TView]](newListBuilder(elements))
-}
-
-// BuildRepeatedPayload is identical to BuildRepeatedMessage, except
-// that it can be used by generic code that is not aware of the types of
-// the payloads.
-func BuildRepeatedPayload(elements []Built[[]byte]) Built[[]byte] {
-	if len(elements) == 0 {
-		return Built[[]byte]{}
-	}
-	return buildFieldEncoder[[]byte](newListBuilder(elements))
 }
 
 // CheckMutable panics if a builder is modified after Build() has been

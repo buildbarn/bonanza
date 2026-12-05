@@ -21,6 +21,7 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_tag "bonanza.build/pkg/model/tag"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_evaluation_cache_pb "bonanza.build/pkg/proto/model/evaluation/cache"
@@ -215,13 +216,14 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[buffered.Reference](deterministicActionEncoder),
-				model_parser.NewProtoListObjectParser[buffered.Reference, model_evaluation_pb.EvaluationsView](),
+				model_parser.NewProtoObjectParser[buffered.Reference, list_pb.ListView[model_evaluation_pb.EvaluationsView]](),
 			),
 		)
-		overrides, err := model_parser.MaybeDereference(
+		overrides, err := model_parser.DereferenceList(
 			ctx,
 			evaluationsReader,
 			model_core.Nested(actionMessage, actionMessage.Message.GetOverridesReference()),
+			/* requireNonEmpty = */ false,
 		)
 		if err != nil {
 			setFailure(status.Convert(err))
@@ -280,7 +282,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[buffered.Reference](deterministicActionEncoder),
-				model_parser.NewProtoListObjectParser[buffered.Reference, model_evaluation_pb.KeysView](),
+				model_parser.NewProtoObjectParser[buffered.Reference, list_pb.ListView[model_evaluation_pb.KeysView]](),
 			),
 		)
 		graphletReader := model_parser.LookupParsedObjectReader(
@@ -525,7 +527,11 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 		}
 		if len(outcomes.Message) > 0 {
 			createdEvaluations, err := model_core.MarshalAndEncodeDeterministic(
-				outcomes.ToMarshaler(model_format.MessageListMarshaler[evaluationsNode]{}),
+				model_core.NewPatchedMessage[protorecord.PayloadBuilder](
+					(&list_pb.ListBuilder[model_evaluation_pb.EvaluationsView]{}).
+						SetElements(btree.BuildAll(outcomes.Message)),
+					outcomes.Patcher,
+				),
 				referenceFormat,
 				deterministicActionEncoder,
 			)

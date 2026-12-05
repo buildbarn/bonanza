@@ -6,6 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 )
@@ -24,7 +25,7 @@ func Find[
 	TReference any,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
 	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
 	compareLeaf func(TLeafView) int,
@@ -45,7 +46,7 @@ func FindWithPredecessors[
 	TReference any,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
 	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	summarizer Summarizer[TLeafView, TSummaryView, TSummary],
 	compareLeaf func(TLeafView) int,
@@ -139,7 +140,12 @@ func FindWithPredecessors[
 			return model_core.Message[TLeafView, TReference]{}, err
 		}
 		var err error
-		nodes, err = model_parser.Dereference(ctx, reader, model_core.Nested(nodes, nodes.Message.At(selectedParent).GetParent().GetReference()))
+		nodes, err = model_parser.DereferenceList(
+			ctx,
+			reader,
+			model_core.Nested(nodes, nodes.Message.At(selectedParent).GetParent().GetReference()),
+			/* requireNonEmpty = */ true,
+		)
 		if err != nil {
 			return model_core.Message[TLeafView, TReference]{}, err
 		}

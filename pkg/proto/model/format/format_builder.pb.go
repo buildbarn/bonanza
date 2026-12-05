@@ -23,7 +23,7 @@ func (b *FormatBuilder) SetRaw(value protorecord.Built[wellknown.EmptyView]) *Fo
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofFormatPayload = value.Untyped()
-		b.state = b.state&^0x1c | 0x4
+		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
 	}
@@ -35,21 +35,9 @@ func (b *FormatBuilder) SetProto(value protorecord.Built[messagetype.TypeView]) 
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
 		b.oneofFormatPayload = value.Untyped()
-		b.state = b.state&^0x1c | 0x8
+		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
-	}
-	return b
-}
-
-// SetProtoList sets field proto_list. Providing an unset value clears the field.
-func (b *FormatBuilder) SetProtoList(value protorecord.Built[messagetype.TypeView]) *FormatBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofFormatPayload = value.Untyped()
-		b.state = b.state&^0x1c | 0x10
-	} else {
-		b.state &^= 0x10
 	}
 	return b
 }
@@ -64,14 +52,9 @@ func (b *FormatBuilder) HasProto() bool {
 	return b.state&0x8 != 0
 }
 
-// HasProtoList returns whether field proto_list is set.
-func (b *FormatBuilder) HasProtoList() bool {
-	return b.state&0x10 != 0
-}
-
 // WhichFormat returns which member of oneof format is set.
 func (b *FormatBuilder) WhichFormat() case_Format_Format {
-	if members := uint64(b.state & 0x1c); members != 0 {
+	if members := uint64(b.state & 0xc); members != 0 {
 		return case_Format_Format(bits.TrailingZeros64(members) - 1)
 	}
 	return 0
@@ -83,7 +66,7 @@ func (b *FormatBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 	var mask uint64
 	payloadsSize := 0
 	var flags protorecord.PayloadFlags
-	if members := b.state & 0x1c; members != 0 {
+	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		payloadsSize += b.oneofFormatPayload.SizeBytes()
 		flags |= b.oneofFormatPayload.Flags()
@@ -97,7 +80,7 @@ func (b *FormatBuilder) AppendTo(dst []byte) []byte {
 	var sizes [1]int
 	var layouts [1]protorecord.FieldLayout
 	n := 0
-	if members := b.state & 0x1c; members != 0 {
+	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
 		sizes[n] = b.oneofFormatPayload.SizeBytes()
 		if b.oneofFormatPayload.ContainsLinks() {
@@ -109,7 +92,7 @@ func (b *FormatBuilder) AppendTo(dst []byte) []byte {
 		return dst
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
-	if mask&0x1c != 0 {
+	if mask&0xc != 0 {
 		dst = b.oneofFormatPayload.AppendTo(dst)
 	}
 	return dst

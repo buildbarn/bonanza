@@ -6,6 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
@@ -19,7 +20,7 @@ func protoToView[TView model_format.ViewParser[TView]](builder protorecord.Paylo
 
 // protosToViews converts a list of messages that are constructed using
 // builders to views.
-func protosToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.RepeatedMessage[TView] {
+func protosToViews[TView messagetype_pb.TemplateArgument[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.RepeatedMessage[TView] {
 	return buildersToViews[TView](builders)
 }
 
@@ -65,7 +66,7 @@ func requireEqualBuilders(t *testing.T, want, got protorecord.PayloadBuilder) {
 	require.Equal(t, protorecord.BuildPayload[[]byte](want).Marshal(), protorecord.BuildPayload[[]byte](got).Marshal())
 }
 
-func buildersToViews[TView model_format.ListViewParser[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.RepeatedMessage[TView] {
+func buildersToViews[TView messagetype_pb.TemplateArgument[TView], TBuilder protorecord.PayloadBuilder](builders []TBuilder) protorecord.RepeatedMessage[TView] {
 	elements := make([]protorecord.Built[TView], 0, len(builders))
 	for _, builder := range builders {
 		elements = append(elements, protorecord.BuildPayload[TView](builder))

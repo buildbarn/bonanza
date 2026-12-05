@@ -8,6 +8,7 @@ import (
 	"bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 
@@ -45,7 +46,7 @@ func TestPackagesAtAndBelow(t *testing.T) {
 		).Return(&analysis.DirectoryReaders[model_core.CreatedObjectTree]{
 			DirectoryEntries: model_parser.LookupParsedObjectReader(
 				bct.parsedObjectPoolIngester,
-				model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
+				model_parser.NewProtoObjectParser[model_core.CreatedObjectTree, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 			),
 		}, true)
 		e.EXPECT().GetRepoValue(

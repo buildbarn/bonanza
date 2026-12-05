@@ -7,9 +7,10 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 
@@ -53,12 +54,12 @@ func functionView[TMetadata model_core.ReferenceMetadata](m model_core.PatchedMe
 
 // newViewListReader creates a reader for objects containing lists of
 // messages, which are returned in the form of views.
-func newViewListReader[TView model_format.ListViewParser[TView]](store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder) model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[TView]] {
+func newViewListReader[TView messagetype_pb.TemplateArgument[TView]](store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder) model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[TView]] {
 	return model_parser.NewParsedObjectReader(
 		store,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](encoder),
-			model_parser.NewProtoListObjectParser[object.LocalReference, TView](),
+			model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[TView]](),
 		),
 	)
 }

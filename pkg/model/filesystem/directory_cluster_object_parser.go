@@ -9,6 +9,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -60,12 +61,12 @@ func (*directoryClusterObjectParser[TReference]) ParseObject(in model_core.Messa
 	if len(decodingParameters) > 0 {
 		return model_core.Message[DirectoryCluster, TReference]{}, status.Error(codes.InvalidArgument, "Unexpected decoding parameters")
 	}
-	entries, err := model_format.NewProtoList[model_filesystem_pb.DirectoryEntryView]().Unmarshal(in.Message, in.OutgoingReferences.GetDegree())
+	entries, err := model_format.NewProto[list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]().Unmarshal(in.Message, in.OutgoingReferences.GetDegree())
 	if err != nil {
 		return model_core.Message[DirectoryCluster, TReference]{}, err
 	}
 	var cluster DirectoryCluster
-	if err := cluster.addDirectory(entries); err != nil {
+	if err := cluster.addDirectory(entries.GetElements()); err != nil {
 		return model_core.Message[DirectoryCluster, TReference]{}, err
 	}
 	return model_core.Nested(in, cluster), nil

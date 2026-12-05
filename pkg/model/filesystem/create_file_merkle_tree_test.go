@@ -153,7 +153,7 @@ func TestCreateFileMerkleTree(t *testing.T) {
 		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
 			SetReference(new(model_core_pb.Reference(0))).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(1<<30).Build()).SetSparse(false).Build()).Build()), rootFileContents.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{
-			object.MustNewSHA256V1LocalReference("00ddf1baf0310a35f82eaf2e69cbbda1137396e0102e13cd0a64301f78c4a884", 6822, 2, 123, 8100),
+			object.MustNewSHA256V1LocalReference("bff7071019c8c155e038f3c0700a7f5a24ac7d00394ec6425958088faa2377ce", 6823, 2, 123, 8102),
 		}, references)
 	})
 

@@ -7,7 +7,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -157,7 +157,7 @@ func TestTestSuiteTests(t *testing.T) {
 					SetTests(protorecord.BuildRepeatedMessage((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 						SetParent((&model_starlark_pb.TestSuite_TestNode_ParentBuilder{}).
 							SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-								return model_format.MessageListMarshaler[*model_starlark_pb.TestSuite_TestNodeBuilder]{}.NewMarshaler(newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b"))
+								return (&list_pb.ListBuilder[model_starlark_pb.TestSuite_TestNodeView]{}).SetElements(protorecord.BuildAll[model_starlark_pb.TestSuite_TestNodeView](newTestSuiteTests("@@main+//foo:a", "@@main+//foo:b")))
 							})).Build()).Build()).Build(), (&model_starlark_pb.TestSuite_TestNodeBuilder{}).
 						SetLeaf(wellknown.NewStringValue("@@main+//foo:c")).Build())).
 					SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](allSizes...))).Build())

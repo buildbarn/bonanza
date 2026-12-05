@@ -6,7 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
-	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -46,7 +46,7 @@ func TestDirectoryClusterObjectParser(t *testing.T) {
 			directoryNodeEntry("a", 1),
 			directoryNodeEntry("c", 0),
 		}
-		data := protorecord.BuildPayload[[]byte](model_format.MessageListMarshaler[*model_filesystem_pb.DirectoryEntryBuilder]{}.NewMarshaler(entries)).Marshal()
+		data := protorecord.BuildPayload[[]byte]((&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).SetElements(protorecord.BuildAll[model_filesystem_pb.DirectoryEntryView](entries))).Marshal()
 
 		// Directory "c" refers to the object holding its
 		// entries.

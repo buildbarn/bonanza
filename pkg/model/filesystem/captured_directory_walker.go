@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/dag"
@@ -34,7 +35,7 @@ type CapturedDirectory interface {
 // all the transitively created instances of ObjectContentsWalker that
 // are returned by NewCapturedDirectoryWalker().
 type capturedDirectoryWalkerOptions struct {
-	entriesParser  model_parser.MessageObjectParser[object.LocalReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
+	entriesParser  model_parser.MessageObjectParser[object.LocalReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]
 	fileParameters *FileCreationParameters
 	rootDirectory  CapturedDirectory
 }
@@ -133,7 +134,7 @@ func NewCapturedDirectoryWalker(directoryParameters *DirectoryAccessParameters, 
 				model_parser.NewEncodedObjectParser[object.LocalReference](
 					directoryParameters.GetEncoder(),
 				),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_filesystem_pb.DirectoryEntryView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 			),
 			fileParameters: fileParameters,
 			rootDirectory:  rootDirectory,
@@ -148,7 +149,7 @@ func (o *capturedDirectoryWalkerOptions) parseEntries(object *model_core.Created
 	if err != nil {
 		return protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]{}, util.StatusWrapf(err, "Failed to decode entries of directory %#v", pathTrace.GetUNIXString())
 	}
-	return entries.Message, nil
+	return entries.Message.GetElements(), nil
 }
 
 func (w *capturedDirectoryWalker) GetContents(ctx context.Context) (*object.Contents, []dag.ObjectContentsWalker, error) {
@@ -419,7 +420,7 @@ func (recomputingConcatenatedFileWalker) Discard() {}
 // recomputed.
 type computedConcatenatedFileObjectOptions struct {
 	fileParameters         *FileCreationParameters
-	fileContentsListParser model_parser.MessageObjectParser[object.LocalReference, protorecord.RepeatedMessage[model_filesystem_pb.FileContentsView]]
+	fileContentsListParser model_parser.MessageObjectParser[object.LocalReference, list_pb.ListView[model_filesystem_pb.FileContentsView]]
 	pathTrace              *path.Trace
 	referenceCount         atomic.Uint64
 	file                   filesystem.FileReader
@@ -432,7 +433,7 @@ func newComputedConcatenatedFileObjectOptions(fileParameters *FileCreationParame
 			model_parser.NewEncodedObjectParser[object.LocalReference](
 				fileParameters.GetFileContentsListEncoder(),
 			),
-			model_parser.NewProtoListObjectParser[object.LocalReference, model_filesystem_pb.FileContentsView](),
+			model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_filesystem_pb.FileContentsView]](),
 		),
 		pathTrace: pathTrace,
 		file:      file,
@@ -455,7 +456,7 @@ func (w *computedConcatenatedFileWalker) GetContents(ctx context.Context) (*obje
 	}
 	walkers := make([]dag.ObjectContentsWalker, w.object.GetDegree())
 	offsetBytes := w.offsetBytes
-	for part := range fileContentsList.Message.Values() {
+	for part := range fileContentsList.Message.GetElements().Values() {
 		switch leaf := part.GetLeaf(); {
 		case part.WhichLevel() == model_core_btree_pb.Node_Parent_case:
 			reference := part.GetParent().GetReference()

@@ -8,6 +8,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	"bonanza.build/pkg/storage/object"
@@ -24,7 +25,7 @@ func allLeaves[
 	TReference any,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
 	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	isParentSeen func(model_core.Message[model_core_btree_pb.Node_ParentView[TLeafView, TSummaryView], TReference]) (bool, error),
 	errOut *error,
@@ -60,7 +61,12 @@ func allLeaves[
 				if seen {
 					continue
 				}
-				children, err := model_parser.Dereference(ctx, reader, model_core.Nested(parent, parent.Message.GetReference()))
+				children, err := model_parser.DereferenceList(
+					ctx,
+					reader,
+					model_core.Nested(parent, parent.Message.GetReference()),
+					/* requireNonEmpty = */ true,
+				)
 				if err != nil {
 					*errOut = err
 					return
@@ -87,7 +93,7 @@ func AllLeaves[
 	TReference any,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
 	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[TLeafView, TReference]] {
@@ -115,7 +121,7 @@ func AllLeavesSkippingDuplicateParents[
 	TReference object.BasicReference,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
 	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	parentsSeen map[model_core.Decodable[object.LocalReference]]struct{},
 	errOut *error,

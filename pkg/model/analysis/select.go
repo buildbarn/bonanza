@@ -13,6 +13,7 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
@@ -177,7 +178,7 @@ CheckConditions:
 
 type buildSettingValueComparer[TReference object.BasicReference] struct {
 	context       context.Context
-	listReader    model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]]
+	listReader    model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]]
 	fileReader    *model_filesystem.FileReader[TReference]
 	labelResolver label.Resolver
 	expectedValue string

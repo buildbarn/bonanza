@@ -17,6 +17,7 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
@@ -172,7 +173,7 @@ func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *t
 
 	directoryReader := model_parser.LookupParsedObjectReader(
 		bct.parsedObjectPoolIngester,
-		model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
+		model_parser.NewProtoObjectParser[model_core.CreatedObjectTree, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 	)
 	fileReader := bct.newFileReader()
 	contents := map[string]string{}

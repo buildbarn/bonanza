@@ -131,7 +131,7 @@ func testDirectoryDirectoriesCount(directory []*model_filesystem_pb.DirectoryEnt
 // testDirectoryMarshaler marshals a directory into an object that can
 // be referenced by a DirectoryReference.
 func testDirectoryMarshaler(directory []*model_filesystem_pb.DirectoryEntryBuilder) protorecord.PayloadBuilder {
-	return model_format.MessageListMarshaler[*model_filesystem_pb.DirectoryEntryBuilder]{}.NewMarshaler(directory)
+	return (&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).SetElements(protorecord.BuildAll[model_filesystem_pb.DirectoryEntryView](directory))
 }
 
 // testDirectoryNode is a child directory that can be added to a
@@ -188,7 +188,7 @@ func TestFileRoot(t *testing.T) {
 	bct := newBaseComputerTester(ctrl)
 
 	exampleConfiguration := newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-		return model_format.MessageListMarshaler[*model_starlark_pb.BuildSettingOverrideListBuilder]{}.NewMarshaler([]*model_starlark_pb.BuildSettingOverrideListBuilder{
+		return (&list_pb.ListBuilder[model_starlark_pb.BuildSettingOverrideListView]{}).SetElements(protorecord.BuildAll[model_starlark_pb.BuildSettingOverrideListView]([]*model_starlark_pb.BuildSettingOverrideListBuilder{
 			(&model_starlark_pb.BuildSettingOverrideListBuilder{}).
 				SetLeaf((&model_starlark_pb.BuildSettingOverrideBuilder{}).
 					SetLabel("@@bazel_tools+//command_line_option:platforms").
@@ -197,7 +197,7 @@ func TestFileRoot(t *testing.T) {
 							SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 								SetLeaf((&model_starlark_pb.ValueBuilder{}).
 									SetLabel("@@platforms+//host").Build()).Build())).Build()).Build()).Build()),
-		})
+		}))
 	})
 
 	t.Run("MissingFile", func(t *testing.T) {
@@ -572,7 +572,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -625,7 +625,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -714,7 +714,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -769,7 +769,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -858,7 +858,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -907,7 +907,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -998,7 +998,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1035,7 +1035,7 @@ func TestFileRoot(t *testing.T) {
 								return testDirectoryMarshaler(singleChildDirectoryContents(
 									"bazel-out",
 									singleChildDirectoryContents(
-										"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+										"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 										singleChildDirectoryContents(
 											"bin",
 											singleChildDirectoryContents(
@@ -1085,7 +1085,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1177,7 +1177,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.TargetActionResult_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1238,7 +1238,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1406,7 +1406,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1519,7 +1519,7 @@ func TestFileRoot(t *testing.T) {
 					return setTestMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, singleChildDirectoryContents(
 						"bazel-out",
 						singleChildDirectoryContents(
-							"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+							"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 							singleChildDirectoryContents(
 								"bin",
 								singleChildDirectoryContents(
@@ -1837,7 +1837,7 @@ func TestFileRoot(t *testing.T) {
 				)
 				requireEqualPatchedBuilders(t, func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.FileRoot_ValueBuilder {
 					return setTestMessages(&model_analysis_pb.FileRoot_ValueBuilder{}, withDirectories(newTestDirectory(emptyLeaves), directoryNode("bazel-out", singleChildDirectoryContents(
-						"AZ4HjDaf0GZ-XxPIc1hGpf_ruGahowwVpWCIchZS_XRKAAAAAAAAAA.",
+						"OoPuwf4_1VDIBpZFt9EDkbCavuJZFY0RVWFQEAMJWu9KAAAAAAAAAA.",
 						singleChildDirectoryContents(
 							"bin",
 							singleChildDirectoryContents(

@@ -54,8 +54,11 @@ type prollyChunkerFactory[TNode builderNode, TMetadata model_core.ReferenceMetad
 // more nodes before objects can be emitted.
 //
 // The size computation that is used by this type assumes that the
-// resulting nodes are stored in an object using the list layout (see
-// protorecord.AppendList). The per-node overhead of that layout depends
+// resulting nodes are stored in an object containing a
+// bonanza.encoding.protorecord.list.List<T> message, whose elements are
+// stored in the list layout (see protorecord.AppendList). The header of
+// that message is ignored, as its size is small and independent of the
+// nodes. The per-node overhead of the list layout depends
 // on the size of the object as a whole. As objects are generally at
 // most twice the minimum size, the overhead of an object of that size
 // is used.

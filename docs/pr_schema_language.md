@@ -38,6 +38,7 @@ The following example is a fragment of `starlark.proto`, written as a
 // Messages for storing Starlark values.
 package bonanza.model.starlark;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.proto";
 import "google/protobuf/empty.proto";
@@ -61,7 +62,7 @@ message List {
   message Element {
     message Parent {
       core.DecodableReference reference = 1 [
-        (core.object_format) = { proto_list: List.Element }
+        (core.object_format) = { proto: encoding.protorecord.list.List<List.Element> }
       ];
 
       uint64 count = 2;
@@ -256,7 +257,7 @@ message Key {
 }
 
 core.DecodableReference reference = 1 [
-  (core.object_format) = { proto_list: List.Element }
+  (core.object_format) = { proto: encoding.protorecord.list.List<List.Element> }
 ];
 ```
 
@@ -285,8 +286,9 @@ compiling.
 Values of options are written as text format literals, as in `.proto`.
 Fields of literals are separated by whitespace or commas. Fields of
 type `bonanza.encoding.protorecord.messagetype.Type` may be assigned a type
-expression instead of a message literal (e.g., `{ proto_list:
-List.Element }` or `{ proto: btree.Node<Value, ValueListSummary> }`).
+expression instead of a message literal (e.g., `{ proto:
+encoding.protorecord.list.List<List.Element> }` or
+`{ proto: btree.Node<Value, ValueListSummary> }`).
 The expression is resolved in the same way as the types of fields, and
 is converted to a `Type` message holding the package, the names of the
 messages making up the name of the type, and the types of any type
@@ -307,7 +309,7 @@ is:
 message Node<TLeaf, TSummary> {
   message Parent {
     core.DecodableReference reference = 1 [
-      (core.object_format) = { proto_list: Node<TLeaf, TSummary> }
+      (core.object_format) = { proto: encoding.protorecord.list.List<Node<TLeaf, TSummary>> }
     ];
     TSummary summary = 2;
   }
@@ -347,7 +349,7 @@ arguments must be provided whenever the alias is used:
 
 ```
 alias SpillableList<TOuter, TElement> =
-    Spillable<TOuter, bonanza.encoding.protorecord.list.List<TElement>>;
+    Spillable<TOuter, bonanza.encoding.encoding.protorecord.list.List<TElement>>;
 
 message Graphlet {
   SpillableList<Graphlet, Evaluations> dependency_evaluations = 2;

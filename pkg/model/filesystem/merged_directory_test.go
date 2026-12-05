@@ -11,7 +11,9 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
+	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -50,7 +52,7 @@ type mergedDirectoryTester struct {
 	ctx        context.Context
 	parameters *model_filesystem.DirectoryCreationParameters
 	objects    *countingObjectReader
-	reader     model_parser.MessageObjectReader[model_core.CreatedObjectTree, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
+	reader     model_parser.MessageObjectReader[model_core.CreatedObjectTree, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]
 }
 
 func newMergedDirectoryTester(t *testing.T) *mergedDirectoryTester {
@@ -78,7 +80,7 @@ func newMergedDirectoryTester(t *testing.T) *mergedDirectoryTester {
 				/* pool = */ nil,
 				objects,
 			),
-			model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
+			model_parser.NewProtoObjectParser[model_core.CreatedObjectTree, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 		),
 	}
 }
@@ -134,17 +136,11 @@ func (mt *mergedDirectoryTester) contents(tree testTree) model_core.Message[prot
 }
 
 // directoryEntriesFromData parses the top level of a directory's
-// B-tree that is stored in the list layout.
+// B-tree that is stored in a List<DirectoryEntry> message.
 func directoryEntriesFromData(t *testing.T, data []byte) protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView] {
-	entries, err := protorecord.ParseRepeatedMessage[model_filesystem_pb.DirectoryEntryView](
-		data,
-		func(r protorecord.Region) error {
-			_, err := (model_filesystem_pb.DirectoryEntryView{}).Parse(r, protorecord.DefaultMaximumDepth, protorecord.UnknownLinkTableSize)
-			return err
-		},
-	)
+	entries, err := model_format.NewProto[list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]().Unmarshal(data, protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
-	return entries
+	return entries.GetElements()
 }
 
 // toView converts the top level of the B-tree of a directory that was

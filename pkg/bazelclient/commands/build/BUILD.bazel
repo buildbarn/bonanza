@@ -37,6 +37,7 @@ go_library(
         "//pkg/model/parser",
         "//pkg/model/render",
         "//pkg/proto/browser",
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/encryptedaction",
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/chunking",

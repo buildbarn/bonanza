@@ -16,10 +16,8 @@ message Format {
     google.protobuf.Empty raw = 1;
 
     // The payload consists of a single message of the provided type.
+    // Payloads containing a list of messages use type
+    // bonanza.encoding.protorecord.list.List<T>.
     bonanza.encoding.protorecord.messagetype.Type proto = 2;
-
-    // The payload consists of a list of messages of the provided type,
-    // stored in the list layout.
-    bonanza.encoding.protorecord.messagetype.Type proto_list = 3;
   }
 }

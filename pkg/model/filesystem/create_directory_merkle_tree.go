@@ -9,7 +9,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	model_format "bonanza.build/pkg/model/format"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -644,14 +643,15 @@ func (cd *CreatedDirectory[TDirectory]) Discard() {
 // object. Ownership of the references is transferred to the returned
 // message.
 func (cd *CreatedDirectory[TDirectory]) ToMarshaler() model_core.PatchedMessage[protorecord.PayloadBuilder, TDirectory] {
-	return cd.entries.Move().ToMarshaler(model_format.MessageListMarshaler[directoryEntry]{})
+	entries := cd.entries.Move()
+	return model_core.NewPatchedMessage[protorecord.PayloadBuilder](newDirectoryContents(entries.Message), entries.Patcher)
 }
 
 // NewInlineCandidateMarshaler returns a PayloadBuilder of the top level
 // of the directory's B-tree, which shares its references with the
 // directory.
 func (cd *CreatedDirectory[TDirectory]) NewInlineCandidateMarshaler() model_core.PatchedMessage[protorecord.PayloadBuilder, TDirectory] {
-	return cd.entries.ToMarshaler(model_format.MessageListMarshaler[directoryEntry]{})
+	return model_core.NewPatchedMessage[protorecord.PayloadBuilder](newDirectoryContents(cd.entries.Message), cd.entries.Patcher)
 }
 
 // SetCreatedDirectoryEntries moves the top level of a directory's

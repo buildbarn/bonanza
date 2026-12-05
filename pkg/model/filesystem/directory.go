@@ -8,6 +8,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 
@@ -23,7 +24,7 @@ import (
 // meaning that no data is loaded for those.
 func DirectoryDereference[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	directoryReference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference],
 ) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	reference := directoryReference.Message.GetReference()
@@ -31,7 +32,12 @@ func DirectoryDereference[TReference any](
 		// Empty directory.
 		return model_core.Nested(directoryReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]{}), nil
 	}
-	return model_parser.Dereference(ctx, reader, model_core.Nested(directoryReference, reference))
+	return model_parser.DereferenceList(
+		ctx,
+		reader,
+		model_core.Nested(directoryReference, reference),
+		/* requireNonEmpty = */ true,
+	)
 }
 
 // directoryEntryCounts contains the number of nodes and
@@ -307,7 +313,7 @@ func getDirectoryEntryViewInfo(entry model_filesystem_pb.DirectoryEntryView) (di
 
 // viewDirectoryTree is an instance of directoryTree that operates on
 // views of lists of DirectoryEntry messages.
-func viewDirectoryTree[TReference any](reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]) directoryTree[model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]] {
+func viewDirectoryTree[TReference any](reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]) directoryTree[model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]] {
 	return directoryTree[model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]]{
 		entriesCount: func(page model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]) int {
 			return page.Message.Len()
@@ -316,7 +322,12 @@ func viewDirectoryTree[TReference any](reader model_parser.MessageObjectReader[T
 			return getDirectoryEntryViewInfo(page.Message.At(index))
 		},
 		descend: func(ctx context.Context, page model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], index int) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
-			return model_parser.Dereference(ctx, reader, model_core.Nested(page, page.Message.At(index).GetParent().GetReference()))
+			return model_parser.DereferenceList(
+				ctx,
+				reader,
+				model_core.Nested(page, page.Message.At(index).GetParent().GetReference()),
+				/* requireNonEmpty = */ true,
+			)
 		},
 	}
 }
@@ -328,7 +339,7 @@ func viewDirectoryTree[TReference any](reader model_parser.MessageObjectReader[T
 // is returned that is not set.
 func DirectoryLookupNode[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	name path.Component,
 ) (model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], uint64, error) {
@@ -344,7 +355,7 @@ func DirectoryLookupNode[TReference any](
 // a given index.
 func DirectoryGetChild[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	directoryIndex uint64,
 ) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
@@ -361,7 +372,7 @@ func DirectoryGetChild[TReference any](
 // message is returned that is not set.
 func DirectoryLookupChild[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	name path.Component,
 ) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
@@ -377,7 +388,7 @@ func DirectoryLookupChild[TReference any](
 // The contents of subdirectories are not loaded.
 func DirectoryAllNodes[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference]] {
@@ -403,7 +414,7 @@ func DirectoryAllNodes[TReference any](
 // are returned.
 func DirectoryAllChildren[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	errOut *error,
 ) iter.Seq2[model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]] {

@@ -39,7 +39,7 @@ func (r fakeExistingRulesResolver) LookupExistingRule(targetName label.TargetNam
 	return r.definitionView(targetName.String()), nil
 }
 
-func (fakeExistingRulesResolver) GetTestSuiteTestReader() model_parser.MessageObjectReader[object.LocalReference, protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView]] {
+func (fakeExistingRulesResolver) GetTestSuiteTestReader() model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]] {
 	// Tests of test_suite() targets are always stored inline.
 	return nil
 }

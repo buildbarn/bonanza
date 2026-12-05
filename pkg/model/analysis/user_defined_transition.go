@@ -16,7 +16,6 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -338,7 +337,11 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 	}
 
 	createdConfiguration, err := model_core.MarshalAndEncodeDeterministic(
-		buildSettingOverrides.ToMarshaler(model_format.MessageListMarshaler[buildSettingOverrideNode]{}),
+		model_core.NewPatchedMessage[protorecord.PayloadBuilder](
+			(&list_pb.ListBuilder[model_starlark_pb.BuildSettingOverrideListView]{}).
+				SetElements(btree.BuildAll(buildSettingOverrides.Message)),
+			buildSettingOverrides.Patcher,
+		),
 		c.referenceFormat,
 		analysisEncoders.Encoder,
 	)

@@ -207,7 +207,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 				// Subtree overlaps with other lists.
 				// Merge its children.
 				var err error
-				children, err = model_parser.Dereference(ctx, analysisReaders.PackageValueTarget, model_core.Nested(entry, parent.GetReference()))
+				children, err = model_parser.DereferenceList(
+					ctx,
+					analysisReaders.PackageValueTarget,
+					model_core.Nested(entry, parent.GetReference()),
+					/* requireNonEmpty = */ true,
+				)
 				if err != nil {
 					return PatchedPackageTargetsValue[TMetadata]{}, err
 				}

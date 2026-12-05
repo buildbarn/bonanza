@@ -104,7 +104,12 @@ func (*baseComputer[TReference, TMetadata]) ComputeFilesRootValue(ctx context.Co
 		return PatchedFilesRootValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	files, err := model_parser.Dereference(ctx, valueReaders.ListView, model_core.Nested(key, key.Message.GetListReference()))
+	files, err := model_parser.DereferenceList(
+		ctx,
+		valueReaders.ListView,
+		model_core.Nested(key, key.Message.GetListReference()),
+		/* requireNonEmpty = */ true,
+	)
 	if err != nil {
 		return PatchedFilesRootValue[TMetadata]{}, err
 	}

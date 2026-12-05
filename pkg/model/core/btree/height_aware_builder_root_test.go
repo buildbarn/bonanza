@@ -10,7 +10,8 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
@@ -90,7 +91,10 @@ func TestHeightAwareBuilderRootSize(t *testing.T) {
 		return root.Message
 	}
 	rootSizeBytes := func(root []btree.Node[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView, uint64]) int {
-		data := protorecord.BuildPayload[[]byte](model_format.MessageListMarshaler[btree.Node[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView, uint64]]{}.NewMarshaler(root)).Marshal()
+		data := (&list_pb.ListBuilder[model_core_btree_pb.NodeView[model_filesystem_pb.FilePartView, model_filesystem_pb.FileSummaryView]]{}).
+			SetElements(btree.BuildAll(root)).
+			Build().
+			Marshal()
 		return len(data)
 	}
 

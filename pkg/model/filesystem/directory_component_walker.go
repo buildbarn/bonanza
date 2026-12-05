@@ -6,6 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
@@ -20,7 +21,7 @@ import (
 type DirectoryComponentWalker[TReference object.BasicReference] struct {
 	// Constant fields.
 	context       context.Context
-	entriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
+	entriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]
 	onUpHandler   func() (path.ComponentWalker, error)
 
 	// Variable fields.
@@ -40,7 +41,7 @@ var _ path.ComponentWalker = (*DirectoryComponentWalker[object.BasicReference])(
 // directoriesStack.
 func NewDirectoryComponentWalker[TReference object.BasicReference](
 	ctx context.Context,
-	entriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	entriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	onUpHandler func() (path.ComponentWalker, error),
 	rootDirectoryReference model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference],
 	directoriesStack []model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],

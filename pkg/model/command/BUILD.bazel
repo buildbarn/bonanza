@@ -21,6 +21,7 @@ go_library(
         "//pkg/model/filesystem/virtual",
         "//pkg/model/format",
         "//pkg/model/parser",
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/model/command",
         "//pkg/proto/model/filesystem",
         "//pkg/proto/remoteworker",

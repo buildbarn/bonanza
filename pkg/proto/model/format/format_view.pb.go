@@ -65,10 +65,6 @@ func (FormatView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 			if err := protorecord.ValidateMessageField[messagetype.TypeView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.format.Format", "proto", err)
 			}
-		case 3:
-			if err := protorecord.ValidateMessageField[messagetype.TypeView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.model.format.Format", "proto_list", err)
-			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
@@ -77,7 +73,7 @@ func (FormatView) validate(r protorecord.Region, maximumDepth, linkTableSize int
 			}
 		}
 	}
-	if err := record.CheckOneof(0x1c); err != nil {
+	if err := record.CheckOneof(0xc); err != nil {
 		return protorecord.FieldError("bonanza.model.format.Format", "format", err)
 	}
 	return nil
@@ -89,7 +85,6 @@ type case_Format_Format protorecord.FieldNumber
 const Format_Format_not_set_case case_Format_Format = 0
 const Format_Raw_case case_Format_Format = 1
 const Format_Proto_case case_Format_Format = 2
-const Format_ProtoList_case case_Format_Format = 3
 
 // String returns the name of the member of the oneof.
 func (x case_Format_Format) String() string {
@@ -100,8 +95,6 @@ func (x case_Format_Format) String() string {
 		return "raw"
 	case Format_Proto_case:
 		return "proto"
-	case Format_ProtoList_case:
-		return "proto_list"
 	default:
 		return strconv.Itoa(int(x))
 	}
@@ -109,7 +102,7 @@ func (x case_Format_Format) String() string {
 
 // WhichFormat returns which member of oneof format is set.
 func (v FormatView) WhichFormat() case_Format_Format {
-	return case_Format_Format(protorecord.WhichRecordField(v.Region(), 0x1c))
+	return case_Format_Format(protorecord.WhichRecordField(v.Region(), 0xc))
 }
 
 // GetRaw returns the value of field raw.
@@ -120,11 +113,6 @@ func (v FormatView) GetRaw() wellknown.EmptyView {
 // GetProto returns the value of field proto.
 func (v FormatView) GetProto() messagetype.TypeView {
 	return messagetype.TypeView{Message: protorecord.GetRecordMessage(v.Message, 2)}
-}
-
-// GetProtoList returns the value of field proto_list.
-func (v FormatView) GetProtoList() messagetype.TypeView {
-	return messagetype.TypeView{Message: protorecord.GetRecordMessage(v.Message, 3)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -143,13 +131,11 @@ func (v FormatView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FormatView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Message, 0x1c, 0x1c, func(num protorecord.FieldNumber, element protorecord.Message) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0xc, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
 			return wellknown.EmptyView{Message: element}.HasUnknownFields()
 		case 2:
-			return messagetype.TypeView{Message: element}.HasUnknownFields()
-		case 3:
 			return messagetype.TypeView{Message: element}.HasUnknownFields()
 		}
 		return false

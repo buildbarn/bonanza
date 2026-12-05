@@ -37,6 +37,7 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	"bonanza.build/pkg/model/render"
 	browser_pb "bonanza.build/pkg/proto/browser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
@@ -804,9 +805,8 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 						SetInline((&model_evaluation_pb.EvaluationBuilder{}).
 							SetValue(buildSpecificationValue.Merge(patcher).Build()).Build()).
 						Build()).Build()).Build())
-		return model_format.MessageListMarshaler[*model_evaluation_pb.EvaluationsBuilder]{}.NewMarshaler(
-			[]*model_evaluation_pb.EvaluationsBuilder{override},
-		), nil
+		return (&list_pb.ListBuilder[model_evaluation_pb.EvaluationsView]{}).
+			SetElements(protorecord.BuildRepeatedMessage(override.Build())), nil
 	})
 	if err != nil {
 		logger.Fatal(formatted.Textf("Failed to create overrides list message: %s", err))

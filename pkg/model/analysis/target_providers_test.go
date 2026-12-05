@@ -6,7 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -158,12 +158,12 @@ func TestTargetProviders(t *testing.T) {
 		// meaning they may not be stored inline. Merging
 		// instances of OutputGroupInfo should still work.
 		valuesObject := newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-			return model_format.MessageListMarshaler[*model_starlark_pb.ValueListBuilder]{}.NewMarshaler([]*model_starlark_pb.ValueListBuilder{
+			return (&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).SetElements(protorecord.BuildAll[model_starlark_pb.ValueListView]([]*model_starlark_pb.ValueListBuilder{
 				(&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(boolValue(false).Build()),
 				(&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf(boolValue(true).Build()),
-			})
+			}))
 		})
 		e := newEnvironmentWithEncoders()
 		expectIncomingEdgeTransition(e, "@@main+//:foo")

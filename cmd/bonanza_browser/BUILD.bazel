@@ -31,6 +31,7 @@ go_library(
         "//pkg/proto/browser",
         "//pkg/proto/buildqueuestate",
         "//pkg/proto/configuration/bonanza_browser",
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/chunking",

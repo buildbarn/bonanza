@@ -14,7 +14,7 @@ import (
 )
 
 const rawFilesystemFileDescriptor = "" +
-	"\x16H\x1a\x1c\x00\xa8\x00\x16\x01\x9e\x01R\x02\x1a\x03j\x04\xaa\x06H\a>\b\xc0\b\x8e\t \n\xe6\n\xc4\v" +
+	"\x16\xf4\x1a\x1c\x00\xa8\x00\x16\x01\x9e\x01R\x02\x1a\x03j\x04\x00\a\x9e\a\x94\b\x16\t\xe4\tv\n<\v\x1a\f" +
 	"\f\x9e\x00bonanza.model.filesystem.FileProperties\x02." +
 	"\xdc\b $(.contents\x01\r\x03\x02\x04" +
 	"\b\b" +
@@ -41,11 +41,12 @@ const rawFilesystemFileDescriptor = "" +
 	"\x1cLPdirectoryNodesCount\x03\x06" +
 	"\x1cX\\directoryContentsCount\x04\x06" +
 	"\x1cx|maximumSymlinkEscapementLevels\x05\x06" +
-	"\f\xae\x00bonanza.model.filesystem.DirectoryReference\x04\x00h\x01\x92\x01" +
+	"\f\xae\x00bonanza.model.filesystem.DirectoryReference\x04\x00\xbe\x01\xe8\x01" +
 	"\xdc\x03$\x00(\x00,\x000\x004\x00reference\x01\r\x04\x01" +
-	"\f\x80\x00bonanza.model.core.object_format\x10\f`\x00bonanza.model.core.btree\f" +
-	"\x12\x00Node\x02P\f`bonanza.model.filesystem\x04DirectoryLeaf\f`bonanza.model." +
-	"filesystem\x04DirectorySummary" +
+	"\f\x80\x00bonanza.model.core.object_format\b\f\x84\x00bonanza.encoding.protorec" +
+	"ord.list\f\x10\x00List\f`\x00bonanza.model.core.btree\f\x12\x00Node\x02P\f`bonanza.mod" +
+	"el.filesystem\x04DirectoryLeaf\f`bonanza.model.filesystem\x04DirectoryS" +
+	"ummary" +
 	"\x1c@DdirectoriesCount\x02\x06" +
 	"\x1cx|maximumSymlinkEscapementLevels\x03\x06" +
 	"\f\xaa\x00bonanza.model.filesystem.FileContentsStats\x02&" +

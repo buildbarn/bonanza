@@ -140,7 +140,7 @@ message DirectoryReference {
   // As objects cannot be empty, this field is left unset if the
   // directory is empty.
   bonanza.model.core.DecodableReference reference = 1
-      [(bonanza.model.core.object_format) = { proto_list: bonanza.model.filesystem.DirectoryEntry }];
+      [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.filesystem.DirectoryEntry> }];
 
   // The number of subdirectories present in the directory. This value
   // needs to be provided to make the link count of directories accurate

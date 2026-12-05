@@ -14,6 +14,7 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -30,7 +31,7 @@ var allPackagesPattern = util.Must(glob.NewNFAFromPatterns([]string{"**"}, nil))
 func getPackageDirectory[TReference object.BasicReference](
 	ctx context.Context,
 	e RepoValueGetter[TReference],
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	canonicalPackageStr string,
 ) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	canonicalPackage, err := label.NewCanonicalPackage(canonicalPackageStr)
@@ -176,7 +177,7 @@ MatchDirectories:
 // directoryPackage returns true if the provided directory is the root
 // directory of a package. A directory is a root directory of a package
 // if it contains a BUILD.bazel or BUILD file.
-func directoryIsPackage[TReference any](ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]], d model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]) (bool, error) {
+func directoryIsPackage[TReference any](ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]], d model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]) (bool, error) {
 	// TODO: Should we also consider symlinks having such names?
 	for _, filename := range dotbazel.BuildComponents {
 		node, _, err := model_filesystem.DirectoryLookupNode(ctx, entriesReader, d, filename)

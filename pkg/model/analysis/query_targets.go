@@ -238,7 +238,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeQueryTargetsValue(ctx conte
 	}
 	analysisReaders := &analysisEncoders.Readers
 	targetLabelsReference := model_core.Nested(key, key.Message.GetTargetLabelsReference())
-	targetLabels, err := model_parser.Dereference(ctx, analysisReaders.TargetLabel, targetLabelsReference)
+	targetLabels, err := model_parser.DereferenceList(
+		ctx,
+		analysisReaders.TargetLabel,
+		targetLabelsReference,
+		/* requireNonEmpty = */ true,
+	)
 	if err != nil {
 		return PatchedQueryTargetsValue[TMetadata]{}, err
 	}

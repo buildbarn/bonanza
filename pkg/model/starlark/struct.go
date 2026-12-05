@@ -15,6 +15,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -432,7 +433,7 @@ func (s *Struct[TReference, TMetadata]) GetProviderIdentifier() (pg_label.Canoni
 // previously and is backed by storage.
 func GetStructFieldValue[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]],
 	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
 	key string,
 ) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
@@ -465,7 +466,7 @@ func GetStructFieldValue[TReference any](
 // getStructFieldValueAtIndex(), except that it operates on views.
 func getStructFieldValueViewAtIndex[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]],
 	list model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], TReference],
 	valueIndex uint64,
 	leafCount uint64,
@@ -490,7 +491,12 @@ GetValueAtIndex:
 				parent := element.GetParent()
 				if count := parent.GetSummary().GetCount(); valueIndex < count {
 					var err error
-					list, err = model_parser.Dereference(ctx, reader, model_core.Nested(list, parent.GetReference()))
+					list, err = model_parser.DereferenceList(
+						ctx,
+						reader,
+						model_core.Nested(list, parent.GetReference()),
+						/* requireNonEmpty = */ true,
+					)
 					if err != nil {
 						return model_core.Message[model_starlark_pb.ValueView, TReference]{}, err
 					}
@@ -514,7 +520,7 @@ GetValueAtIndex:
 // struct that has been encoded and is backed by storage.
 func AllStructFields[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_starlark_pb.ValueListView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]],
 	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
 	errOut *error,
 ) iter.Seq2[string, model_core.Message[model_starlark_pb.ValueView, TReference]] {

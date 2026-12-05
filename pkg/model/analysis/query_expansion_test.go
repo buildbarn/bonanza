@@ -195,7 +195,7 @@ func TestQueryExpansion(t *testing.T) {
 	// were encountered.
 	targetLabelReader := model_parser.LookupParsedObjectReader(
 		bct.parsedObjectPoolIngester,
-		model_parser.NewFormatObjectParser[model_core.CreatedObjectTree](model_format.NewProtoList[model_analysis_pb.TargetLabelListView]()),
+		model_parser.NewFormatObjectParser[model_core.CreatedObjectTree](model_format.NewProto[list_pb.ListView[model_analysis_pb.TargetLabelListView]]()),
 	)
 	readTargetLabels := func(t *testing.T, value model_core.PatchedMessage[*model_analysis_pb.QueryExpansion_ValueBuilder, model_core.CreatedObjectTree]) ([]string, int) {
 		parentsSeen := 0
@@ -211,7 +211,7 @@ func TestQueryExpansion(t *testing.T) {
 					require.NoError(t, err)
 					children, err := targetLabelReader.ReadObject(ctx, reference)
 					require.NoError(t, err)
-					childLabels := getLabels(children)
+					childLabels := getLabels(model_core.Nested(children, children.Message.GetElements()))
 					require.NotEmpty(t, childLabels)
 					require.Equal(t, childLabels[0], targetLabel.GetParent().GetSummary().GetFirstLabel())
 					require.Equal(t, childLabels[len(childLabels)-1], targetLabel.GetParent().GetSummary().GetLastLabel())
@@ -248,7 +248,7 @@ func TestQueryExpansion(t *testing.T) {
 		return (&model_analysis_pb.TargetLabelListBuilder{}).
 			SetParent((&model_analysis_pb.TargetLabelList_ParentBuilder{}).
 				SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-					return model_format.MessageListMarshaler[*model_analysis_pb.TargetLabelListBuilder]{}.NewMarshaler(newTargetLabels(labels...))
+					return (&list_pb.ListBuilder[model_analysis_pb.TargetLabelListView]{}).SetElements(protorecord.BuildAll[model_analysis_pb.TargetLabelListView](newTargetLabels(labels...)))
 				})).Build()).
 				SetSummary((&model_analysis_pb.TargetLabelListSummaryBuilder{}).
 					SetFirstLabel(firstLabel).

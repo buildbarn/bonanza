@@ -7,6 +7,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
 
@@ -238,7 +239,7 @@ func (o *mergedDirectoryOccurrence[TReference]) isDirectory() bool {
 
 type mergedDirectoryCreator[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	context    context.Context
-	reader     model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]
+	reader     model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]
 	parameters *DirectoryCreationParameters
 	capturer   model_core.ObjectCapturer[TReference, TMetadata]
 	policy     MergeConflictPolicy
@@ -255,7 +256,7 @@ type mergedDirectoryCreator[TReference object.BasicReference, TMetadata model_co
 // sources.
 func CreateMergedDirectory[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	parameters *DirectoryCreationParameters,
 	capturer model_core.ObjectCapturer[TReference, TMetadata],
 	policy MergeConflictPolicy,

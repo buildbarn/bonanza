@@ -7,7 +7,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -310,7 +310,7 @@ func newMacroExpansionContextsParent(patcher *model_core.ReferencePatcher[model_
 	return (&model_starlark_pb.MacroExpansionContextListBuilder{}).
 		SetParent((&model_starlark_pb.MacroExpansionContextList_ParentBuilder{}).
 			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-				return model_format.MessageListMarshaler[*model_starlark_pb.MacroExpansionContextListBuilder]{}.NewMarshaler(children)
+				return (&list_pb.ListBuilder[model_starlark_pb.MacroExpansionContextListView]{}).SetElements(protorecord.BuildAll[model_starlark_pb.MacroExpansionContextListView](children))
 			})).Build()).
 			SetSummary((&model_starlark_pb.MacroExpansionContextListSummaryBuilder{}).SetFirstNameSuffix(nameSuffixes[0]).Build()).Build())
 }
@@ -336,6 +336,6 @@ func newMacroInstancesParent(patcher *model_core.ReferencePatcher[model_core.Cre
 	return (&model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{}).
 		SetParent((&model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNode_ParentBuilder{}).
 			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
-				return model_format.MessageListMarshaler[*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder]{}.NewMarshaler(children)
+				return (&list_pb.ListBuilder[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView]{}).SetElements(protorecord.BuildAll[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView](children))
 			})).Build()).Build())
 }
