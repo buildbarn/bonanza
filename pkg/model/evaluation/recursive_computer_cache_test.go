@@ -631,15 +631,14 @@ func newCacheLookupTestQueues(evaluate bool) *cacheLookupTestQueues {
 	}
 }
 
-func (q *cacheLookupTestQueues) PickQueue(keyFormat model_format.Format) *model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata] {
+func (q *cacheLookupTestQueues) PickQueue(keyFormat model_format.Format, isCacheLookup bool) *model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata] {
+	if isCacheLookup {
+		return q.cacheLookupQueue
+	}
 	if keyFormat.View().GetProto().String() == "google.protobuf.StringValue" {
 		return q.probeQueue
 	}
 	return q.evaluationQueue
-}
-
-func (q *cacheLookupTestQueues) PickCacheLookupQueue() *model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata] {
-	return q.cacheLookupQueue
 }
 
 func (q *cacheLookupTestQueues) ProcessAllEvaluatableKeys(group program.Group, computer *model_evaluation.RecursiveComputer[object.LocalReference, model_core.ReferenceMetadata]) {
