@@ -378,14 +378,9 @@ ProcessModule:
 			ignoreDevDependencies: ignoreDevDependencies,
 		}
 		ignoreDevDependencies = true
-		if err := dotbazel.ParseModule(
+		if err := parseModuleDotBazelData(
 			string(moduleFileData),
-			module.name.
-				ToModuleInstance(nil).
-				GetBareCanonicalRepo().
-				GetRootPackage().
-				AppendTargetName(dotbazel.ModuleTargetName),
-			nil,
+			module.name.ToModuleInstance(nil),
 			dotbazel.NewOverrideIgnoringRootHandler(&handler),
 		); err != nil {
 			return PatchedModuleRoughBuildListValue[TMetadata]{}, formatStarlarkError(err)
