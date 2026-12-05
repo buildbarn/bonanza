@@ -133,6 +133,11 @@ func (sr *StarlarkRenderer) ValueView(value model_core.Message[model_starlark_pb
 		return renderFunction(value.Message.GetFunction())
 	case model_starlark_pb.Value_ToolchainType_case:
 		return renderToolchainType(value.Message.GetToolchainType())
+	case model_starlark_pb.Value_GlobalReference_case:
+		// Render the name of the global, as it would appear in
+		// the .bzl file that declares it.
+		globalReference := value.Message.GetGlobalReference()
+		return Title(globalReference, starlarkLiteral(starlarkIdentifierName(globalReference)))
 	case model_starlark_pb.Value_TargetReference_case:
 		return sr.renderTargetReference(model_core.Nested(value, value.Message.GetTargetReference()))
 	case model_starlark_pb.Value_None_case:

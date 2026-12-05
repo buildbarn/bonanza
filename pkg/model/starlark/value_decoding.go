@@ -187,6 +187,13 @@ func DecodeValue[TReference object.BasicReference, TMetadata model_core.Referenc
 		return decodeTargetReference[TReference, TMetadata](model_core.Nested(value, value.Message.GetTargetReference()))
 	case model_starlark_pb.Value_ToolchainType_case:
 		return decodeToolchainType[TReference, TMetadata](value.Message.GetToolchainType())
+	case model_starlark_pb.Value_GlobalReference_case:
+		globalReference := value.Message.GetGlobalReference()
+		identifier, err := pg_label.NewCanonicalStarlarkIdentifier(globalReference)
+		if err != nil {
+			return nil, fmt.Errorf("invalid global reference %#v: %w", globalReference, err)
+		}
+		return ResolveGlobal[TReference, TMetadata](thread, identifier)
 	case model_starlark_pb.Value_Aspect_case:
 		aspect := value.Message.GetAspect()
 		switch aspect.WhichKind() {

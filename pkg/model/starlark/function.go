@@ -77,6 +77,11 @@ func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thre
 
 	patcher := model_core.NewReferencePatcher[TMetadata]()
 	if len(defaults) > 0 || len(freeVars) > 0 {
+		// Closures are decoded lazily. This makes it possible
+		// to refer to globals of the file being compiled by
+		// name, which breaks cycles in values that are defined
+		// recursively.
+		options := options.withinClosure()
 		defaultParameters := make([]protorecord.Built[model_starlark_pb.Function_Closure_DefaultParameterView], 0, len(defaults))
 		for index, defaultValue := range defaults {
 			defaultParameter := &model_starlark_pb.Function_Closure_DefaultParameterBuilder{}
