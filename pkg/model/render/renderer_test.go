@@ -41,7 +41,7 @@ var testRegistry = util.Must(reflection.NewRegistry(
 // so that it can be provided to Renderer. As builders don't provide the
 // names of their message types, these are derived from the names of
 // their Go types.
-func toDynamic(b protorecord.MessageBuilder) reflection.DynamicMessage {
+func toDynamic(b protorecord.PayloadBuilder) reflection.DynamicMessage {
 	t := reflect.TypeOf(b).Elem()
 	pkgPath, ok := strings.CutPrefix(t.PkgPath(), "bonanza.build/pkg/proto/")
 	if !ok {
@@ -54,34 +54,34 @@ func toDynamic(b protorecord.MessageBuilder) reflection.DynamicMessage {
 // DynamicMessage, obtaining the name of its message type from its view.
 // Unlike toDynamic(), this also works for instances of templates, whose
 // names can't be derived from the names of their Go types.
-func toDynamicOf[TView messagetype.MessageView[TView]](b protorecord.MessageBuilder) reflection.DynamicMessage {
+func toDynamicOf[TView messagetype.TemplateArgument[TView]](b protorecord.PayloadBuilder) reflection.DynamicMessage {
 	var view TView
 	return toDynamicWithName(model_format.TypeName(view.Type()), b)
 }
 
-func toDynamicWithName(messageName string, b protorecord.MessageBuilder) reflection.DynamicMessage {
+func toDynamicWithName(messageName string, b protorecord.PayloadBuilder) reflection.DynamicMessage {
 	descriptor, ok := testRegistry.FindMessageByName(messageName)
 	if !ok {
 		panic("message type " + messageName + " not found")
 	}
-	return util.Must(reflection.ParseDynamicMessage(descriptor, protorecord.Marshal(b), protorecord.UnknownLinkTableSize))
+	return util.Must(reflection.ParseDynamicMessage(descriptor, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b))), protorecord.UnknownLinkTableSize))
 }
 
 // toDynamicFromBuilt converts a message that has been built to a
 // DynamicMessage. As opposed to toDynamic(), it obtains the name of
 // the message type from the view, meaning it can also be used for
 // instances of templates.
-func toDynamicFromBuilt[TView messagetype.MessageView[TView]](b protorecord.Built[TView]) reflection.DynamicMessage {
+func toDynamicFromBuilt[TView messagetype.TemplateArgument[TView]](b protorecord.Built[TView]) reflection.DynamicMessage {
 	var view TView
 	messageName := model_format.TypeName(view.Type())
 	descriptor, ok := testRegistry.FindMessageByName(messageName)
 	if !ok {
 		panic("message type " + messageName + " not found")
 	}
-	return util.Must(reflection.ParseDynamicMessage(descriptor, protorecord.Marshal(b), protorecord.UnknownLinkTableSize))
+	return util.Must(reflection.ParseDynamicMessage(descriptor, util.Must(protorecord.Marshal(b)), protorecord.UnknownLinkTableSize))
 }
 
-func renderMessage(m protorecord.MessageBuilder, pretty bool, options render.LayoutOptions) string {
+func renderMessage(m protorecord.PayloadBuilder, pretty bool, options render.LayoutOptions) string {
 	r := render.Renderer{Pretty: pretty, Registry: testRegistry}
 	options.IndentWidth = 4
 	return render.PlainText(
@@ -104,8 +104,8 @@ func leaf(v *model_starlark_pb.ValueBuilder) *model_starlark_pb.ValueListBuilder
 
 func function(name string) *model_starlark_pb.FunctionBuilder {
 	return (&model_starlark_pb.FunctionBuilder{}).
-		AddNamePath((&model_starlark_pb.Function_NameBuilder{}).
-			SetName(name).Build()).
+		SetNamePath(protorecord.BuildRepeatedMessage((&model_starlark_pb.Function_NameBuilder{}).
+			SetName(name).Build())).
 		SetFilename("@@//foo:defs.bzl")
 }
 
@@ -119,8 +119,8 @@ func TestRendererStarlarkValues(t *testing.T) {
 			name: "TupleWithSingleElement",
 			value: (&model_starlark_pb.ValueBuilder{}).
 				SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-					AddElements((&model_starlark_pb.ValueListBuilder{}).
-						SetLeaf(str("a\n\"b").Build()).Build()).Build()),
+					SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
+						SetLeaf(str("a\n\"b").Build()).Build())).Build()),
 			expected: `("a\n\"b",)`,
 		},
 		{
@@ -153,18 +153,18 @@ func TestRendererStarlarkValues(t *testing.T) {
 			value: (&model_starlark_pb.ValueBuilder{}).
 				SetDepset((&model_starlark_pb.DepsetBuilder{}).
 					SetOrder(model_starlark_pb.Depset_TOPOLOGICAL).
-					AddElements(leaf(str("x")).Build()).Build()),
+					SetElements(protorecord.BuildRepeatedMessage(leaf(str("x")).Build())).Build()),
 			expected: `depset(["x"], order = "topological")`,
 		},
 		{
 			name: "Dict",
 			value: (&model_starlark_pb.ValueBuilder{}).
 				SetDict((&model_starlark_pb.DictBuilder{}).
-					AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+					SetEntries(protorecord.BuildRepeatedMessage((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 						SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 							SetKey(str("k").Build()).
 							SetValue((&model_starlark_pb.ValueBuilder{}).
-								SetBool(true).Build()).Build()).Build()).Build()),
+								SetBool(true).Build()).Build()).Build())).Build()),
 			expected: `{"k": True}`,
 		},
 		{
@@ -172,13 +172,12 @@ func TestRendererStarlarkValues(t *testing.T) {
 			value: (&model_starlark_pb.ValueBuilder{}).
 				SetSelect((&model_starlark_pb.SelectBuilder{}).
 					SetConcatenationOperator(model_starlark_pb.Select_PLUS).
-					AddGroups((&model_starlark_pb.Select_GroupBuilder{}).
-						SetNoMatchValue(str("p").Build()).Build()).
-					AddGroups((&model_starlark_pb.Select_GroupBuilder{}).
-						AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+					SetGroups(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_GroupBuilder{}).
+						SetNoMatchValue(str("p").Build()).Build(), (&model_starlark_pb.Select_GroupBuilder{}).
+						SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
 							SetConditionIdentifier("//c:linux").
-							SetValue(str("l").Build()).Build()).
-						SetNoMatchError("oops").Build()).Build()),
+							SetValue(str("l").Build()).Build())).
+						SetNoMatchError("oops").Build())).Build()),
 			expected: `"p" + select({"//c:linux": "l"}, no_match_error = "oops")`,
 		},
 		{
@@ -187,8 +186,7 @@ func TestRendererStarlarkValues(t *testing.T) {
 				SetAttr((&model_starlark_pb.AttrBuilder{}).
 					SetDefault(str("d").Build()).
 					SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).
-						AddValues("d").
-						AddValues("e").Build()).
+						SetValues(protorecord.BuildRepeatedString("d", "e")).Build()).
 					SetConfigurable(true).Build()),
 			expected: `attr.string(default = "d", values = ["d", "e"])`,
 		},
@@ -243,8 +241,7 @@ func TestRendererStarlarkValues(t *testing.T) {
 					SetInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
 						SetProviderIdentifier("@@//foo:defs.bzl%FooInfo").
 						SetTypeName("Foo").Build()).
-					AddFields("a").
-					AddFields("b").
+					SetFields(protorecord.BuildRepeatedString("a", "b")).
 					SetInitFunction(function("_init").Build()).Build()),
 			expected: `provider(fields = ["a", "b"], init = <function _init>, type_name = "Foo")`,
 		},
@@ -261,20 +258,18 @@ func TestRendererStarlarkStruct(t *testing.T) {
 			SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
 				SetProviderIdentifier("@@rules_cc+//cc:defs.bzl%CcInfo").Build()).
 			SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).
-				AddKeys("a").
-				AddKeys("b").
-				AddKeys("c").
-				AddKeys("long").
-				AddValues(leaf(str("x")).Build()).
-				// Fields "b" and "c" are stored in a separate
-				// object.
-				AddValues((&model_starlark_pb.ValueListBuilder{}).
-					SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
-						SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(2).Build()).Build()).Build()).
-				AddValues(leaf((&model_starlark_pb.ValueBuilder{}).
-					SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-						AddElements(leaf(str("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")).Build()).
-						AddElements(leaf(str("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")).Build()).Build())).Build()).Build()).Build())
+				SetKeys(protorecord.BuildRepeatedString("a", "b", "c", "long")).
+				SetValues(protorecord.BuildRepeatedMessage(
+					leaf(str("x")).Build(),
+					// Fields "b" and "c" are stored in a
+					// separate object.
+					(&model_starlark_pb.ValueListBuilder{}).
+						SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
+							SetSummary((&model_starlark_pb.ValueListSummaryBuilder{}).SetCount(2).Build()).Build()).Build(),
+					leaf((&model_starlark_pb.ValueBuilder{}).
+						SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+							SetElements(protorecord.BuildRepeatedMessage(leaf(str("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")).Build(), leaf(str("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")).Build())).Build())).Build(),
+				)).Build()).Build())
 
 	t.Run("SingleLine", func(t *testing.T) {
 		require.Equal(
@@ -305,17 +300,16 @@ func TestRendererStarlarkRule(t *testing.T) {
 		SetRule((&model_starlark_pb.RuleBuilder{}).
 			SetDefinition((&model_starlark_pb.Rule_DefinitionBuilder{}).
 				SetImplementation(function("_impl").Build()).
-				AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+				SetAttrs(protorecord.BuildRepeatedMessage((&model_starlark_pb.NamedAttrBuilder{}).
 					SetName("deps").
 					SetAttr((&model_starlark_pb.AttrBuilder{}).
 						SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).
 							SetListOptions((&model_starlark_pb.Attr_CompositeOptionsBuilder{}).
 								SetAllowEmpty(true).Build()).
 							SetListValueOptions((&model_starlark_pb.Attr_LabelOptionsBuilder{}).
-								AddProviders((&model_starlark_pb.ProviderSetBuilder{}).
-									AddProviderIdentifiers("@@rules_cc+//cc:defs.bzl%CcInfo").Build()).Build()).Build()).
-						SetConfigurable(true).Build()).Build()).
-				AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+								SetProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).
+									SetProviderIdentifiers(protorecord.BuildRepeatedString("@@rules_cc+//cc:defs.bzl%CcInfo")).Build())).Build()).Build()).
+						SetConfigurable(true).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 					SetName("_tool").
 					SetAttr((&model_starlark_pb.AttrBuilder{}).
 						SetDefault((&model_starlark_pb.ValueBuilder{}).
@@ -325,8 +319,8 @@ func TestRendererStarlarkRule(t *testing.T) {
 							SetValueOptions((&model_starlark_pb.Attr_LabelOptionsBuilder{}).
 								SetCfg((&model_starlark_pb.TransitionBuilder{}).
 									SetExecGroup("").Build()).
-								AddProviders((&model_starlark_pb.ProviderSetBuilder{}).Build()).Build()).Build()).
-						SetConfigurable(true).Build()).Build()).
+								SetProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).Build())).Build()).Build()).
+						SetConfigurable(true).Build()).Build())).
 				SetBuildSetting((&model_starlark_pb.BuildSettingBuilder{}).
 					SetFlag(true).
 					SetStringList((&model_starlark_pb.BuildSetting_ListTypeBuilder{}).
@@ -334,8 +328,8 @@ func TestRendererStarlarkRule(t *testing.T) {
 				SetCfgTransition((&model_starlark_pb.Transition_UserDefinedBuilder{}).
 					SetDefinition((&model_starlark_pb.Transition_UserDefined_DefinitionBuilder{}).
 						SetImplementation(function("_transition").Build()).
-						AddInputs("//command_line_option:cpu").Build()).Build()).
-				AddProvides("@@//foo:defs.bzl%FooInfo").
+						SetInputs(protorecord.BuildRepeatedString("//command_line_option:cpu")).Build()).Build()).
+				SetProvides(protorecord.BuildRepeatedString("@@//foo:defs.bzl%FooInfo")).
 				SetType(model_starlark_pb.Rule_Definition_TEST).Build()).Build())
 
 	require.Equal(
@@ -371,8 +365,8 @@ func TestRendererStarlarkAspect(t *testing.T) {
 				SetApplyToGeneratingRules(true).
 				SetAttrAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 					SetFixed((&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).
-						AddNames("deps").Build()).Build()).
-				AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+						SetNames(protorecord.BuildRepeatedString("deps")).Build()).Build()).
+				SetAttrs(protorecord.BuildRepeatedMessage((&model_starlark_pb.NamedAttrBuilder{}).
 					SetName("_srcs").
 					SetAttr((&model_starlark_pb.AttrBuilder{}).
 						SetDefault((&model_starlark_pb.ValueBuilder{}).
@@ -380,14 +374,14 @@ func TestRendererStarlarkAspect(t *testing.T) {
 						SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).
 							SetListValueOptions((&model_starlark_pb.Attr_LabelOptionsBuilder{}).
 								SetAllowFiles((&model_starlark_pb.Attr_AllowFilesBuilder{}).Build()).
-								AddAspects("@@//foo:defs.bzl%other_aspect").
-								AddProviders((&model_starlark_pb.ProviderSetBuilder{}).Build()).Build()).Build()).
-						SetConfigurable(true).Build()).Build()).
-				AddProvides("@@//foo:defs.bzl%FooInfo").
-				AddRequiredAspectProviders((&model_starlark_pb.ProviderSetBuilder{}).
-					AddProviderIdentifiers("@@//foo:defs.bzl%BarInfo").Build()).
-				AddRequiredProviders((&model_starlark_pb.ProviderSetBuilder{}).Build()).
-				AddRequires("@@//foo:defs.bzl%other_aspect").
+								SetAspects(protorecord.BuildRepeatedString("@@//foo:defs.bzl%other_aspect")).
+								SetProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).Build())).Build()).Build()).
+						SetConfigurable(true).Build()).Build())).
+				SetProvides(protorecord.BuildRepeatedString("@@//foo:defs.bzl%FooInfo")).
+				SetRequiredAspectProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).
+					SetProviderIdentifiers(protorecord.BuildRepeatedString("@@//foo:defs.bzl%BarInfo")).Build())).
+				SetRequiredProviders(protorecord.BuildRepeatedMessage((&model_starlark_pb.ProviderSetBuilder{}).Build())).
+				SetRequires(protorecord.BuildRepeatedString("@@//foo:defs.bzl%other_aspect")).
 				SetToolchainsAspects((&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).
 					SetAll((&wellknown.EmptyBuilder{}).Build()).Build()).Build()).Build())
 
@@ -433,11 +427,10 @@ func TestRendererJSON(t *testing.T) {
 	// rendered as JSON.
 	value := (&model_starlark_pb.ValueBuilder{}).
 		SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-			AddElements((&model_starlark_pb.ValueListBuilder{}).
-				SetLeaf(str("a").Build()).Build()).
-			AddElements((&model_starlark_pb.ValueListBuilder{}).
+			SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
+				SetLeaf(str("a").Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
 				SetLeaf((&model_starlark_pb.ValueBuilder{}).
-					SetBool(true).Build()).Build()).Build())
+					SetBool(true).Build()).Build())).Build())
 
 	t.Run("SingleLine", func(t *testing.T) {
 		require.Equal(
@@ -505,8 +498,8 @@ func TestRendererTopLevelAny(t *testing.T) {
 }
 
 func TestRendererOpaque(t *testing.T) {
-	// Instead of rendering the indices contained in the reference
-	// set, the references themselves should be rendered, linking to
+	// Instead of rendering the indices contained in the list of
+	// references, the references themselves should be rendered, linking to
 	// the referenced objects in raw form.
 	reference1 := object.MustNewSHA256V1LocalReference("8b1a9953c4611296a827abf8c47804d7e6c49c6b2c4e7e3f5d6a7b8c9d0e1f20", 123, 1, 2, 0)
 	reference2 := object.MustNewSHA256V1LocalReference("0b1a9953c4611296a827abf8c47804d7e6c49c6b2c4e7e3f5d6a7b8c9d0e1f20", 456, 0, 0, 0)
@@ -517,9 +510,10 @@ func TestRendererOpaque(t *testing.T) {
 		r.Message(model_core.NewMessage(
 			toDynamic((&model_core_pb.OpaqueBuilder{}).
 				SetValue([]byte("Hello")).
-				SetReferences((&model_core_pb.ReferenceSetBuilder{}).
-					AddIndices(0).
-					AddIndices(2).Build())),
+				SetReferences(protorecord.BuildRepeatedLink(
+					new(model_core_pb.Reference(0)),
+					new(model_core_pb.Reference(2)),
+				))),
 			object.OutgoingReferencesList[object.LocalReference]{reference1, reference2, reference3},
 		)),
 		render.LayoutOptions{SingleLine: true},
@@ -583,7 +577,7 @@ func directoryNodeEntry(name string) *model_filesystem_pb.DirectoryEntryBuilder 
 func directoryContentsEntry(entries ...protorecord.Built[model_filesystem_pb.DirectoryEntryView]) *model_filesystem_pb.DirectoryEntryBuilder {
 	return leafEntry((&model_filesystem_pb.DirectoryLeafBuilder{}).
 		SetDirectoryContents((&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).
-			SetElements(entries).Build()))
+			SetElements(protorecord.BuildRepeatedMessage(entries...)).Build()))
 }
 
 // parentEntry creates a parent node of a DirectoryEntry, referring
@@ -592,8 +586,7 @@ func parentEntry(summary *model_filesystem_pb.DirectorySummaryBuilder) *model_fi
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
 		SetParent((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).Build()).
+				SetReference(new(model_core_pb.Reference(0))).Build()).
 			SetSummary(summary.Build()).Build())
 }
 
@@ -626,7 +619,7 @@ func TestRendererDirectoryChunkReference(t *testing.T) {
 			SetContents((&model_filesystem_pb.FileContentsBuilder{}).
 				SetLeaf((&model_filesystem_pb.FilePartBuilder{}).
 					SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-						SetReference((&model_core_pb.ReferenceBuilder{}).SetIndex(0).Build()).Build()).
+						SetReference(new(model_core_pb.Reference(0))).Build()).
 					SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).
 						SetTotalSizeBytes(5).Build()).Build()).Build())),
 	}
@@ -691,7 +684,7 @@ func TestRendererDirectoryEntriesField(t *testing.T) {
 	// a directory, as opposed to a JSON list. As the field is part
 	// of a List<T>, the message wrapping it should be omitted.
 	contents := (&list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}).
-		AddElements(symlinkEntry("link", "target").Build())
+		SetElements(protorecord.BuildRepeatedMessage(symlinkEntry("link", "target").Build()))
 
 	r := render.Renderer{Pretty: true}
 	blocks := render.Layout(
@@ -854,18 +847,18 @@ func TestRendererFunctionEntryLeaf(t *testing.T) {
 				// Position of the instruction at offset 4, as
 				// accessing parameters cannot fail.
 				SetLineTable([]byte{0x83, 0x85}).
-				SetStringConstants([][]byte{[]byte("hello\n")}).
-				AddLocals("name").
+				SetStringConstants(protorecord.BuildRepeatedBytes([]byte("hello\n"))).
+				SetLocals(protorecord.BuildRepeatedString("name")).
 				SetNumParams(1).
 				SetMaxStack(2).
-				AddFunctions((&model_starlark_pb.Funcode_NestedFunctionBuilder{}).
+				SetFunctions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Funcode_NestedFunctionBuilder{}).
 					SetRelativeLine(2).
 					SetFuncode((&model_starlark_pb.FuncodeBuilder{}).
 						SetCode([]byte{byte(compile.FREECELL), 0x80, byte(compile.RETURN)}).
-						AddFreeVariables("captured").
+						SetFreeVariables(protorecord.BuildRepeatedString("captured")).
 						SetColumn(5).
 						SetLineTable([]byte{0x80}).
-						SetMaxStack(1).Build()).Build()).Build())
+						SetMaxStack(1).Build()).Build())).Build())
 	}
 	code := []byte{
 		byte(compile.STR), 0x80,
@@ -947,8 +940,7 @@ func TestRendererSpillable(t *testing.T) {
 				SetData([]byte("inline")).Build()).Build()).
 		SetB((&model_core_spill_pb.SpillableBuilder[model_core_spill_testmessages_pb.OuterView, model_core_spill_testmessages_pb.InnerView]{}).
 			SetSpilled((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).Build()).Build())
+				SetReference(new(model_core_pb.Reference(0))).Build()).Build())
 	renderOuter := func(pretty bool) []render.Block {
 		r := render.Renderer{Pretty: pretty, Registry: testRegistry}
 		return render.Layout(
@@ -1006,15 +998,14 @@ func TestRendererSpillableList(t *testing.T) {
 	compiledProgram := (&model_starlark_pb.CompiledProgramBuilder{}).
 		SetFunctions((&model_core_spill_pb.SpillableBuilder[model_starlark_pb.CompiledProgramView, list_pb.ListView[functionListView]]{}).
 			SetInline((&list_pb.ListBuilder[functionListView]{}).
-				AddElements((&model_core_btree_pb.NodeBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
+				SetElements(protorecord.BuildRepeatedMessage((&model_core_btree_pb.NodeBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
 					SetParent((&model_core_btree_pb.Node_ParentBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
 						SetSummary((&model_starlark_pb.CompiledProgramFunctionListSummaryBuilder{}).
-							SetFunctionCount(3).Build()).Build()).Build()).
-				AddElements((&model_core_btree_pb.NodeBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
+							SetFunctionCount(3).Build()).Build()).Build(), (&model_core_btree_pb.NodeBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
 					SetParent((&model_core_btree_pb.Node_ParentBuilder[model_starlark_pb.CompiledProgram_FunctionEntryView, model_starlark_pb.CompiledProgramFunctionListSummaryView]{}).
 						SetSummary((&model_starlark_pb.CompiledProgramFunctionListSummaryBuilder{}).
-							SetFunctionCount(4).Build()).Build()).Build()).Build()).Build()).
-		SetTopLevelFunctionLines([]uint32{1, 2})
+							SetFunctionCount(4).Build()).Build()).Build())).Build()).Build()).
+		SetTopLevelFunctionLines(protorecord.BuildRepeatedInt[uint32](1, 2))
 
 	t.Run("Pretty", func(t *testing.T) {
 		require.Equal(

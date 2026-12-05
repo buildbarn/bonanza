@@ -33,5 +33,5 @@ type Environment[TReference any, TMetadata model_core.ReferenceMetadata] interfa
 	// The message is returned to clients without type information,
 	// meaning that its type must be implied by the type of the key.
 	// The message may not contain any references to objects.
-	ReportProgress(progress protorecord.MessageBuilder)
+	ReportProgress(progress protorecord.PayloadBuilder)
 }

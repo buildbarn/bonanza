@@ -64,7 +64,6 @@ func TestGraphletGetEvaluation(t *testing.T) {
 		evaluation := (&model_evaluation_pb.EvaluationBuilder{}).
 			SetValue((&model_core_pb.OpaqueBuilder{}).
 				SetValue(value).
-				SetReferences((&model_core_pb.ReferenceSetBuilder{}).Build()).
 				Build()).
 			Build()
 		graphlet, err := spill.Build(
@@ -74,13 +73,13 @@ func TestGraphletGetEvaluation(t *testing.T) {
 			spill.NewField((*model_evaluation_pb.GraphletBuilder).SetEvaluation, model_core.NewSimplePatchedMessage[model_core.NoopReferenceMetadata](evaluation)),
 			spill.NewListField(
 				(*model_evaluation_pb.GraphletBuilder).SetDependencyEvaluations,
-				model_core.PatchedMessage[[]protorecord.Built[model_evaluation_pb.EvaluationsView], model_core.NoopReferenceMetadata]{},
+				model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_evaluation_pb.EvaluationsView]], model_core.NoopReferenceMetadata]{},
 			),
 		)
 		require.NoError(t, err)
 
 		createdObject := util.Must(model_core.MarshalAndEncodeDeterministic(
-			model_core.NewPatchedMessage[protorecord.MessageBuilder](graphlet.Message, graphlet.Patcher),
+			model_core.NewPatchedMessage[protorecord.PayloadBuilder](graphlet.Message, graphlet.Patcher),
 			spillOptions.ReferenceFormat,
 			spillOptions.Encoder,
 		))

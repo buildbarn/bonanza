@@ -14,10 +14,12 @@ func (baseComputer[TReference, TMetadata]) ComputeFileCreationParametersValue(ct
 	if !buildSpecification.IsSet() {
 		return PatchedFileCreationParametersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](
+	patcher := model_core.NewReferencePatcher[TMetadata]()
+	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.FileCreationParameters_ValueBuilder{}).SetFileCreationParameters(
-			model_core.EmbedViewWithoutReferences(buildSpecification.Message.GetFileCreationParameters()),
+			model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetFileCreationParameters())).Merge(patcher),
 		),
+		patcher,
 	), nil
 }
 

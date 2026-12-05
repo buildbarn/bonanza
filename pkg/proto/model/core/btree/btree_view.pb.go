@@ -11,15 +11,15 @@ import (
 )
 
 // NodeView is a read-only view of message bonanza.model.core.btree.Node.
-type NodeView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type NodeView[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (NodeView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) NodeView[TLeaf, TSummary] {
-	return NodeView[TLeaf, TSummary]{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (NodeView[TLeaf, TSummary]) FromValidatedRegion(r protorecord.Region) NodeView[TLeaf, TSummary] {
+	return NodeView[TLeaf, TSummary]{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of the instance of message bonanza.model.core.btree.Node,
@@ -27,62 +27,61 @@ func (NodeView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) Nod
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (NodeView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.btree").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Node").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.btree").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Node").SetArguments(protorecord.BuildRepeatedMessage((*new(TLeaf)).Type(), (*new(TSummary)).Type())).Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.btree.Node,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.btree.Node
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v NodeView[TLeaf, TSummary]) Parse(b []byte, maximumDepth, linkTableSize int) (NodeView[TLeaf, TSummary], error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v NodeView[TLeaf, TSummary]) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (NodeView[TLeaf, TSummary], error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return NodeView[TLeaf, TSummary]{}, err
 	}
-	return NodeView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(b)}, nil
+	return NodeView[TLeaf, TSummary]{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.btree.Node.
-func (NodeView[TLeaf, TSummary]) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (NodeView[TLeaf, TSummary]) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[TLeaf](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TLeaf](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.btree.Node", "leaf", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[Node_ParentView[TLeaf, TSummary]](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[Node_ParentView[TLeaf, TSummary]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.btree.Node", "parent", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
 	}
-	if err := r.CheckOneof(0xc); err != nil {
+	if err := record.CheckOneof(0xc); err != nil {
 		return protorecord.FieldError("bonanza.model.core.btree.Node", "level", err)
 	}
 	return nil
 }
 
 // case_Node_Level indicates which member of oneof bonanza.model.core.btree.Node.level is set.
-type case_Node_Level protorecord.Number
+type case_Node_Level protorecord.FieldNumber
 
 const Node_Level_not_set_case case_Node_Level = 0
 const Node_Leaf_case case_Node_Level = 1
@@ -104,57 +103,56 @@ func (x case_Node_Level) String() string {
 
 // WhichLevel returns which member of oneof level is set.
 func (v NodeView[TLeaf, TSummary]) WhichLevel() case_Node_Level {
-	return case_Node_Level(protorecord.WhichRecordField(v.Raw(), 0xc))
+	return case_Node_Level(protorecord.WhichRecordField(v.Region(), 0xc))
 }
 
 // GetLeaf returns the value of field leaf.
 func (v NodeView[TLeaf, TSummary]) GetLeaf() TLeaf {
-	return protorecord.ViewFromValidatedMessage[TLeaf](protorecord.GetRecordMessage(v.Raw(), 1))
+	return protorecord.ViewFromValidatedRegion[TLeaf](protorecord.GetRecordMessage(v.Message, 1).Region())
 }
 
 // GetParent returns the value of field parent.
 func (v NodeView[TLeaf, TSummary]) GetParent() Node_ParentView[TLeaf, TSummary] {
-	return Node_ParentView[TLeaf, TSummary]{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return Node_ParentView[TLeaf, TSummary]{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v NodeView[TLeaf, TSummary]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v NodeView[TLeaf, TSummary]) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v NodeView[TLeaf, TSummary]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0xc, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return protorecord.ViewFromValidatedMessage[TLeaf](protorecord.NewValidatedMessage(element)).HasUnknownFields()
+			return protorecord.ViewFromValidatedRegion[TLeaf](element.Region()).HasUnknownFields()
 		case 2:
-			return Node_ParentView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return Node_ParentView[TLeaf, TSummary]{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
 }
 
 // Node_ParentView is a read-only view of message bonanza.model.core.btree.Node.Parent.
-type Node_ParentView[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type Node_ParentView[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Node_ParentView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Message) Node_ParentView[TLeaf, TSummary] {
-	return Node_ParentView[TLeaf, TSummary]{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (Node_ParentView[TLeaf, TSummary]) FromValidatedRegion(r protorecord.Region) Node_ParentView[TLeaf, TSummary] {
+	return Node_ParentView[TLeaf, TSummary]{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of the instance of message bonanza.model.core.btree.Node.Parent,
@@ -162,50 +160,49 @@ func (Node_ParentView[TLeaf, TSummary]) FromValidatedMessage(m protorecord.Messa
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Node_ParentView[TLeaf, TSummary]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.btree").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Node").AddArguments((*new(TLeaf)).Type()).AddArguments((*new(TSummary)).Type()).Build()).AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parent").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.core.btree").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Node").SetArguments(protorecord.BuildRepeatedMessage((*new(TLeaf)).Type(), (*new(TSummary)).Type())).Build(), (&messagetype.Type_MessageBuilder{}).SetName("Parent").Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.core.btree.Node.Parent,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.core.btree.Node.Parent
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v Node_ParentView[TLeaf, TSummary]) Parse(b []byte, maximumDepth, linkTableSize int) (Node_ParentView[TLeaf, TSummary], error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v Node_ParentView[TLeaf, TSummary]) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (Node_ParentView[TLeaf, TSummary], error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return Node_ParentView[TLeaf, TSummary]{}, err
 	}
-	return Node_ParentView[TLeaf, TSummary]{Message: protorecord.NewValidatedMessage(b)}, nil
+	return Node_ParentView[TLeaf, TSummary]{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.core.btree.Node.Parent.
-func (Node_ParentView[TLeaf, TSummary]) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (Node_ParentView[TLeaf, TSummary]) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[core.DecodableReferenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.btree.Node.Parent", "reference", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[TSummary](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[TSummary](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.core.btree.Node.Parent", "summary", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -215,37 +212,36 @@ func (Node_ParentView[TLeaf, TSummary]) validate(b []byte, maximumDepth, linkTab
 
 // GetReference returns the value of field reference.
 func (v Node_ParentView[TLeaf, TSummary]) GetReference() core.DecodableReferenceView {
-	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return core.DecodableReferenceView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetSummary returns the value of field summary.
 func (v Node_ParentView[TLeaf, TSummary]) GetSummary() TSummary {
-	return protorecord.ViewFromValidatedMessage[TSummary](protorecord.GetRecordMessage(v.Raw(), 2))
+	return protorecord.ViewFromValidatedRegion[TSummary](protorecord.GetRecordMessage(v.Message, 2).Region())
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Node_ParentView[TLeaf, TSummary]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v Node_ParentView[TLeaf, TSummary]) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Node_ParentView[TLeaf, TSummary]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0xc, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0xc, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return core.DecodableReferenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return core.DecodableReferenceView{Message: element}.HasUnknownFields()
 		case 2:
-			return protorecord.ViewFromValidatedMessage[TSummary](protorecord.NewValidatedMessage(element)).HasUnknownFields()
+			return protorecord.ViewFromValidatedRegion[TSummary](element.Region()).HasUnknownFields()
 		}
 		return false
 	})

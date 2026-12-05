@@ -10,6 +10,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	"bonanza.build/pkg/storage/object"
 
@@ -32,6 +33,11 @@ func (testExistingObjectCapturer) CaptureExistingObject(reference model_core.Cre
 	return reference
 }
 
+// builtToView converts a built list of environment variables to a view.
+func builtToView(list protorecord.Built[protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView]]) protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView] {
+	return protorecord.ToView((&list_pb.ListBuilder[model_command_pb.EnvironmentVariableListView]{}).SetElements(list).Build()).GetElements()
+}
+
 func TestRepoPlatformEnviron(t *testing.T) {
 	ctx := t.Context()
 	encoder := model_encoding.NewChainedDeterministicBinaryEncoder(nil)
@@ -49,18 +55,14 @@ func TestRepoPlatformEnviron(t *testing.T) {
 		)
 		require.NoError(t, err)
 		_, metadata := list.Patcher.SortAndSetReferences()
-		elements := make([]model_command_pb.EnvironmentVariableListView, 0, len(list.Message))
-		for _, element := range list.Message {
-			elements = append(elements, protorecord.ToView(element))
-		}
-		root := protorecord.NewRepeatedFromSlice(elements)
+		root := builtToView(list.Message)
 		return repoPlatformEnviron[model_core.CreatedObjectTree]{
 			root: model_core.NewMessage(root, object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata)),
 			reader: model_parser.LookupParsedObjectReader(
 				model_parser.NewParsedObjectPoolIngester[model_core.CreatedObjectTree](nil, testCreatedObjectReader{}),
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[model_core.CreatedObjectTree](encoder),
-					model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_command_pb.EnvironmentVariableListView](),
+					model_parser.NewProtoObjectParser[model_core.CreatedObjectTree, list_pb.ListView[model_command_pb.EnvironmentVariableListView]](),
 				),
 			),
 		}
@@ -72,7 +74,7 @@ func TestRepoPlatformEnviron(t *testing.T) {
 		environment, err := environ.toMap(ctx)
 		require.NoError(t, err)
 		require.Empty(t, environment)
-		require.Empty(t, embedRepoPlatformEnviron(environ, testExistingObjectCapturer{}).Message)
+		require.Zero(t, builtToView(embedRepoPlatformEnviron(environ, testExistingObjectCapturer{}).Message).Len())
 	})
 
 	t.Run("Small", func(t *testing.T) {
@@ -87,7 +89,7 @@ func TestRepoPlatformEnviron(t *testing.T) {
 			"HOME": "/home/user",
 			"PATH": "/bin:/usr/bin",
 		}, environment)
-		require.Len(t, embedRepoPlatformEnviron(environ, testExistingObjectCapturer{}).Message, 2)
+		require.Equal(t, 2, builtToView(embedRepoPlatformEnviron(environ, testExistingObjectCapturer{}).Message).Len())
 	})
 
 	t.Run("MultipleLevels", func(t *testing.T) {
@@ -107,7 +109,7 @@ func TestRepoPlatformEnviron(t *testing.T) {
 
 		// Embedding copies the root of the B-tree as is.
 		embedded := embedRepoPlatformEnviron(environ, testExistingObjectCapturer{})
-		require.Len(t, embedded.Message, environ.root.Message.Len())
-		embedded.Discard()
+		embedded.Patcher.SortAndSetReferences()
+		require.Equal(t, environ.root.Message.Len(), builtToView(embedded.Message).Len())
 	})
 }

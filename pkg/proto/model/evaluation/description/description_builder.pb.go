@@ -13,7 +13,7 @@ type MessageDescriptionBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*MessageDescriptionBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MessageDescriptionBuilder)(nil)
 
 // SetTemplate sets field template.
 func (b *MessageDescriptionBuilder) SetTemplate(value string) *MessageDescriptionBuilder {
@@ -29,13 +29,13 @@ func (b *MessageDescriptionBuilder) GetTemplate() string {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *MessageDescriptionBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *MessageDescriptionBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -44,7 +44,7 @@ func (b *MessageDescriptionBuilder) ComputeSize() (int, protorecord.PayloadFlags
 func (b *MessageDescriptionBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -54,7 +54,7 @@ func (b *MessageDescriptionBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -71,5 +71,5 @@ func (b *MessageDescriptionBuilder) Build() protorecord.Built[MessageDescription
 		return protorecord.Built[MessageDescriptionView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MessageDescriptionView](b)
+	return protorecord.BuildPayload[MessageDescriptionView](b)
 }

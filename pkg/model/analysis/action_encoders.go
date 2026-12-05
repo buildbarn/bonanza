@@ -3,11 +3,11 @@ package analysis
 import (
 	"context"
 
-	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
@@ -18,9 +18,10 @@ func (baseComputer[TReference, TMetadata]) ComputeActionEncodersValue(ctx contex
 	if !buildSpecification.IsSet() {
 		return PatchedActionEncodersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.ActionEncoders_ValueBuilder{}
-	addViewsWithoutReferences(buildSpecification.Message.GetActionEncoders(), value.AddActionEncoders)
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	value.SetActionEncoders(model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetActionEncoders())).Merge(patcher))
+	return model_core.NewPatchedMessage(value, patcher), nil
 }
 
 // ActionReaders contains ObjectReaders that can be used to follow
@@ -28,7 +29,7 @@ func (baseComputer[TReference, TMetadata]) ComputeActionEncodersValue(ctx contex
 // are part of the BuildSpecification.
 type ActionReaders[TReference any] struct {
 	CommandAction                  model_parser.MessageObjectReader[TReference, model_command_pb.ActionView]
-	CommandEnvironmentVariableList model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_command_pb.EnvironmentVariableListView]]
+	CommandEnvironmentVariableList model_parser.MessageObjectReader[TReference, list_pb.ListView[model_command_pb.EnvironmentVariableListView]]
 	CommandResult                  model_parser.MessageObjectReader[TReference, model_command_pb.ResultView]
 
 	FetchEvent  model_parser.MessageObjectReader[TReference, model_fetch_pb.EventView]
@@ -67,7 +68,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeActionEncodersObject(value 
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_command_pb.EnvironmentVariableListView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_command_pb.EnvironmentVariableListView]](),
 				),
 			),
 			CommandResult: model_parser.LookupParsedObjectReader(

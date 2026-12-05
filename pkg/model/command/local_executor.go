@@ -22,6 +22,7 @@ import (
 	model_filesystem_virtual "bonanza.build/pkg/model/filesystem/virtual"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	remoteworker_pb "bonanza.build/pkg/proto/remoteworker"
@@ -256,18 +257,21 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 
 	var virtualExecutionDuration time.Duration
 	var resultStatusCode codes.Code
-	result := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferenceMessagePatcher[dag.ObjectContentsWalker]) *model_command_pb.ResultBuilder {
+	result := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferencePatcher[dag.ObjectContentsWalker]) *model_command_pb.ResultBuilder {
 		// Fetch the Command message, so that we know the arguments
 		// and environment variables of the process to spawn.
 		result := &model_command_pb.ResultBuilder{}
+		workerID := make([]protorecord.Built[model_command_pb.WorkerIdPropertyView], 0, len(e.workerID))
 		for _, key := range slices.Sorted(maps.Keys(e.workerID)) {
-			result.AddWorkerId(
+			workerID = append(
+				workerID,
 				(&model_command_pb.WorkerIdPropertyBuilder{}).
 					SetKey(key).
 					SetValue(e.workerID[key]).
 					Build(),
 			)
 		}
+		result.SetWorkerId(protorecord.BuildRepeatedMessage(workerID...))
 		setStatus := func(s *status.Status) {
 			resultStatusCode = s.Code()
 			result.SetStatus(wellknown.NewStatusBuilderFromProto(s.Proto()).Build())
@@ -319,7 +323,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.Command_ArgumentNodeView](),
+					model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_command_pb.Command_ArgumentNodeView]](),
 				),
 			),
 			argumentsRoot,
@@ -344,7 +348,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-					model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.EnvironmentVariableListView](),
+					model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_command_pb.EnvironmentVariableListView]](),
 				),
 			),
 			environmentVariablesRoot,
@@ -570,9 +574,11 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		// Attach the exit code or execution error.
 		if runErr == nil {
 			result.SetExitCode(runResponse.ExitCode)
+			auxiliaryMetadata := make([]protorecord.Built[wellknown.AnyView], 0, len(runResponse.ResourceUsage))
 			for _, usage := range runResponse.ResourceUsage {
-				result.AddAuxiliaryMetadata(wellknown.NewAnyBuilderFromProto(usage).Build())
+				auxiliaryMetadata = append(auxiliaryMetadata, wellknown.NewAnyBuilderFromProto(usage).Build())
 			}
+			result.SetAuxiliaryMetadata(protorecord.BuildRepeatedMessage(auxiliaryMetadata...))
 		} else {
 			setError(util.StatusWrap(runErr, "Failed to run command"))
 		}
@@ -583,7 +589,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 
 		// Capture logs and output files.
 		outputs := &model_command_pb.OutputsBuilder{}
-		outputsPatcher := model_core.NewReferenceMessagePatcher[dag.ObjectContentsWalker]()
+		outputsPatcher := model_core.NewReferencePatcher[dag.ObjectContentsWalker]()
 
 		var logSizesBytes []uint64
 		if serverLogs, err := buildDirectory.LookupChild(serverLogsDirectoryComponent); err != nil {
@@ -597,6 +603,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			// directory as logs. LookupAllChildren() returns
 			// files in alphabetical order, which is the order
 			// in which logs need to be stored.
+			var logs []protorecord.Built[model_command_pb.LogView]
 			for _, file := range serverLogsFiles {
 				name := file.Name.String()
 				contents, isRegularFile, err := captureLog(ctx, file.Child, writableFileUploadDelayChan, fileCreationParameters)
@@ -610,14 +617,16 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				log := (&model_command_pb.LogBuilder{}).SetName(name)
 				var sizeBytes uint64
 				if contents.Message.IsSet() {
-					sizeBytes = model_filesystem.GetFileContentsStats(protorecord.ToView(contents.Message)).GetTotalSizeBytes()
+					topLevelContents, _ := model_core.SortAndSetReferences(contents)
+					sizeBytes = model_filesystem.GetFileContentsStats(topLevelContents.Message).GetTotalSizeBytes()
 					log.SetContents(contents.Merge(outputsPatcher))
 				} else {
 					contents.Discard()
 				}
 				logSizesBytes = append(logSizesBytes, sizeBytes)
-				outputs.AddLogs(log.Build())
+				logs = append(logs, log.Build())
 			}
+			outputs.SetLogs(protorecord.BuildRepeatedMessage(logs...))
 		}
 
 		if pattern, err := spill.Get(ctx, commandReader, command, model_command_pb.CommandView.GetOutputPathPattern); err != nil {
@@ -651,7 +660,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 									parsedObjectPoolIngester,
 									model_parser.NewChainedObjectParser(
 										model_parser.NewEncodedObjectParser[object.LocalReference](actionEncoder),
-										model_parser.NewProtoListObjectParser[object.LocalReference, model_command_pb.PathPattern_ChildNodeView](),
+										model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_command_pb.PathPattern_ChildNodeView]](),
 									),
 								),
 								writableFileUploadDelay: writableFileUploadDelayChan,
@@ -665,7 +674,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 					)
 				})
 				if err := group.Wait(); err == nil {
-					model_filesystem.AddCreatedDirectoryEntries(&outputRoot, outputsPatcher, outputs.AddOutputRoot)
+					model_filesystem.SetCreatedDirectoryEntries(&outputRoot, outputsPatcher, outputs.SetOutputRoot)
 				} else {
 					setError(util.StatusWrap(err, "Failed to capture output root"))
 				}
@@ -676,7 +685,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			// Action has one or more outputs. Upload them and
 			// attach a reference to the result message.
 			if createdObject, err := model_core.MarshalAndEncodeDeterministic(
-				model_core.NewPatchedMessage[protorecord.MessageBuilder](builtOutputs, outputsPatcher),
+				model_core.NewPatchedMessage[protorecord.PayloadBuilder](builtOutputs, outputsPatcher),
 				referenceFormat,
 				directoryEncoder,
 			); err != nil {
@@ -695,9 +704,11 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 				// TODO: Capture timing information if
 				// supported by the runner.
 				if slices.ContainsFunc(logSizesBytes, func(sizeBytes uint64) bool { return sizeBytes > 0 }) {
-					result.AddLogTimings((&model_command_pb.LogTimingBuilder{}).
-						SetTotalDelay((&wellknown.DurationBuilder{}).Build()).
-						SetLogSizesBytes(logSizesBytes).Build())
+					result.SetLogTimings(protorecord.BuildRepeatedMessage(
+						(&model_command_pb.LogTimingBuilder{}).
+							SetTotalDelay((&wellknown.DurationBuilder{}).Build()).
+							SetLogSizesBytes(protorecord.BuildRepeatedInt[uint64](logSizesBytes...)).Build(),
+					))
 				}
 			}
 		}
@@ -748,7 +759,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 type prepopulatedCapturableDirectoryOptions struct {
 	context                    context.Context
 	pathPatternReader          model_parser.MessageObjectReader[object.LocalReference, model_command_pb.PathPatternView]
-	pathPatternChildListReader model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_command_pb.PathPattern_ChildNodeView]]
+	pathPatternChildListReader model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_command_pb.PathPattern_ChildNodeView]]
 
 	writableFileUploadDelay <-chan struct{}
 	fileCreationParameters  *model_filesystem.FileCreationParameters

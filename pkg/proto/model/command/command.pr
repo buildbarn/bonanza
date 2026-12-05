@@ -2,7 +2,7 @@ package bonanza.model.command;
 
 import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.pr";
 import "google/protobuf/any.proto";
@@ -185,7 +185,7 @@ message LogTiming {
   // If set, this element is a parent, and the elements belonging to the
   // subtree are stored in a separate object.
   bonanza.model.core.DecodableReference parent_reference = 3
-      [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.command.LogTiming }];
+      [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.command.LogTiming> }];
 }
 
 message Action {

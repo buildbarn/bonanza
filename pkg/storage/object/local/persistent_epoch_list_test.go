@@ -186,3 +186,35 @@ func TestPersistentEpochListOutOfOrderWrites(t *testing.T) {
 	require.True(t, ok)
 	require.True(t, epochStateA.IsValidLocation(0, 100))
 }
+
+func TestPersistentEpochListDiscardAllEpochs(t *testing.T) {
+	// Regression test: if DiscardUpToLocation() discards all
+	// epochs (e.g., because a corrupted object was detected by a
+	// concurrent read), pruneStaleEpochs() used to index past the
+	// end of the list of epochs, causing a panic.
+	el := local.NewPersistentEpochList(
+		/* maximumLocationSpan = */ 1000,
+		random.NewFastSingleThreadedGenerator(),
+		/* leaseTracking = */ nil,
+		pb.PersistentState_builder{
+			MinimumEpochId:  1,
+			MinimumLocation: 0,
+		}.Build(),
+	)
+
+	// Write an object covering locations [0, 100).
+	require.NoError(t, el.FinalizeWriteUpToLocation(100))
+	_, epochID1 := el.GetCurrentEpochState()
+
+	// Detect corruption of an object covering locations [100,
+	// 500), discarding all epochs.
+	el.DiscardUpToLocation(500)
+
+	// Finalizing a write that ended before the discarded location
+	// must leave the EpochList with a usable current epoch.
+	require.NoError(t, el.FinalizeWriteUpToLocation(200))
+	epochState, epochID2 := el.GetCurrentEpochState()
+	require.NotEqual(t, epochID1, epochID2)
+	require.Equal(t, uint64(500), epochState.MinimumLocation)
+	require.Equal(t, uint64(500), epochState.MaximumLocation)
+}

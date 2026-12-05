@@ -48,7 +48,7 @@ func TestStorageBackedMutableProtoStore(t *testing.T) {
 			0xa8, 0x97, 0x1d, 0x97, 0x1d, 0x60, 0x75, 0x39,
 		},
 		messageObjectReader,
-		func(b *model_initialsizeclass_pb.PreviousExecutionStatsBuilder) protorecord.MessageBuilder { return b },
+		func(b *model_initialsizeclass_pb.PreviousExecutionStatsBuilder) protorecord.PayloadBuilder { return b },
 		func(b *model_initialsizeclass_pb.PreviousExecutionStatsBuilder) *model_initialsizeclass_pb.PreviousExecutionStatsBuilder {
 			clone := *b
 			return &clone

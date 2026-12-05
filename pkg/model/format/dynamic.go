@@ -38,7 +38,7 @@ func descriptorType(descriptor reflection.MessageDescriptor) protorecord.Built[m
 	if err != nil {
 		panic(fmt.Sprintf("invalid type of message %s: %s", descriptor.FullName(), err))
 	}
-	return protorecord.EmbedVerbatim(t)
+	return protorecord.NewEmbedded(t, func(int) *int { panic("message types cannot contain links") })
 }
 
 // NewDynamicFromName creates a Dynamic for a message type, which is
@@ -65,45 +65,8 @@ func (f Dynamic) Unmarshal(data []byte, degree int) (reflection.DynamicMessage, 
 	return m, nil
 }
 
-// NewMarshaler converts a message to a MessageBuilder that yields the
+// NewMarshaler converts a message to a PayloadBuilder that yields the
 // message in marshaled form.
-func (Dynamic) NewMarshaler(value reflection.DynamicMessage) protorecord.MessageBuilder {
+func (Dynamic) NewMarshaler(value reflection.DynamicMessage) protorecord.PayloadBuilder {
 	return protorecord.BuildBytes(value.Raw())
-}
-
-// DynamicList is an Unmarshaler for payloads containing a list of
-// messages, whose type is only known at runtime. Messages are accessed
-// using reflection.DynamicMessage.
-type DynamicList struct {
-	descriptor reflection.MessageDescriptor
-}
-
-var _ Unmarshaler[[]reflection.DynamicMessage] = DynamicList{}
-
-// NewDynamicList creates a DynamicList for a given message type.
-func NewDynamicList(descriptor reflection.MessageDescriptor) DynamicList {
-	return DynamicList{descriptor: descriptor}
-}
-
-// Format returns the format of the payloads.
-func (f DynamicList) Format() Format {
-	return NewProtoListFormat(descriptorType(f.descriptor))
-}
-
-// Unmarshal validates a list of messages and provides access to their
-// contents.
-func (f DynamicList) Unmarshal(data []byte, degree int) ([]reflection.DynamicMessage, error) {
-	elements, err := protorecord.ListElements(data)
-	if err != nil {
-		return nil, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to parse list")
-	}
-	messages := make([]reflection.DynamicMessage, 0, len(elements))
-	for i, element := range elements {
-		m, err := reflection.ParseDynamicMessage(f.descriptor, element, degree)
-		if err != nil {
-			return nil, util.StatusWrapfWithCode(err, codes.InvalidArgument, "Failed to parse element %d", i)
-		}
-		messages = append(messages, m)
-	}
-	return messages, nil
 }

@@ -4,7 +4,6 @@ import (
 	"container/heap"
 	"context"
 	"errors"
-	"slices"
 
 	"bonanza.build/pkg/ds"
 	"bonanza.build/pkg/encoding/protorecord"
@@ -35,11 +34,11 @@ type packageTargetsCursor[TReference any] struct {
 // packageTargetsList is a list of entries in a B-tree of targets,
 // together with the index of the next entry to process.
 type packageTargetsList[TReference any] struct {
-	targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]
+	targets model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], TReference]
 	next    int
 }
 
-func newPackageTargetsList[TReference any](targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]) packageTargetsList[TReference] {
+func newPackageTargetsList[TReference any](targets model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], TReference]) packageTargetsList[TReference] {
 	return packageTargetsList[TReference]{
 		targets: model_core.Nested(targets, targets.Message),
 	}
@@ -51,7 +50,7 @@ func (l *packageTargetsList[TReference]) isExhausted() bool {
 
 // newPackageTargetsCursor creates a cursor for traversing a non-empty
 // B-tree of targets.
-func newPackageTargetsCursor[TReference any](targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]) (*packageTargetsCursor[TReference], error) {
+func newPackageTargetsCursor[TReference any](targets model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], TReference]) (*packageTargetsCursor[TReference], error) {
 	pc := &packageTargetsCursor[TReference]{
 		lists: []packageTargetsList[TReference]{newPackageTargetsList(targets)},
 	}
@@ -81,7 +80,7 @@ func (pc *packageTargetsCursor[TReference]) head() model_core.Message[model_anal
 // advance removes the entry that is to be processed next. If the entry
 // is a parent node, its children may be provided, so that they are
 // processed instead. It returns false if no entries remain.
-func (pc *packageTargetsCursor[TReference]) advance(children model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]) (bool, error) {
+func (pc *packageTargetsCursor[TReference]) advance(children model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], TReference]) (bool, error) {
 	pc.lists[len(pc.lists)-1].next++
 	if !children.Message.IsEmpty() {
 		pc.lists = append(pc.lists, newPackageTargetsList(children))
@@ -111,7 +110,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 
 	packageValue := e.GetPackageValue((&model_analysis_pb.Package_KeyBuilder{}).
 		SetLabel(key.GetPackage()).
-		SetMacroInstanceName(key.GetMacroInstanceName()))
+		SetMacroInstanceName(protorecord.NewEmbedded(key.GetMacroInstanceName(), noReferences)))
 	if !packageValue.IsSet() || !gotAnalysisEncoders {
 		return PatchedPackageTargetsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -120,7 +119,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 	// macro instance itself, and for all targets declared by the
 	// macro instances it declares.
 	var cursors packageTargetsCursorHeap[TReference]
-	addCursor := func(targets model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]) error {
+	addCursor := func(targets model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], TReference]) error {
 		if !targets.Message.IsEmpty() {
 			cursor, err := newPackageTargetsCursor(targets)
 			if err != nil {
@@ -145,7 +144,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 		}
 		macroInstanceTargets := e.GetPackageTargetsValue((&model_analysis_pb.PackageTargets_KeyBuilder{}).
 			SetPackage(key.GetPackage()).
-			SetMacroInstanceName(append(slices.Clip(key.GetMacroInstanceName()), entry.Message.GetNameSuffix())).
+			SetMacroInstanceName(protorecord.BuildRepeatedString(append(key.GetMacroInstanceName().ToSlice(), entry.Message.GetNameSuffix())...)).
 			SetExcludeFinalizers(key.GetExcludeFinalizers()))
 		if !macroInstanceTargets.IsSet() {
 			missingDependencies = true
@@ -165,12 +164,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 		// Only a single list of targets is non-empty, meaning it
 		// can be returned as is.
 		targets := cursors.Slice[0].lists[0].targets
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		patcher := model_core.NewReferencePatcher[TMetadata]()
 		createMetadata := model_core.NewExistingObjectMetadataCreator(targets.OutgoingReferences, e)
 		value := &model_analysis_pb.PackageTargets_ValueBuilder{}
-		for target := range targets.Message.Values() {
-			value.AddTargets(model_core.EmbedView(patcher, model_core.Nested(targets, target), createMetadata))
-		}
+		value.SetTargets(model_core.EmbedView(patcher, targets, createMetadata))
 		return model_core.NewPatchedMessage(value, patcher), nil
 	}
 
@@ -183,7 +180,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 	for cursors.Len() > 0 {
 		cursor := heap.Pop(&cursors).(*packageTargetsCursor[TReference])
 		entry := cursor.head()
-		var children model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference]
+		var children model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], TReference]
 		switch entry.Message.WhichLevel() {
 		case model_core_btree_pb.Node_Leaf_case:
 			node, err := btree.NewNodeFromView(targetListSummarizer{}, entry, e)
@@ -210,7 +207,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputePackageTargetsValue(ctx con
 				// Subtree overlaps with other lists.
 				// Merge its children.
 				var err error
-				children, err = model_parser.Dereference(ctx, analysisReaders.PackageValueTarget, model_core.Nested(entry, parent.GetReference()))
+				children, err = model_parser.DereferenceList(
+					ctx,
+					analysisReaders.PackageValueTarget,
+					model_core.Nested(entry, parent.GetReference()),
+					/* requireNonEmpty = */ true,
+				)
 				if err != nil {
 					return PatchedPackageTargetsValue[TMetadata]{}, err
 				}

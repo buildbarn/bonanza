@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -220,11 +221,11 @@ func (sd *starlarkSubruleDefinition[TReference, TMetadata]) Encode(thread *eval.
 	}
 
 	definition := &model_starlark_pb.Subrule_DefinitionBuilder{}
-	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
+	definition.SetAttrs(protorecord.BuildAll(namedAttrs.Merge(patcher)))
 	return model_core.NewPatchedMessage(
 		definition.
 			SetImplementation(implementation.Message).
-			SetSubruleIdentifiers(subruleIdentifiers),
+			SetSubruleIdentifiers(protorecord.BuildRepeatedString(subruleIdentifiers...)),
 		patcher,
 	), nil
 }

@@ -16,6 +16,7 @@ import (
 	model_evaluation_description_pb "bonanza.build/pkg/proto/model/evaluation/description"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -31,11 +32,11 @@ var analysisRegistry = func() *reflection.Registry {
 
 // analysisTestMessage creates a DynamicMessage containing the contents
 // of a builder, whose type is declared in the analysis schema.
-func analysisTestMessage(t *testing.T, fullName string, builder protorecord.MessageBuilder) reflection.DynamicMessage {
+func analysisTestMessage(t *testing.T, fullName string, builder protorecord.PayloadBuilder) reflection.DynamicMessage {
 	t.Helper()
 	descriptor, ok := analysisRegistry.FindMessageByName(fullName)
 	require.True(t, ok, fullName)
-	message, err := reflection.ParseDynamicMessage(descriptor, protorecord.Marshal(builder), protorecord.UnknownLinkTableSize)
+	message, err := reflection.ParseDynamicMessage(descriptor, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](builder))), protorecord.UnknownLinkTableSize)
 	require.NoError(t, err)
 	return message
 }
@@ -63,7 +64,7 @@ func newSyntheticMessage(t *testing.T, option reflection.Option[model_evaluation
 	message := &data.Messages[len(data.Messages)-1]
 	message.Options = []codegen.OptionData{{
 		Name:  option.Name(),
-		Value: protorecord.Marshal((&model_evaluation_description_pb.MessageDescriptionBuilder{}).SetTemplate(template)),
+		Value: util.Must(protorecord.Marshal((&model_evaluation_description_pb.MessageDescriptionBuilder{}).SetTemplate(template).Build())),
 	}}
 	raw, _, err := codegen.MarshalFileDescriptor(&data)
 	require.NoError(t, err)
@@ -104,9 +105,9 @@ func newKeyMessageDescriptor(t *testing.T, template string) reflection.MessageDe
 
 // recordField is a field of a record that is constructed by tests.
 type recordField struct {
-	number  protorecord.Number
+	number  protorecord.FieldNumber
 	payload []byte
-	kind    protorecord.LinkKind
+	layout  protorecord.FieldLayout
 }
 
 // newRecord constructs a record. Fields must be provided in increasing
@@ -114,13 +115,13 @@ type recordField struct {
 func newRecord(fields ...recordField) []byte {
 	var mask uint64
 	sizes := make([]int, 0, len(fields))
-	kinds := make([]protorecord.LinkKind, 0, len(fields))
+	layouts := make([]protorecord.FieldLayout, 0, len(fields))
 	for _, field := range fields {
 		mask |= protorecord.RecordFieldBit(field.number)
 		sizes = append(sizes, len(field.payload))
-		kinds = append(kinds, field.kind)
+		layouts = append(layouts, field.layout)
 	}
-	return protorecord.AppendRecord(nil, mask, sizes, kinds, func(dst []byte, i int) []byte {
+	return protorecord.AppendRecord(nil, mask, sizes, layouts, func(dst []byte, i int) []byte {
 		return append(dst, fields[i].payload...)
 	})
 }
@@ -166,7 +167,7 @@ func TestDescribeKey(t *testing.T) {
 		description, ok, err := model_evaluation.DescribeKey(analysisTestMessage(t, model_format.TypeName((model_analysis_pb.HttpFileContents_KeyView{}).Type()),
 			(&model_analysis_pb.HttpFileContents_KeyBuilder{}).SetFetchOptions(
 				(&model_analysis_pb.HttpFetchOptionsBuilder{}).SetTarget(
-					(&model_fetch_pb.TargetBuilder{}).AddUrls("https://example.com/a").AddUrls("https://example.org/a").Build(),
+					(&model_fetch_pb.TargetBuilder{}).SetUrls(protorecord.BuildRepeatedString("https://example.com/a", "https://example.org/a")).Build(),
 				).Build(),
 			)))
 		require.NoError(t, err)
@@ -195,7 +196,7 @@ func TestDescribeKey(t *testing.T) {
 		messageDescriptor := newKeyMessageDescriptor(t, "{{{label}}} [{names}] {color} {nested.value}")
 		key, err := reflection.ParseDynamicMessage(messageDescriptor, newRecord(
 			recordField{number: 1, payload: []byte("a")},
-			recordField{number: 2, payload: newStringList("b", "c"), kind: protorecord.LinkKindList},
+			recordField{number: 2, payload: newStringList("b", "c"), layout: protorecord.FieldLayoutListOfFlaggedElements},
 			recordField{number: 3, payload: protorecord.AppendInt(nil, 1)},
 			recordField{number: 4, payload: newRecord(recordField{number: 1, payload: []byte("d")})},
 		), protorecord.UnknownLinkTableSize)
@@ -260,7 +261,7 @@ func newProgressMessageDescriptor(t *testing.T, template string, fields []codege
 	}, model_evaluation_pb.EvaluationFileDescriptor, model_core_pb.CoreFileDescriptor)
 }
 
-func progressCounterField(t *testing.T, name string, number protorecord.Number, repeated bool) codegen.FieldDescriptorData {
+func progressCounterField(t *testing.T, name string, number protorecord.FieldNumber, repeated bool) codegen.FieldDescriptorData {
 	return codegen.FieldDescriptorData{
 		JSONName:  name,
 		Number:    number,
@@ -333,7 +334,7 @@ func TestDescribeProgress(t *testing.T) {
 		})
 		counter := (&model_evaluation_pb.ProgressCounterBuilder{}).SetCurrent(3).SetTotal(10)
 		progress, err := reflection.ParseDynamicMessage(messageDescriptor, newRecord(
-			recordField{number: 1, payload: protorecord.Marshal(counter)},
+			recordField{number: 1, payload: util.Must(protorecord.Marshal(counter.Build()))},
 		), protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
 

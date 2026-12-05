@@ -51,10 +51,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 		referenceFormat,
 		e,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersValue.Message.GetDirectoryCreationParameters())).
-			SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersValue.Message.GetFileCreationParameters())).
 			SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()).
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
+		model_core.Nested(directoryCreationParametersValue, directoryCreationParametersValue.Message.GetDirectoryCreationParameters()),
+		model_core.Nested(fileCreationParametersValue, fileCreationParametersValue.Message.GetFileCreationParameters()),
 		newPlainArgumentList[TMetadata]("pwd"),
 		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
@@ -71,7 +71,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 		return PatchedStableInputRootPathValue[TMetadata]{}, fmt.Errorf("failed to create command: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.PayloadBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(ctx, e)
 		if err != nil {
 			return nil, err
@@ -92,7 +92,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStableInputRootPathValue(ct
 	}
 
 	// Invoke "pwd".
-	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
+	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
 		actionReference, err := patcher.CaptureAndAddDecodableReference(ctx, createdAction, e)
 		if err != nil {
 			return nil, err

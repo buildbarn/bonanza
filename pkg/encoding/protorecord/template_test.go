@@ -4,7 +4,9 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
+	"bonanza.build/pkg/proto/encoding/protorecord/testlinks"
 	"bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	"bonanza.build/pkg/proto/encoding/protorecord/testtemplates"
 
@@ -14,7 +16,7 @@ import (
 
 // countLeaves counts the leaves of a tree. As it is generic, it can be
 // used for any instance of template Tree.
-func countLeaves[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]](tree testtemplates.TreeView[TLeaf, TSummary]) int {
+func countLeaves[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]](tree testtemplates.TreeView[TLeaf, TSummary]) int {
 	switch tree.WhichLevel() {
 	case testtemplates.Tree_Leaf_case:
 		return 1
@@ -45,34 +47,27 @@ func TestTemplate(t *testing.T) {
 	tree := (&testtemplates.ScalarsTreeBuilder{}).
 		SetParent(
 			(&testtemplates.ScalarsTree_ParentBuilder{}).
-				AddChildren(leaf("a")).
-				AddChildren(
-					(&testtemplates.ScalarsTreeBuilder{}).
-						SetParent(
-							(&testtemplates.ScalarsTree_ParentBuilder{}).
-								AddChildren(leaf("b")).
-								AddChildren(leaf("c")).
-								SetSummary(annotation("b-c")).
-								Build(),
-						).
-						Build(),
-				).
+				SetChildren(protorecord.BuildRepeatedMessage(leaf("a"), (&testtemplates.ScalarsTreeBuilder{}).
+					SetParent(
+						(&testtemplates.ScalarsTree_ParentBuilder{}).
+							SetChildren(protorecord.BuildRepeatedMessage(leaf("b"), leaf("c"))).
+							SetSummary(annotation("b-c")).
+							Build(),
+					).
+					Build())).
 				SetSummary(annotation("a-c")).
-				SetLink((&testmessages.LinkBuilder{}).SetIndex(0).Build()).
+				SetLink(new(testlinks.Link(0))).
 				Build(),
 		).
-		AddAllLeaves(scalars("a")).
-		AddAllLeaves(scalars("b")).
+		SetAllLeaves(protorecord.BuildRepeatedMessage(scalars("a"), scalars("b"))).
 		Build()
 
 	container := (&testtemplates.ContainerBuilder{}).
 		SetTree(tree).
-		AddPairs(
-			(&testtemplates.PairBuilder[testmessages.ScalarsView, testtemplates.ScalarsTreeView]{}).
-				SetFirst(scalars("first")).
-				SetSecond(leaf("second")).
-				Build(),
-		).
+		SetPairs(protorecord.BuildRepeatedMessage((&testtemplates.PairBuilder[testmessages.ScalarsView, testtemplates.ScalarsTreeView]{}).
+			SetFirst(scalars("first")).
+			SetSecond(leaf("second")).
+			Build())).
 		SetNestedPair(
 			(&testtemplates.PairBuilder[
 				testtemplates.Container_AnnotationPairView,
@@ -88,7 +83,7 @@ func TestTemplate(t *testing.T) {
 		).
 		SetPlain(scalars("plain")).
 		Build()
-	data := protorecord.Marshal(container)
+	data := util.Must(protorecord.Marshal(container))
 
 	t.Run("Accessors", func(t *testing.T) {
 		v, err := protorecord.Parse[testtemplates.ContainerView](data, 1)
@@ -101,7 +96,9 @@ func TestTemplate(t *testing.T) {
 		require.Equal(t, testtemplates.Tree_Parent_case, tree.WhichLevel())
 		parent := tree.GetParent()
 		require.Equal(t, "a-c", parent.GetSummary().GetText())
-		require.Equal(t, uint32(0), parent.GetLink().GetIndex())
+		link, ok := parent.GetLink()
+		require.True(t, ok)
+		require.Equal(t, testlinks.Link(0), link)
 		require.Equal(t, "a", parent.GetChildren().At(0).GetLeaf().GetString_())
 		require.Equal(t, "c", parent.GetChildren().At(1).GetParent().GetChildren().At(1).GetLeaf().GetString_())
 
@@ -165,12 +162,11 @@ func TestTemplate(t *testing.T) {
 		// Fields whose type is a type parameter should be
 		// validated against the schema of the type argument.
 		// Field 1 of Annotation is a string, while it is a
-		// boolean for Scalars.
-		data := protorecord.Marshal(
-			(&testtemplates.TreeBuilder[testmessages.AnnotationView, testmessages.AnnotationView]{}).
-				SetLeaf(annotation("not a boolean")).
-				Build(),
-		)
+		// boolean for Scalars. Booleans are stored as bitmasks,
+		// which never end with a zero byte.
+		data := util.Must(protorecord.Marshal((&testtemplates.TreeBuilder[testmessages.AnnotationView, testmessages.AnnotationView]{}).
+			SetLeaf(annotation("not a boolean\x00")).
+			Build()))
 		_, err := protorecord.Parse[testtemplates.TreeView[testmessages.AnnotationView, testmessages.AnnotationView]](data, 0)
 		require.NoError(t, err)
 		_, err = protorecord.Parse[testtemplates.ScalarsTreeView](data, 0)
@@ -182,12 +178,12 @@ func TestTemplate(t *testing.T) {
 		// type argument should be detected. Field 4 of Scalars
 		// is unknown to Annotation.
 		unknownAnnotation := util.Must(protorecord.Parse[testmessages.AnnotationView](
-			protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetInt64(5).Build()),
+			util.Must(protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetInt64(5).Build())),
 			0,
 		))
 		pair := (&testtemplates.PairBuilder[testmessages.ScalarsView, testmessages.AnnotationView]{}).
 			SetFirst(scalars("first")).
-			SetSecond(protorecord.EmbedVerbatim(unknownAnnotation)).
+			SetSecond(protorecordtest.EmbedWithSameLinks(unknownAnnotation)).
 			Build()
 		_, err := protorecord.NewKey(pair)
 		require.EqualError(t, err, "message contains fields that are unknown to the schema")

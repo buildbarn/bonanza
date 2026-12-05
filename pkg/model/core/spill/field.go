@@ -15,9 +15,9 @@ import (
 // values are stored inline or spilled. Instances can be created using
 // NewField() and NewListField().
 type Field[TBuilderPtr any, TOuterView any, TMetadata model_core.ReferenceMetadata] interface {
-	getValue() protorecord.BuiltPayload
-	getPatcher() *model_core.ReferenceMessagePatcher[TMetadata]
-	getFieldNumber() protorecord.Number
+	getValue() protorecord.Built[[]byte]
+	getPatcher() *model_core.ReferencePatcher[TMetadata]
+	getFieldNumber() protorecord.FieldNumber
 	getInlineSizeBytes() int
 	setInline(b TBuilderPtr)
 	setSpilled(b TBuilderPtr, reference protorecord.Built[model_core_pb.DecodableReferenceView])
@@ -31,10 +31,10 @@ type field[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 	},
-	TOuterView messagetype.MessageView[TOuterView],
-	TInnerView messagetype.MessageView[TInnerView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TInnerView messagetype.TemplateArgument[TInnerView],
 	TMetadata model_core.ReferenceMetadata,
 ] struct {
 	setter func(TBuilderPtr, protorecord.Built[model_core_spill_pb.SpillableView[TOuterView, TInnerView]]) TBuilderPtr
@@ -53,10 +53,10 @@ func NewField[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 	},
-	TOuterView messagetype.MessageView[TOuterView],
-	TInnerView messagetype.MessageView[TInnerView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TInnerView messagetype.TemplateArgument[TInnerView],
 	TMetadata model_core.ReferenceMetadata,
 ](
 	setter func(TBuilderPtr, protorecord.Built[model_core_spill_pb.SpillableView[TOuterView, TInnerView]]) TBuilderPtr,
@@ -75,8 +75,8 @@ func NewField[
 
 // NewListField creates a Field for a field whose type is an instance of
 // the bonanza.model.core.spill.SpillableList alias, which is typically
-// used to store the root of a B-tree. The elements of the list are
-// provided, and are wrapped in a list by NewListField.
+// used to store the root of a B-tree. The list of elements is provided,
+// and is wrapped in a List message by NewListField.
 //
 // If the list is empty, the field is left unset, so that empty lists
 // are always encoded the same way.
@@ -84,16 +84,16 @@ func NewListField[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 	},
-	TOuterView messagetype.MessageView[TOuterView],
-	TElementView messagetype.MessageView[TElementView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TElementView messagetype.TemplateArgument[TElementView],
 	TMetadata model_core.ReferenceMetadata,
 ](
 	setter func(TBuilderPtr, protorecord.Built[model_core_spill_pb.SpillableListView[TOuterView, TElementView]]) TBuilderPtr,
-	elements model_core.PatchedMessage[[]protorecord.Built[TElementView], TMetadata],
+	elements model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[TElementView]], TMetadata],
 ) Field[TBuilderPtr, TOuterView, TMetadata] {
-	if len(elements.Message) == 0 {
+	if !elements.Message.IsSet() {
 		// An empty list can't contain any references, meaning
 		// its patcher does not need to be discarded.
 		return noField[TBuilderPtr, TOuterView, TMetadata]{}
@@ -107,15 +107,15 @@ func NewListField[
 	}
 }
 
-func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getValue() protorecord.BuiltPayload {
-	return f.value.Message.BuiltPayload
+func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getValue() protorecord.Built[[]byte] {
+	return f.value.Message.Untyped()
 }
 
-func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getPatcher() *model_core.ReferenceMessagePatcher[TMetadata] {
+func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getPatcher() *model_core.ReferencePatcher[TMetadata] {
 	return f.value.Patcher
 }
 
-func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getFieldNumber() protorecord.Number {
+func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getFieldNumber() protorecord.FieldNumber {
 	return protorecord.FieldNumberForSetter(f.setter)
 }
 
@@ -123,7 +123,7 @@ func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getFie
 // stored inline, not including the size of the value's outgoing
 // references.
 func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) getInlineSizeBytes() int {
-	return f.newInline().SizeBytes()
+	return int(f.newInline().SizeBytes())
 }
 
 func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) setInline(b TBuilderPtr) {
@@ -146,15 +146,15 @@ func (f *field[TBuilder, TBuilderPtr, TOuterView, TInnerView, TMetadata]) newInl
 // value. As their values are not set, Build() leaves them unset.
 type noField[TBuilderPtr any, TOuterView any, TMetadata model_core.ReferenceMetadata] struct{}
 
-func (noField[TBuilderPtr, TOuterView, TMetadata]) getValue() protorecord.BuiltPayload {
-	return protorecord.BuiltPayload{}
+func (noField[TBuilderPtr, TOuterView, TMetadata]) getValue() protorecord.Built[[]byte] {
+	return protorecord.Built[[]byte]{}
 }
 
-func (noField[TBuilderPtr, TOuterView, TMetadata]) getPatcher() *model_core.ReferenceMessagePatcher[TMetadata] {
+func (noField[TBuilderPtr, TOuterView, TMetadata]) getPatcher() *model_core.ReferencePatcher[TMetadata] {
 	return nil
 }
 
-func (noField[TBuilderPtr, TOuterView, TMetadata]) getFieldNumber() protorecord.Number {
+func (noField[TBuilderPtr, TOuterView, TMetadata]) getFieldNumber() protorecord.FieldNumber {
 	panic("field without a value is not set by Build()")
 }
 

@@ -3,6 +3,7 @@ package starlark_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
 	model_core "bonanza.build/pkg/model/core"
@@ -40,10 +41,10 @@ func TestRepositoryRuleReference(t *testing.T) {
 		return model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
 			SetRepositoryRule((&model_starlark_pb.RepositoryRuleBuilder{}).
 				SetDefinition((&model_starlark_pb.RepositoryRule_DefinitionBuilder{}).
-					AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+					SetAttrs(protorecord.BuildRepeatedMessage((&model_starlark_pb.NamedAttrBuilder{}).
 						SetName("value").
 						SetAttr((&model_starlark_pb.AttrBuilder{}).
-							SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()).Build()).Build()).Build()))), nil
+							SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()).Build())).Build()).Build()))), nil
 	}))
 	repoRegistrar := model_starlark.NewRepoRegistrar[model_core.NoopReferenceMetadata]()
 	thread.SetLocal(model_starlark.RepoRegistrarKey, repoRegistrar)

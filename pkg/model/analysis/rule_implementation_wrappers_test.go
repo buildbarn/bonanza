@@ -3,6 +3,7 @@ package analysis_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -25,16 +26,16 @@ func TestRuleImplementationWrappers(t *testing.T) {
 				SetAspectIdentifier("@@rules+//:wrappers.bzl%aspect_wrapper"))))
 	}
 
-	newFunction := func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], name string) *model_starlark_pb.FunctionBuilder {
+	newFunction := func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], name string) *model_starlark_pb.FunctionBuilder {
 		return (&model_starlark_pb.FunctionBuilder{}).
 			SetFilename("@@rules+//:wrappers.bzl").
-			AddNamePath((&model_starlark_pb.Function_NameBuilder{}).
-				SetName(name).Build())
+			SetNamePath(protorecord.BuildRepeatedMessage((&model_starlark_pb.Function_NameBuilder{}).
+				SetName(name).Build()))
 	}
 	expectGlobal := func(e *MockRuleImplementationWrappersEnvironmentForTesting, identifier, name string) {
 		message := model_core.Message[*model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder, model_core.CreatedObjectTree]{}
 		if name != "" {
-			message = newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder {
+			message = newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder {
 				return (&model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder{}).
 					SetGlobal((&model_starlark_pb.ValueBuilder{}).
 						SetFunction(newFunction(patcher, name).Build()).Build())
@@ -68,7 +69,7 @@ func TestRuleImplementationWrappers(t *testing.T) {
 
 		value, err := bct.computer.ComputeRuleImplementationWrappersValue(ctx, testBuilderView[model_analysis_pb.RuleImplementationWrappers_KeyView](&model_analysis_pb.RuleImplementationWrappers_KeyBuilder{}), e)
 		require.NoError(t, err)
-		requireEqualPatchedBuilders(t, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.RuleImplementationWrappers_ValueBuilder {
+		requireEqualPatchedBuilders(t, func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.RuleImplementationWrappers_ValueBuilder {
 			return (&model_analysis_pb.RuleImplementationWrappers_ValueBuilder{}).
 				SetRule(newFunction(patcher, "rule_wrapper").Build()).
 				SetSubrule(newFunction(patcher, "subrule_wrapper").Build()).

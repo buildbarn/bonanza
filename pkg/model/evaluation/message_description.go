@@ -200,7 +200,7 @@ func findProgressCounter(messageDescriptor reflection.MessageDescriptor, path []
 		}
 		// Message types embedded in this one are checked
 		// recursively below.
-		if fieldMessageDescriptor.IsLink() || fieldMessageDescriptor.IsLinkSet() {
+		if fieldMessageDescriptor.IsLink() {
 			return fmt.Errorf("field %s is of type %s, which refers to objects", describeField(fieldDescriptor), fieldMessageDescriptor.FullName())
 		}
 		if fieldDescriptor.IsList() {
@@ -311,7 +311,7 @@ func getProgressCounter(message reflection.DynamicMessage) model_evaluation_pb.P
 		return model_evaluation_pb.ProgressCounterView{}
 	}
 	// Progress counters don't contain any links.
-	counter, err := protorecord.Parse[model_evaluation_pb.ProgressCounterView](message.Raw(), 0)
+	counter, err := (model_evaluation_pb.ProgressCounterView{}).Parse(message.Region(), protorecord.DefaultMaximumDepth, 0)
 	if err != nil {
 		return model_evaluation_pb.ProgressCounterView{}
 	}
@@ -324,9 +324,9 @@ func formatMessageDescriptionScalar(fieldDescriptor reflection.FieldDescriptor, 
 	switch fieldDescriptor.Kind() {
 	case reflection.BoolKind:
 		return strconv.FormatBool(value.Bool())
-	case reflection.Int32Kind, reflection.Sint32Kind, reflection.Int64Kind, reflection.Sint64Kind, reflection.Sfixed32Kind, reflection.Sfixed64Kind:
+	case reflection.Int32Kind, reflection.Sint32Kind, reflection.Int64Kind, reflection.Sint64Kind:
 		return strconv.FormatInt(value.Int(), 10)
-	case reflection.Uint32Kind, reflection.Uint64Kind, reflection.Fixed32Kind, reflection.Fixed64Kind:
+	case reflection.Uint32Kind, reflection.Uint64Kind:
 		return strconv.FormatUint(value.Uint(), 10)
 	case reflection.EnumKind:
 		if enumValue, ok := fieldDescriptor.Enum().ValueByNumber(value.Enum()); ok {

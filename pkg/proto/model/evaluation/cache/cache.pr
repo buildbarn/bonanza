@@ -3,7 +3,7 @@ package bonanza.model.evaluation.cache;
 import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/chunking/chunking.proto";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 import "bonanza.build/pkg/proto/model/evaluation/evaluation.pr";
 import "bonanza.build/pkg/proto/model/tag/tag.proto";

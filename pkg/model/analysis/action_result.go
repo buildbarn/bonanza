@@ -15,7 +15,7 @@ import (
 func (baseComputer[TReference, TMetadata]) ComputeActionResultValue(ctx context.Context, key model_core.Message[model_analysis_pb.ActionResult_KeyView, TReference], e ActionResultEnvironment[TReference, TMetadata]) (PatchedActionResultValue[TMetadata], error) {
 	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
 	rawActionResultValue := e.GetRawActionResultValue(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.RawActionResult_KeyBuilder {
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.RawActionResult_KeyBuilder {
 			return (&model_analysis_pb.RawActionResult_KeyBuilder{}).
 				SetExecuteRequest(model_core.Patch(e, model_core.Nested(key, key.Message.GetExecuteRequest())).Merge(patcher))
 		}),

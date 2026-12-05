@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -13,6 +14,47 @@ type flag struct {
 	shortName   string
 	description string
 	flagType    flagType
+}
+
+// nativeBuildOptionShortNames contains the short names of native
+// build options, using the same names as Bazel.
+var nativeBuildOptionShortNames = map[string]string{
+	"compilation_mode": "c",
+}
+
+// addNativeBuildOptions adds flags for all native build options that
+// are not declared explicitly to the "build" command, so that they are
+// converted to overrides of @bazel_tools//command_line_option build
+// settings.
+func addNativeBuildOptions(nativeBuildOptions []nativeBuildOption) {
+	declaredFlags := map[string]struct{}{}
+	for _, f := range commonFlags {
+		declaredFlags[f.longName] = struct{}{}
+	}
+	for _, c := range commands {
+		for _, f := range c.flags {
+			declaredFlags[f.longName] = struct{}{}
+		}
+	}
+
+	buildCommand := commands["build"]
+	for _, option := range nativeBuildOptions {
+		if _, ok := declaredFlags[option.name]; ok {
+			continue
+		}
+		f := flag{
+			longName:    option.name,
+			shortName:   nativeBuildOptionShortNames[option.name],
+			description: "Sets the value of @bazel_tools//command_line_option:" + option.name + ".",
+		}
+		if option.isBool {
+			f.flagType = boolBuildSettingFlagType{}
+		} else {
+			f.flagType = buildSettingFlagType{}
+		}
+		buildCommand.flags = append(buildCommand.flags, f)
+	}
+	commands["build"] = buildCommand
 }
 
 type command struct {
@@ -36,8 +78,20 @@ func toSymbolName(s string, public bool) string {
 }
 
 func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintf(os.Stderr, "Usage: %s @bazel_tools//command_line_option/BUILD\n", os.Args[0])
+		os.Exit(1)
+	}
+	nativeBuildOptions, err := loadNativeBuildOptions(os.Args[1])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to load native build options: %s\n", err)
+		os.Exit(1)
+	}
+	addNativeBuildOptions(nativeBuildOptions)
+
 	fmt.Println("package arguments")
 	fmt.Println("import (")
+	fmt.Println("\"strconv\"")
 	fmt.Println("\"strings\"")
 	fmt.Println("")
 	fmt.Println("\"bonanza.build/pkg/label\"")
@@ -171,6 +225,37 @@ func main() {
 		fmt.Printf("  c.BuildSettingOverrides = append(c.BuildSettingOverrides, override)\n")
 		fmt.Printf("}\n")
 	}
+
+	// Emit documentation of all commands and their flags, which
+	// is used to implement "bazel help".
+	fmt.Printf("// CommandNames contains the names of all supported commands, sorted\n")
+	fmt.Printf("// alphabetically.\n")
+	fmt.Printf("var CommandNames = %#v\n", slices.Sorted(maps.Keys(commands)))
+	fmt.Printf("// GetCommandFlags returns the documentation of all flags accepted by\n")
+	fmt.Printf("// a command, including those it inherits from other commands.\n")
+	fmt.Printf("func GetCommandFlags(name string) ([]FlagHelp, bool) {\n")
+	fmt.Printf("switch name {\n")
+	for _, commandName := range slices.Sorted(maps.Keys(commands)) {
+		fmt.Printf("case %#v:\n", commandName)
+		fmt.Printf("return []FlagHelp{\n")
+		var flags []flag
+		for ancestorName := commandName; ; ancestorName = commands[ancestorName].ancestor {
+			if ancestorName == "common" {
+				flags = append(flags, commonFlags...)
+				break
+			}
+			flags = append(flags, commands[ancestorName].flags...)
+		}
+		slices.SortFunc(flags, func(a, b flag) int { return strings.Compare(a.longName, b.longName) })
+		for _, f := range flags {
+			fmt.Printf("{LongName: %#v, ShortName: %#v, Description: %#v},\n", f.longName, f.shortName, f.description)
+		}
+		fmt.Printf("}, true\n")
+	}
+	fmt.Printf("default:\n")
+	fmt.Printf("return nil, false\n")
+	fmt.Printf("}\n")
+	fmt.Printf("}\n")
 
 	fmt.Printf("func newCommandByName(name string) (assignableCommand, []commandAncestor, bool) {\n")
 	fmt.Printf("switch name {")

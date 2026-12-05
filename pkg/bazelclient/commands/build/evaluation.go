@@ -13,6 +13,7 @@ import (
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	"bonanza.build/pkg/storage/object"
@@ -92,13 +93,14 @@ func (e *Evaluation) GetRequestedValue(ctx context.Context) (model_core.Message[
 		e.parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](e.evaluationEncoder),
-			model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.EvaluationsView](),
+			model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_evaluation_pb.EvaluationsView]](),
 		),
 	)
-	outcomes, err := evaluationsReader.ReadObject(ctx, *e.outcomesReference)
+	outcomesList, err := evaluationsReader.ReadObject(ctx, *e.outcomesReference)
 	if err != nil {
 		return model_core.Message[model_core_pb.OpaqueView, object.LocalReference]{}, fmt.Errorf("failed to read outcomes: %w", err)
 	}
+	outcomes := model_core.Nested(outcomesList, outcomesList.Message.GetElements())
 	evaluations, err := btree.Find(
 		ctx,
 		evaluationsReader,

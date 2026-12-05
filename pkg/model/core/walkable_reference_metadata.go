@@ -20,8 +20,8 @@ type WalkableReferenceMetadata interface {
 // This function can be used in contexts where we only care about
 // transmitting the contents of a DAG to a server, and no longer need to
 // access any of the additional metadata that was gathered.
-func MapReferenceMetadataToWalkers[TMetadata WalkableReferenceMetadata](p *ReferenceMessagePatcher[TMetadata]) *ReferenceMessagePatcher[dag.ObjectContentsWalker] {
-	return MapReferenceMessagePatcherMetadata(
+func MapReferenceMetadataToWalkers[TMetadata WalkableReferenceMetadata](p *ReferencePatcher[TMetadata]) *ReferencePatcher[dag.ObjectContentsWalker] {
+	return MapReferencePatcherMetadata(
 		p,
 		func(capturedObject MetadataEntry[TMetadata]) dag.ObjectContentsWalker {
 			return capturedObject.Metadata.ToObjectContentsWalker()

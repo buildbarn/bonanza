@@ -15,6 +15,7 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -68,7 +69,7 @@ func getStarlarkFileProperties[TReference object.BasicReference, TMetadata model
 			return nil, errors.New("path resolution escapes input root")
 		},
 		model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
-		[]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{
+		[]model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{
 			model_core.Nested(targetOutput, targetOutput.Message.GetRootDirectory()),
 		},
 	)
@@ -752,9 +753,9 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
 
-			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+			patcher := model_core.NewReferencePatcher[TMetadata]()
 			value := &model_analysis_pb.FileRoot_ValueBuilder{}
-			model_filesystem.AddCreatedDirectoryEntries(&createdDirectory, patcher, value.AddRootDirectory)
+			model_filesystem.SetCreatedDirectoryEntries(&createdDirectory, patcher, value.SetRootDirectory)
 			return model_core.NewPatchedMessage(value, patcher), nil
 		case model_analysis_pb.TargetOutputDefinition_StaticPackageDirectory_case:
 			// Output file was already computed during configuration.
@@ -796,9 +797,9 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
 
-			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+			patcher := model_core.NewReferencePatcher[TMetadata]()
 			value := &model_analysis_pb.FileRoot_ValueBuilder{}
-			model_filesystem.AddCreatedDirectoryEntries(&createdDirectory, patcher, value.AddRootDirectory)
+			model_filesystem.SetCreatedDirectoryEntries(&createdDirectory, patcher, value.SetRootDirectory)
 			return model_core.NewPatchedMessage(value, patcher), nil
 		case model_analysis_pb.TargetOutputDefinition_Symlink_case:
 			// Symlink to another file. Obtain the root of
@@ -837,7 +838,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 					return nil, errors.New("path escapes the root directory")
 				},
 				model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
-				[]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{targetRootDirectory},
+				[]model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{targetRootDirectory},
 			)
 			if err := path.Resolve(
 				path.UNIXFormat.NewParser(targetPath),
@@ -907,9 +908,9 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 			if err != nil {
 				return PatchedFileRootValue[TMetadata]{}, err
 			}
-			patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+			patcher := model_core.NewReferencePatcher[TMetadata]()
 			value := &model_analysis_pb.FileRoot_ValueBuilder{}
-			model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, value.AddRootDirectory)
+			model_filesystem.SetCreatedDirectoryEntries(&createdRootDirectory, patcher, value.SetRootDirectory)
 			return model_core.NewPatchedMessage(value, patcher), nil
 		default:
 			return PatchedFileRootValue[TMetadata]{}, errors.New("unknown output source type")
@@ -975,7 +976,7 @@ func (baseComputer[TReference, TMetadata]) ComputeFileRootValue(ctx context.Cont
 func createFileRootFromChangeTrackingDirectory[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	ctx context.Context,
 	e FileRootEnvironment[TReference, TMetadata],
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	directoryCreationParameters *model_filesystem.DirectoryCreationParameters,
 	rootDirectory *changeTrackingDirectory[TReference, TMetadata],
 ) (PatchedFileRootValue[TMetadata], error) {
@@ -1003,9 +1004,9 @@ func createFileRootFromChangeTrackingDirectory[TReference object.BasicReference,
 		return PatchedFileRootValue[TMetadata]{}, err
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.FileRoot_ValueBuilder{}
-	model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, value.AddRootDirectory)
+	model_filesystem.SetCreatedDirectoryEntries(&createdRootDirectory, patcher, value.SetRootDirectory)
 	return model_core.NewPatchedMessage(value, patcher), nil
 }
 

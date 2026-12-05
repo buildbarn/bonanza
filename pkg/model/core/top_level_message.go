@@ -1,9 +1,6 @@
 package core
 
 import (
-	"math/bits"
-	"sync/atomic"
-
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/varint"
@@ -54,7 +51,7 @@ func NewSimpleTopLevelMessage[TReference, TMessage any](m TMessage) TopLevelMess
 
 // ToMarshaler converts a TopLevelMessage to one that is marshalable,
 // using a given marshaler.
-func (m TopLevelMessage[TMessage, TReference]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) TopLevelMessage[protorecord.MessageBuilder, TReference] {
+func (m TopLevelMessage[TMessage, TReference]) ToMarshaler(marshaler model_format.Marshaler[TMessage]) TopLevelMessage[protorecord.PayloadBuilder, TReference] {
 	return NewTopLevelMessage(marshaler.NewMarshaler(m.Message), m.OutgoingReferences)
 }
 
@@ -134,27 +131,17 @@ func UnmarshalTopLevelAny[TReference any](registry *reflection.Registry, m TopLe
 	return NewTopLevelMessage(message, m.OutgoingReferences), nil
 }
 
-var identityReferenceSetIndices atomic.Pointer[[]uint32]
-
-func init() {
-	var emptyIndices []uint32
-	identityReferenceSetIndices.Store(&emptyIndices)
-}
-
-// getIdentityReferenceSetIndices returns a list of zero-based indices
-// [0, 1, ..., degree-1] that can be used to construct a ReferenceSet
-// that contains all outgoing references of a top-level message.
-func getIdentityReferenceSetIndices(degree int) []uint32 {
-	indices := *identityReferenceSetIndices.Load()
-	if len(indices) < degree {
-		newLength := uint32(1 << bits.Len(uint(degree)))
-		indices = make([]uint32, 0, newLength)
-		for i := uint32(0); i < newLength; i++ {
-			indices = append(indices, i)
-		}
-		identityReferenceSetIndices.Store(&indices)
+// buildIdentityReferences returns a list of references having indices
+// [0, 1, ..., degree-1], referring to all outgoing references of a
+// top-level message.
+func buildIdentityReferences(degree int) protorecord.Built[protorecord.RepeatedLink[model_core_pb.Reference]] {
+	indices := make([]model_core_pb.Reference, degree)
+	elements := make([]*model_core_pb.Reference, 0, degree)
+	for i := range indices {
+		indices[i] = model_core_pb.Reference(i)
+		elements = append(elements, &indices[i])
 	}
-	return indices[:degree]
+	return protorecord.BuildRepeatedLink(elements...)
 }
 
 // ComputeTopLevelMessageReference computes the local reference of an

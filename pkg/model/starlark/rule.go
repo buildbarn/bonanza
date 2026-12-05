@@ -161,7 +161,7 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 	var compatibleWith []string
 	deprecation := defaultInheritableAttrs.GetDeprecation()
 	var execCompatibleWith []string
-	packageMetadata := defaultInheritableAttrs.GetPackageMetadata()
+	packageMetadata := defaultInheritableAttrs.GetPackageMetadata().ToSlice()
 	var tags []string
 	var targetCompatibleWith *Select[TReference, TMetadata]
 	testOnly := defaultInheritableAttrs.GetTestonly()
@@ -282,7 +282,8 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 	}
 
 	ruleTarget := &model_starlark_pb.RuleTargetBuilder{}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	publicAttrValues := make([]protorecord.Built[model_starlark_pb.RuleTarget_PublicAttrValueView], 0, len(attrNames))
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	valueEncodingOptions := thread.Local(ValueEncodingOptionsKey).(*ValueEncodingOptions[TReference, TMetadata])
 	for i, attrName := range attrNames {
 		attr := attrs[attrName]
@@ -315,11 +316,12 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 		if err != nil {
 			return nil, err
 		}
-		publicAttrValue := &model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}
-		for _, group := range encodedGroups.Message {
-			publicAttrValue.AddValueParts(group.Build())
-		}
-		ruleTarget.AddPublicAttrValues(publicAttrValue.Build())
+		publicAttrValues = append(
+			publicAttrValues,
+			(&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+				SetValueParts(protorecord.BuildAll(encodedGroups.Message)).
+				Build(),
+		)
 		patcher.Merge(encodedGroups.Patcher)
 
 		// TODO: Visit the default value in case no explicit
@@ -476,21 +478,20 @@ func (r *rule[TReference, TMetadata]) CallInternal(thread *eval.Thread, args eva
 	if ruleTest != nil {
 		ruleTest.tags = tags
 	}
-	for _, group := range targetCompatibleWithGroups.Message {
-		ruleTarget.AddTargetCompatibleWith(group.Build())
-	}
+	ruleTarget.SetTargetCompatibleWith(protorecord.BuildAll(targetCompatibleWithGroups.Message))
 	ruleTarget.
+		SetPublicAttrValues(protorecord.BuildRepeatedMessage(publicAttrValues...)).
 		SetRuleIdentifier(r.Identifier.String()).
 		// TODO: Also set CompatibleWith. How is
 		// it different from ExecCompatibleWith
 		// and TargetWith?
-		SetExecCompatibleWith(execCompatibleWith).
-		SetTags(tags).
+		SetExecCompatibleWith(protorecord.BuildRepeatedString(execCompatibleWith...)).
+		SetTags(protorecord.BuildRepeatedString(tags...)).
 		SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
 			SetDeprecation(deprecation).
-			SetDisabledFeatures(defaultInheritableAttrs.GetDisabledFeatures()).
-			SetEnabledFeatures(defaultInheritableAttrs.GetEnabledFeatures()).
-			SetPackageMetadata(packageMetadata).
+			SetDisabledFeatures(protorecord.NewEmbedded(defaultInheritableAttrs.GetDisabledFeatures(), noReferences)).
+			SetEnabledFeatures(protorecord.NewEmbedded(defaultInheritableAttrs.GetEnabledFeatures(), noReferences)).
+			SetPackageMetadata(protorecord.BuildRepeatedString(packageMetadata...)).
 			SetTestonly(testOnly).
 			SetVisibility(visibilityPackageGroup.Message).Build())
 	return eval.None, targetRegistrar.registerExplicitTarget(
@@ -581,7 +582,7 @@ func NewStarlarkRuleDefinition[TReference object.BasicReference, TMetadata model
 }
 
 func (rd *starlarkRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 
 	// Release all references that have been added to the patcher if
 	// encoding fails.
@@ -598,7 +599,7 @@ func (rd *starlarkRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thr
 	if err != nil {
 		return model_core.PatchedMessage[*model_starlark_pb.Rule_DefinitionBuilder, TMetadata]{}, err
 	}
-	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
+	definition.SetAttrs(protorecord.BuildAll(namedAttrs.Merge(patcher)))
 
 	if rd.buildSetting != nil {
 		definition.SetBuildSetting(rd.buildSetting.Encode().Build())
@@ -614,9 +615,7 @@ func (rd *starlarkRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thr
 		cfgTransition.Discard()
 	}
 
-	for _, execGroup := range encodeNamedExecGroups(rd.execGroups) {
-		definition.AddExecGroups(execGroup.Build())
-	}
+	definition.SetExecGroups(protorecord.BuildAll(encodeNamedExecGroups(rd.execGroups)))
 
 	implementation, err := EncodeFunction(thread, rd.implementation, path, options)
 	if err != nil {
@@ -646,9 +645,9 @@ func (rd *starlarkRuleDefinition[TReference, TMetadata]) Encode(thread *eval.Thr
 
 	return model_core.NewPatchedMessage(
 		definition.
-			SetProvides(provides).
+			SetProvides(protorecord.BuildRepeatedString(provides...)).
 			SetType(rd.ruleType).
-			SetSubruleIdentifiers(subruleIdentifiers),
+			SetSubruleIdentifiers(protorecord.BuildRepeatedString(subruleIdentifiers...)),
 		patcher,
 	), nil
 }
@@ -926,7 +925,7 @@ func getRuleDefinitionFromProto[TReference any](value model_core.Message[model_s
 
 // getAttrsCheap decodes the types of the attributes of a rule,
 // repository rule or macro, without decoding their default values.
-func (pac *protoAttrsCache[TReference, TMetadata]) getAttrsCheap(thread *eval.Thread, namedAttrs model_core.Message[protorecord.Repeated[model_starlark_pb.NamedAttrView], TReference]) (map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata], error) {
+func (pac *protoAttrsCache[TReference, TMetadata]) getAttrsCheap(thread *eval.Thread, namedAttrs model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.NamedAttrView], TReference]) (map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata], error) {
 	if attrs := pac.attrsCheap.Load(); attrs != nil {
 		return *attrs, nil
 	}

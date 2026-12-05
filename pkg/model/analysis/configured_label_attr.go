@@ -2,7 +2,9 @@ package analysis
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"iter"
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -84,7 +86,7 @@ func newLabelAttrConfigurationFromProto[TReference any](configured model_core.Me
 		entries = append(entries, labelAttrConfigurationEntry[TReference]{
 			key:                          entry.GetKey(),
 			outputConfigurationReference: model_core.Nested(configured, entry.GetOutputConfigurationReference()),
-			resolvedLabels:               entry.GetResolvedLabels(),
+			resolvedLabels:               entry.GetResolvedLabels().ToSlice(),
 		})
 	}
 	return labelAttrConfiguration[TReference]{
@@ -116,12 +118,12 @@ func newLabelAttrConfigurationFromTransition[TReference any](transition transiti
 // label attrs in a sparse list of IndexedConfiguredLabelAttr messages,
 // while iterating over the attrs of a rule definition in order.
 type indexedConfiguredLabelAttrCursor[TReference any] struct {
-	labelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]
+	labelAttrs model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]
 	// Index of the first entry that has not been consumed.
 	next int
 }
 
-func newIndexedConfiguredLabelAttrCursor[TReference any](labelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]) indexedConfiguredLabelAttrCursor[TReference] {
+func newIndexedConfiguredLabelAttrCursor[TReference any](labelAttrs model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference]) indexedConfiguredLabelAttrCursor[TReference] {
 	return indexedConfiguredLabelAttrCursor[TReference]{
 		labelAttrs: model_core.Nested(labelAttrs, labelAttrs.Message),
 	}
@@ -170,12 +172,12 @@ type configuredTargetReferenceCreatorEnvironment[TReference any, TMetadata model
 // this check should only be performed against rule targets.
 func checkRequiredProviders(
 	resolvedLabel string,
-	providerInstances protorecord.Repeated[model_starlark_pb.StructView],
-	requiredProviders protorecord.Repeated[model_starlark_pb.ProviderSetView],
+	providerInstances protorecord.RepeatedMessage[model_starlark_pb.StructView],
+	requiredProviders protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView],
 ) error {
 	// Empty sets are satisfied by any target.
 	for providerSet := range requiredProviders.Values() {
-		if len(providerSet.GetProviderIdentifiers()) == 0 {
+		if providerSet.GetProviderIdentifiers().Len() == 0 {
 			return nil
 		}
 	}
@@ -193,7 +195,7 @@ func checkRequiredProviders(
 			if nextIndex < 0 {
 				continue
 			}
-			switch strings.Compare(providerSet.GetProviderIdentifiers()[nextIndex], providerIdentifier) {
+			switch strings.Compare(providerSet.GetProviderIdentifiers().At(nextIndex), providerIdentifier) {
 			case -1:
 				// The provider to match sorts before the
 				// current provider instance, meaning it
@@ -201,7 +203,7 @@ func checkRequiredProviders(
 				nextIndices[i] = -1
 			case 0:
 				nextIndex++
-				if nextIndex == len(providerSet.GetProviderIdentifiers()) {
+				if nextIndex == providerSet.GetProviderIdentifiers().Len() {
 					return nil
 				}
 				nextIndices[i] = nextIndex
@@ -211,7 +213,7 @@ func checkRequiredProviders(
 
 	sets := make([]string, 0, requiredProviders.Len())
 	for providerSet := range requiredProviders.Values() {
-		sets = append(sets, "["+strings.Join(providerSet.GetProviderIdentifiers(), ", ")+"]")
+		sets = append(sets, "["+strings.Join(providerSet.GetProviderIdentifiers().ToSlice(), ", ")+"]")
 	}
 	return fmt.Errorf("target %#v does not have all mandatory providers of any of the sets %s", resolvedLabel, strings.Join(sets, ", "))
 }
@@ -235,9 +237,9 @@ func newConfiguredTargetReferenceCreator[TReference object.BasicReference, TMeta
 	entry *labelAttrConfigurationEntry[TReference],
 	visibilityFromPackage label.CanonicalPackage,
 	requirements *labelAttrRequirements[TReference, TMetadata],
-	aspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 	missingDependencies *bool,
-	onConfiguredTarget func(resolvedLabel string, providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]) error,
+	onConfiguredTarget func(resolvedLabel string, providerInstances model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference]) error,
 ) func(label.ResolvedLabel) (eval.Value, error) {
 	return func(originalLabel label.ResolvedLabel) (eval.Value, error) {
 		canonicalOriginalLabel, err := originalLabel.AsCanonical()
@@ -350,24 +352,27 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 	e configuredTargetReferenceCreatorEnvironment[TReference, TMetadata],
 	thread *eval.Thread,
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
-	namedAttrs model_core.Message[protorecord.Repeated[model_starlark_pb.NamedAttrView], TReference],
-	configuredAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.ConfiguredLabelAttrView], TReference],
+	namedAttrs model_core.Message[iter.Seq[model_starlark_pb.NamedAttrView], TReference],
+	configuredAttrs model_core.Message[iter.Seq[model_analysis_pb.ConfiguredLabelAttrView], TReference],
 	files *labelAttrFiles[TReference, TMetadata],
 ) ([]eval.NamedArg, error) {
-	if configuredAttrs.Message.Len() != namedAttrs.Message.Len() {
-		return nil, fmt.Errorf("%d attrs were provided, while %d configured attrs were provided", namedAttrs.Message.Len(), configuredAttrs.Message.Len())
-	}
+	nextConfiguredAttr, stopConfiguredAttrs := iter.Pull(configuredAttrs.Message)
+	defer stopConfiguredAttrs()
 
 	missingDependencies := false
-	kwargs := make([]eval.NamedArg, 0, namedAttrs.Message.Len())
-	for i, namedAttr := range namedAttrs.Message.All() {
+	var kwargs []eval.NamedArg
+	for namedAttr := range namedAttrs.Message {
+		configuredAttr, ok := nextConfiguredAttr()
+		if !ok {
+			return nil, errors.New("fewer configured attrs were provided than attrs")
+		}
 		labelOptions, isScalar, _ := getLabelAttrOptions(namedAttr.GetAttr())
 		requirements, err := newLabelAttrRequirements[TReference, TMetadata](ctx, thread, &starlarkValueEncoders.Readers, namedAttr.GetAttr())
 		if err != nil {
 			return nil, fmt.Errorf("attr %#v: %w", namedAttr.GetName(), err)
 		}
 		configuration := newLabelAttrConfigurationFromProto(
-			model_core.Nested(configuredAttrs, configuredAttrs.Message.At(i)),
+			model_core.Nested(configuredAttrs, configuredAttr),
 			labelOptions.GetCfg(),
 		)
 		if !configuration.defaultValueLabelsResolved {
@@ -383,7 +388,7 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 		}
 
 		var filesCollector *labelAttrFilesCollector[TReference, TMetadata]
-		var onConfiguredTarget func(string, model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference]) error
+		var onConfiguredTarget func(string, model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference]) error
 		if files != nil {
 			filesCollector = files.newAttr(namedAttr)
 			onConfiguredTarget = filesCollector.addTarget
@@ -417,7 +422,7 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 							&configuration.entries[i],
 							/* visibilityFromPackage = */ label.CanonicalPackage{},
 							requirements,
-							/* aspects = */ model_core.NewSimpleMessage[TReference](protorecord.Repeated[model_starlark_pb.AppliedAspectView]{}),
+							/* aspects = */ model_core.NewSimpleMessage[TReference]([]model_starlark_pb.AppliedAspectView(nil)),
 							&missingDependencies,
 							onConfiguredTarget,
 						),
@@ -457,6 +462,9 @@ func configureResolvedLabelAttrs[TReference object.BasicReference, TMetadata mod
 			Name:  namedAttr.GetName(),
 			Value: attr,
 		})
+	}
+	if _, ok := nextConfiguredAttr(); ok {
+		return nil, errors.New("more configured attrs were provided than attrs")
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency

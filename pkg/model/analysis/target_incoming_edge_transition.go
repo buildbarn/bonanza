@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -92,7 +93,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetIncomingEdgeTransitio
 				(&model_analysis_pb.RuleUsageIncomingEdgeTransition_KeyBuilder{}).
 					SetIdentifier(ruleIdentifier.String()).
 					SetConfigurationReference(patchedConfigurationReference.Message).
-					SetExplicitPublicAttrIndices(getExplicitPublicAttrIndices(ruleTarget.Message.GetPublicAttrValues())),
+					SetExplicitPublicAttrIndices(protorecord.BuildRepeatedInt[uint32](getExplicitPublicAttrIndices(ruleTarget.Message.GetPublicAttrValues())...)),
 				patchedConfigurationReference.Patcher,
 			),
 		)
@@ -120,7 +121,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetIncomingEdgeTransitio
 		if !gotAnalysisEncoders || !gotStarlarkValueEncoders || !allBuiltinsModulesNames.IsSet() {
 			return PatchedTargetIncomingEdgeTransitionValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
-		thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+		thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 		if err != nil {
 			return PatchedTargetIncomingEdgeTransitionValue[TMetadata]{}, err
 		}

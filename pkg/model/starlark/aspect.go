@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
@@ -162,7 +163,7 @@ func (pe *fixedAspectPropagationEdges[TReference, TMetadata]) Encode(thread *eva
 	}
 	return model_core.NewSimplePatchedMessage[TMetadata](
 		(&model_starlark_pb.Aspect_PropagationEdgesBuilder{}).SetFixed(
-			(&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).SetNames(pe.names).Build(),
+			(&model_starlark_pb.Aspect_PropagationEdges_FixedBuilder{}).SetNames(protorecord.BuildRepeatedString(pe.names...)).Build(),
 		),
 	), nil
 }
@@ -228,7 +229,7 @@ func newAspectPropagationEdges[TReference any, TMetadata model_core.ReferenceMet
 // encodeAspectPropagationEdges converts the edges along which an
 // aspect propagates to a Protobuf message. If the aspect does not
 // propagate, nil is returned.
-func encodeAspectPropagationEdges[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, pe AspectPropagationEdges[TReference, TMetadata], path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_starlark_pb.Aspect_PropagationEdgesBuilder, error) {
+func encodeAspectPropagationEdges[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, pe AspectPropagationEdges[TReference, TMetadata], path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata]) (*model_starlark_pb.Aspect_PropagationEdgesBuilder, error) {
 	if pe == nil {
 		return nil, nil
 	}
@@ -301,7 +302,7 @@ func NewStarlarkAspectDefinition[TReference any, TMetadata model_core.ReferenceM
 }
 
 func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.Aspect_DefinitionBuilder, TMetadata], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 
 	// Release all references that have been added to the patcher if
 	// encoding fails.
@@ -318,7 +319,7 @@ func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.T
 	if err != nil {
 		return model_core.PatchedMessage[*model_starlark_pb.Aspect_DefinitionBuilder, TMetadata]{}, err
 	}
-	addNamedAttrs(namedAttrs.Merge(patcher), definition.AddAttrs)
+	definition.SetAttrs(protorecord.BuildAll(namedAttrs.Merge(patcher)))
 
 	attrAspects, err := encodeAspectPropagationEdges(thread, ad.attrAspects, path, options, patcher)
 	if err != nil {
@@ -328,9 +329,7 @@ func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.T
 		definition.SetAttrAspects(attrAspects.Build())
 	}
 
-	for _, execGroup := range encodeNamedExecGroups(ad.execGroups) {
-		definition.AddExecGroups(execGroup.Build())
-	}
+	definition.SetExecGroups(protorecord.BuildAll(encodeNamedExecGroups(ad.execGroups)))
 
 	implementation, err := EncodeFunction(thread, ad.implementation, path, options)
 	if err != nil {
@@ -338,8 +337,8 @@ func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.T
 	}
 	definition.SetImplementation(implementation.Merge(patcher))
 
-	addProviderSets(ad.requiredProviders, definition.AddRequiredProviders)
-	addProviderSets(ad.requiredAspectProviders, definition.AddRequiredAspectProviders)
+	definition.SetRequiredProviders(buildProviderSets(ad.requiredProviders))
+	definition.SetRequiredAspectProviders(buildProviderSets(ad.requiredAspectProviders))
 
 	requires, err := encodeAspectIdentifiers(ad.requires)
 	if err != nil {
@@ -370,10 +369,10 @@ func (ad *starlarkAspectDefinition[TReference, TMetadata]) Encode(thread *eval.T
 	success = true
 	return model_core.NewPatchedMessage(
 		definition.
-			SetProvides(ad.provides).
-			SetRequires(requires).
+			SetProvides(protorecord.BuildRepeatedString(ad.provides...)).
+			SetRequires(protorecord.BuildRepeatedString(requires...)).
 			SetApplyToGeneratingRules(ad.applyToGeneratingRules).
-			SetSubruleIdentifiers(subruleIdentifiers),
+			SetSubruleIdentifiers(protorecord.BuildRepeatedString(subruleIdentifiers...)),
 		patcher,
 	), nil
 }

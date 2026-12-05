@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
 
@@ -60,7 +59,7 @@ func buildFilesInDepset[TReference object.BasicReference, TMetadata model_core.R
 // findProviderInstance looks up the instance of a provider in a list of
 // provider instances that is sorted by provider identifier.
 func findProviderInstance[TReference any](
-	providerInstances model_core.Message[protorecord.Repeated[model_starlark_pb.StructView], TReference],
+	providerInstances model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.StructView], TReference],
 	providerIdentifier string,
 ) (model_core.Message[model_starlark_pb.StructView, TReference], bool) {
 	index, ok := sort.Find(
@@ -95,7 +94,11 @@ func buildSelectedOutputs[TReference object.BasicReference, TMetadata model_core
 		if !fields.Message.IsSet() {
 			return false, nil
 		}
-		if _, ok := slices.BinarySearch(fields.Message.GetKeys(), fieldName); !ok {
+		keys := fields.Message.GetKeys()
+		if _, ok := sort.Find(
+			keys.Len(),
+			func(i int) int { return strings.Compare(fieldName, keys.At(i)) },
+		); !ok {
 			return false, nil
 		}
 		value, err := model_starlark.GetStructFieldValue(ctx, valueReaders.ListView, fields, fieldName)
@@ -118,7 +121,7 @@ func buildSelectedOutputs[TReference object.BasicReference, TMetadata model_core
 		}
 	}
 	var providedOutputGroups []string
-	for _, outputGroup := range outputs.GetOutputGroups() {
+	for outputGroup := range outputs.GetOutputGroups().Values() {
 		provided, err := buildField(outputGroupInfoFields, outputGroup, fmt.Sprintf("output group %#v", outputGroup))
 		if err != nil {
 			return nil, err
@@ -148,7 +151,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 		missingDependencies := !gotValueReaders
 		getProviderFields := func(providerIdentifier string) model_core.Message[model_starlark_pb.Struct_FieldsView, TReference] {
 			targetProvider := e.GetTargetProviderValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
 					return (&model_analysis_pb.TargetProvider_KeyBuilder{}).
 						SetLabel(key.Message.GetLabel()).
 						SetVariant(model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant())).Merge(patcher)).
@@ -164,7 +167,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 		if outputs.GetDefaultInfoFiles() {
 			defaultInfoFields = getProviderFields(defaultInfoProviderIdentifier.String())
 		}
-		if len(outputs.GetOutputGroups()) > 0 {
+		if outputs.GetOutputGroups().Len() > 0 {
 			outputGroupInfoFields = getProviderFields(outputGroupInfoProviderIdentifier.String())
 		}
 		if missingDependencies {
@@ -176,7 +179,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 		// providers of the last aspect only, as opposed to the
 		// merged providers of the target and all aspects.
 		incomingEdgeTransition := e.GetTargetIncomingEdgeTransitionValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder {
 				return (&model_analysis_pb.TargetIncomingEdgeTransition_KeyBuilder{}).
 					SetLabel(key.Message.GetLabel()).
 					SetConfigurationReference(model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher))
@@ -186,12 +189,12 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 			return PatchedTargetCompletionValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		configuredTarget := e.GetConfiguredTargetValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 					SetLabel(key.Message.GetLabel()).
 					SetVariant(newTargetVariant(
 						patcher, e, model_core.Patch(e, model_core.Nested(incomingEdgeTransition, incomingEdgeTransition.Message.GetOutputConfigurationReference())).Merge(patcher),
-						model_core.Nested(key, aspects),
+						model_core.Nested(key, aspects.ToSlice()),
 					).Build())
 			}),
 		)
@@ -212,5 +215,5 @@ func (*baseComputer[TReference, TMetadata]) ComputeTargetCompletionValue(ctx con
 		return PatchedTargetCompletionValue[TMetadata]{}, err
 	}
 	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.TargetCompletion_ValueBuilder{}).
-		SetProvidedOutputGroups(providedOutputGroups)), nil
+		SetProvidedOutputGroups(protorecord.BuildRepeatedString(providedOutputGroups...))), nil
 }

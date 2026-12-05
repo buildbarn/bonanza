@@ -38,7 +38,8 @@ The following example is a fragment of `starlark.proto`, written as a
 // Messages for storing Starlark values.
 package bonanza.model.starlark;
 
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/filesystem/filesystem.proto";
 import "google/protobuf/empty.proto";
 
@@ -61,7 +62,7 @@ message List {
   message Element {
     message Parent {
       core.DecodableReference reference = 1 [
-        (core.object_format) = { proto_list: List.Element }
+        (core.object_format) = { proto: encoding.protorecord.list.List<List.Element> }
       ];
 
       uint64 count = 2;
@@ -103,7 +104,7 @@ The sections below describe each part of the language.
 - **String literals** are enclosed in double quotes, and use the same
   escape sequences as Go's interpreted string literals.
 - **Keywords** are `package`, `import`, `message`, `enum`, `alias`,
-  `oneof`, `repeated`, `map`, `option`, `true` and `false`,
+  `link`, `extend`, `oneof`, `repeated`, `map`, `option`, `true` and `false`,
   together with the names of the scalar types. Keywords can't be used
   as identifiers, except as names of fields.
 
@@ -135,7 +136,7 @@ mapping between `.proto` files and the packages they declare (e.g.,
 all of `google/protobuf/*.proto` declare package `google.protobuf`):
 
 ```
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/btree/btree.pr";
 import "google/protobuf/empty.proto";
 ```
@@ -160,13 +161,14 @@ looked up from the root. For example, from package
 `bonanza.model.core.DecodableReference`, and `storage.object.Namespace`
 to `bonanza.storage.object.Namespace`.
 
-All messages and enums are visible from other packages. There is no
+All messages, enums, aliases and links are visible from other packages. There is no
 equivalent of `export` and `local`.
 
 ## Messages and fields
 
 Messages are declared as in `.proto`. A message may contain fields,
-oneofs, nested messages, nested enums and options, in any order. The
+oneofs, nested messages, nested enums, nested aliases, nested links and
+options, in any order. The
 formatter does not reorder them.
 
 Fields are declared as:
@@ -223,6 +225,27 @@ generated Go constants, which are prefixed with the name of the
 enclosing message, not the name of the enum (e.g., `Depset_DEFAULT` for
 value `DEFAULT` of `Depset.Order`).
 
+## Links
+
+Links refer to other objects. A link is stored as exactly 4 bytes,
+holding the index of an outgoing reference of the object containing it
+(see the protorecord README). Types of links are declared as follows:
+
+```
+// Reference to another object.
+link Reference;
+```
+
+Links may be declared at the top level of a file, or be nested in
+messages, but not in templates. They can be used as the types of
+singular, repeated and oneof fields, but not as type arguments of
+templates. The generated Go code represents links as integers holding
+their index (e.g., `type Reference int`), as opposed to views and
+builders (see the protorecord README).
+
+Links can only be declared in `.pr` files. As `.proto` files can't
+import `.pr` files, they can't contain links.
+
 ## Options
 
 Options are set on messages and fields using the same syntax as
@@ -233,27 +256,39 @@ message Key {
   option (evaluation.key_description) = { template: "Obtaining action encoders" };
 }
 
-message Reference {
-  option (encoding.protorecord.link) = {};
-}
-
 core.DecodableReference reference = 1 [
-  (core.object_format) = { proto_list: List.Element }
+  (core.object_format) = { proto: encoding.protorecord.list.List<List.Element> }
 ];
 ```
 
 Option names are resolved like the names of types, and refer to
 extensions of `google.protobuf.MessageOptions` or
-`google.protobuf.FieldOptions` declared in imported files. Options
-can't be declared in `.pr` files, as they are declared by extending
-messages from `google/protobuf/descriptor.proto`. Files declaring options
-remain `.proto` files.
+`google.protobuf.FieldOptions` declared in the file itself or in
+imported files.
+
+Options are declared using `extend` blocks at the top level of a file,
+as in `.proto`:
+
+```
+extend google.protobuf.FieldOptions {
+  // The format of the data contained in the referenced object.
+  format.Format object_format = 66941;
+}
+```
+
+As values of options are parsed using protobuf-go, the types of options
+declared in `.pr` files must be messages declared in `.proto` files.
+Options can't be repeated. The number of an option is not stored in
+any data, as descriptors refer to options by name. It is still required,
+as options need to be registered as Protobuf extensions while
+compiling.
 
 Values of options are written as text format literals, as in `.proto`.
 Fields of literals are separated by whitespace or commas. Fields of
 type `bonanza.encoding.protorecord.messagetype.Type` may be assigned a type
-expression instead of a message literal (e.g., `{ proto_list:
-List.Element }` or `{ proto: btree.Node<Value, ValueListSummary> }`).
+expression instead of a message literal (e.g., `{ proto:
+encoding.protorecord.list.List<List.Element> }` or
+`{ proto: btree.Node<Value, ValueListSummary> }`).
 The expression is resolved in the same way as the types of fields, and
 is converted to a `Type` message holding the package, the names of the
 messages making up the name of the type, and the types of any type
@@ -274,7 +309,7 @@ is:
 message Node<TLeaf, TSummary> {
   message Parent {
     core.DecodableReference reference = 1 [
-      (core.object_format) = { proto_list: Node<TLeaf, TSummary> }
+      (core.object_format) = { proto: encoding.protorecord.list.List<Node<TLeaf, TSummary>> }
     ];
     TSummary summary = 2;
   }
@@ -314,7 +349,7 @@ arguments must be provided whenever the alias is used:
 
 ```
 alias SpillableList<TOuter, TElement> =
-    Spillable<TOuter, bonanza.encoding.protorecord.list.List<TElement>>;
+    Spillable<TOuter, bonanza.encoding.encoding.protorecord.list.List<TElement>>;
 
 message Graphlet {
   SpillableList<Graphlet, Evaluations> dependency_evaluations = 2;
@@ -373,5 +408,10 @@ alternatives:
 - **No oneof members without a type.** Members of type
   `google.protobuf.Empty` are already stored as an empty payload, and a
   more convenient API can be provided by the code generators.
+- **A dedicated declaration for links.** Links used to be declared in
+  `.proto` files as messages without fields, having an option set. As
+  their encoding has nothing in common with that of messages, `.pr`
+  declares them separately. A built-in `link` type was considered as well, but would
+  not allow distinguishing different kinds of links by name.
 - **One file per package.** Splitting large schemas across files may be
   reconsidered later.

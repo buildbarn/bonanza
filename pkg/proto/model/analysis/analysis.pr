@@ -3,7 +3,7 @@ package bonanza.model.analysis;
 import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/model/command/command.pr";
 import "bonanza.build/pkg/proto/model/core/btree/btree.pr";
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "bonanza.build/pkg/proto/model/core/spill/spill.pr";
 import "bonanza.build/pkg/proto/model/encoding/encoding.proto";
 import "bonanza.build/pkg/proto/model/evaluation/description/description.proto";
@@ -364,7 +364,7 @@ message CompatibleToolchainsForType {
     // If this reference is not set, toolchains need to be selected
     // without any platform constraints and build settings in place.
     bonanza.model.core.DecodableReference configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
   }
 
   message Value {
@@ -965,7 +965,7 @@ message ConfiguredLabelAttr {
     // Output configuration in which the dependencies need to be
     // configured.
     bonanza.model.core.DecodableReference output_configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
 
     // If default_value_labels_resolved is set, the labels contained in
     // the attr's default value, resolved in the context of the output
@@ -1053,7 +1053,7 @@ message ConfiguredRule {
     // The configuration in which the rule is evaluated, after any
     // incoming edge transition has been applied.
     bonanza.model.core.DecodableReference configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
   }
 
   message Value {
@@ -1102,7 +1102,7 @@ message ConfiguredRuleUsage {
     // The configuration in which the target is analyzed, after the
     // rule's incoming edge transition has been applied.
     bonanza.model.core.DecodableReference configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
 
     // Indices of public attrs in the rule definition that are
     // explicitly set by the target. Indices only count public attrs,
@@ -1163,7 +1163,7 @@ message ConfiguredAspect {
     // configuration of the target to which it is applied, after the
     // target's incoming edge transition has been applied.
     bonanza.model.core.DecodableReference configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
   }
 
   message Value {
@@ -1196,7 +1196,7 @@ message RuleUsageIncomingEdgeTransition {
 
     // The configuration in which the target is requested.
     bonanza.model.core.DecodableReference configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
 
     // Indices of public attrs in the rule definition that are
     // explicitly set by the target, using the same format as
@@ -1210,7 +1210,7 @@ message RuleUsageIncomingEdgeTransition {
       // the rule does not have an incoming edge transition, this is
       // equal to the configuration provided in the key.
       bonanza.model.core.DecodableReference output_configuration_reference = 1
-          [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+          [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
 
       // The incoming edge transition reads the values of attrs that are
       // explicitly set. The caller needs to apply the incoming edge
@@ -1251,14 +1251,14 @@ message TargetIncomingEdgeTransition {
 
     // The configuration in which the target is requested.
     bonanza.model.core.DecodableReference configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
   }
 
   message Value {
     // The configuration yielded by the incoming edge transition, in
     // which the target is analyzed.
     bonanza.model.core.DecodableReference output_configuration_reference = 1
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
   }
 }
 
@@ -1337,14 +1337,14 @@ message ExecTransition {
 
     // The configuration from which inputs need to be sourced.
     bonanza.model.core.DecodableReference input_configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
   }
 
   message Value {
     // The configuration that should be used to configure the attribute
     // that has cfg = "exec" or cfg = exec_group(...).
     bonanza.model.core.DecodableReference output_configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
   }
 }
 
@@ -1457,7 +1457,7 @@ message FilesRoot {
     };
     // Reference to a Starlark list containing files.
     bonanza.model.core.DecodableReference list_reference = 1
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.ValueList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.ValueList> }];
 
     // The desired naming scheme of files in the resulting root directory.
     DirectoryLayout directory_layout = 2;
@@ -2327,7 +2327,7 @@ message QueryTargets {
     };
     // Reference to an object containing labels of targets.
     bonanza.model.core.DecodableReference target_labels_reference = 1
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.analysis.TargetLabelList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.analysis.TargetLabelList> }];
 
     // The amount of detail with which definitions of targets should
     // be returned.
@@ -2667,7 +2667,7 @@ message ResolvedToolchains {
     // If this reference is not set, toolchains needd to be resolved
     // without any platform constraints and build settings in place.
     bonanza.model.core.DecodableReference configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
 
     // The set of toolchains to resolve, and any constraints placed on
     // the execution platform.
@@ -2774,7 +2774,7 @@ message Select {
     // If this reference is not set, conditions are selected without any
     // platform constraints and build settings in place.
     bonanza.model.core.DecodableReference configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
 
     // The package that invokes select().
     string from_package = 3;
@@ -2839,7 +2839,7 @@ message SuccessfulActionResult {
 
   message Value {
     bonanza.model.core.DecodableReference outputs_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: .bonanza.model.command.Outputs }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.command.Outputs> }];
   }
 }
 
@@ -3167,7 +3167,7 @@ message UserDefinedTransition {
 
     // The configuration from which inputs need to be sourced.
     bonanza.model.core.DecodableReference input_configuration_reference = 2
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
   }
 
   message Value {
@@ -3178,7 +3178,7 @@ message UserDefinedTransition {
 
         // Output configuration that is identified by this key.
         bonanza.model.core.DecodableReference output_configuration_reference = 2
-            [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+            [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
       }
 
       // Dictionary of output configurations yielded by the transition.
@@ -3226,7 +3226,7 @@ message VisibleTarget {
     // If this reference is not set, the alias is resolved without any
     // platform constraints and build settings into account.
     bonanza.model.core.DecodableReference configuration_reference = 4
-        [(bonanza.model.core.object_format) = { proto_list: bonanza.model.starlark.BuildSettingOverrideList }];
+        [(bonanza.model.core.object_format) = { proto: bonanza.encoding.protorecord.list.List<bonanza.model.starlark.BuildSettingOverrideList> }];
 
     // Instead expanding targets of type label_setting() taking the
     // configuration into account, return the label identifier of the

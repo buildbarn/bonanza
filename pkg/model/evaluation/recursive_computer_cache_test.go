@@ -17,6 +17,7 @@ import (
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_evaluation_cache_pb "bonanza.build/pkg/proto/model/evaluation/cache"
@@ -137,11 +138,11 @@ func (*cacheTestComputer) getValue(e model_evaluation.Environment[object.LocalRe
 	return value.Message.(wellknown.UInt32ValueView).GetValue(), true
 }
 
-func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata], error) {
+func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, object.LocalReference], e model_evaluation.Environment[object.LocalReference, model_core.ReferenceMetadata]) (model_core.PatchedMessage[protorecord.Built[protorecord.Message], model_core.ReferenceMetadata], error) {
 	if _, ok := decodeTestKey(key).(*wrapperspb.StringValue); ok {
 		v, ok := c.getValue(e, c.root)
 		if !ok {
-			return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Message], model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 		}
 		c.lock.Lock()
 		c.rootValue = v
@@ -160,7 +161,7 @@ func (c *cacheTestComputer) ComputeValue(ctx context.Context, key model_core.Top
 		return c.getValue(e, dependency)
 	})
 	if !ok {
-		return model_core.PatchedMessage[protorecord.BuiltPayload, model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
+		return model_core.PatchedMessage[protorecord.Built[protorecord.Message], model_core.ReferenceMetadata]{}, model_evaluation.ErrMissingDependency
 	}
 	return protoValue(
 		&wrapperspb.UInt32Value{Value: v},
@@ -183,10 +184,14 @@ type cacheTestHarness struct {
 	graphletReader            model_parser.MessageObjectReader[object.LocalReference, model_evaluation_pb.GraphletView]
 	lookupResultReader        model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResultView]
 	lookupResultInitialReader model_parser.MessageObjectReader[object.LocalReference, model_evaluation_cache_pb.LookupResult_InitialView]
-	keysReader                model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[model_evaluation_pb.KeysView]]
+	keysReader                model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[model_evaluation_pb.KeysView]]
 	cacheDeterministicEncoder model_encoding.DeterministicBinaryEncoder
 	cacheKeyedEncoder         model_encoding.KeyedBinaryEncoder
 	builds                    int
+
+	// Queues to use for the next build. If unset, build() creates
+	// its own.
+	queues model_evaluation.RecursiveComputerEvaluationQueues[object.LocalReference, model_core.ReferenceMetadata]
 }
 
 const cacheTestIndirectionMaximumAge = time.Hour
@@ -232,7 +237,7 @@ func newCacheTestHarness(t *testing.T) *cacheTestHarness {
 			storage,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](cacheDeterministicEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_evaluation_pb.KeysView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_evaluation_pb.KeysView]](),
 			),
 		),
 		cacheDeterministicEncoder: cacheDeterministicEncoder,
@@ -275,7 +280,10 @@ func (h *cacheTestHarness) build(
 		root:        root,
 		evaluations: map[uint32]int{},
 	}
-	queues := model_evaluation.NewSimpleRecursiveComputerEvaluationQueuesFactory[object.LocalReference, model_core.ReferenceMetadata](4).NewQueues()
+	queues := h.queues
+	if queues == nil {
+		queues = model_evaluation.NewSimpleRecursiveComputerEvaluationQueuesFactory[object.LocalReference, model_core.ReferenceMetadata](4).NewQueues()
+	}
 	recursiveComputer := model_evaluation.NewRecursiveComputer(
 		computer,
 		queues,
@@ -600,6 +608,97 @@ func TestRecursiveComputerCache(t *testing.T) {
 		require.Equal(t, uint32(5), value)
 		require.NotZero(t, evaluations[keyR])
 	})
+}
+
+// cacheLookupTestQueues places keys whose value is being looked up in
+// the cache in a separate queue. The probe keys that are used by
+// cacheTestHarness have their own queue, as they are never cached.
+// Workers for the queue of the remaining keys are only launched if
+// requested, so that tests can assert that cache hits are obtained
+// without evaluating any keys.
+type cacheLookupTestQueues struct {
+	probeQueue       *model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata]
+	cacheLookupQueue *model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata]
+	evaluationQueue  *model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata]
+	evaluate         bool
+}
+
+func newCacheLookupTestQueues(evaluate bool) *cacheLookupTestQueues {
+	return &cacheLookupTestQueues{
+		probeQueue:       model_evaluation.NewRecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata](),
+		cacheLookupQueue: model_evaluation.NewRecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata](),
+		evaluationQueue:  model_evaluation.NewRecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata](),
+		evaluate:         evaluate,
+	}
+}
+
+func (q *cacheLookupTestQueues) PickQueue(keyFormat model_format.Format, isCacheLookup bool) *model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata] {
+	if isCacheLookup {
+		return q.cacheLookupQueue
+	}
+	if keyFormat.View().GetProto().String() == "google.protobuf.StringValue" {
+		return q.probeQueue
+	}
+	return q.evaluationQueue
+}
+
+func (q *cacheLookupTestQueues) ProcessAllEvaluatableKeys(group program.Group, computer *model_evaluation.RecursiveComputer[object.LocalReference, model_core.ReferenceMetadata]) {
+	queues := []*model_evaluation.RecursiveComputerEvaluationQueue[object.LocalReference, model_core.ReferenceMetadata]{q.probeQueue, q.cacheLookupQueue}
+	if q.evaluate {
+		queues = append(queues, q.evaluationQueue)
+	}
+	for _, queue := range queues {
+		group.Go(func(ctx context.Context, siblingsGroup, group program.Group) error {
+			for computer.ProcessNextEvaluatableKey(ctx, queue) {
+			}
+			return nil
+		})
+	}
+}
+
+func TestRecursiveComputerCacheLookupQueue(t *testing.T) {
+	// Cache lookups should be processed by the cache lookup queue,
+	// so that they don't occupy the queue that is used to evaluate
+	// keys. Only keys for which the lookup yields a miss should be
+	// moved to the evaluation queue.
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	const keyA, keyB, keyRoot = 1, 2, 100
+	functions := map[uint32]func(get func(uint32) (uint32, bool)) (uint32, bool){
+		keyB: func(get func(uint32) (uint32, bool)) (uint32, bool) {
+			a, ok := get(keyA)
+			return a * 2, ok
+		},
+		keyRoot: func(get func(uint32) (uint32, bool)) (uint32, bool) {
+			b, ok := get(keyB)
+			return b + 1, ok
+		},
+	}
+	h := newCacheTestHarness(t)
+
+	// Populate the cache.
+	h.queues = newCacheLookupTestQueues(true)
+	value, evaluations := h.build(ctx, t, functions, map[uint32]uint32{keyA: 5}, keyRoot)
+	require.Equal(t, uint32(11), value)
+	require.NotZero(t, evaluations[keyB])
+	require.NotZero(t, evaluations[keyRoot])
+
+	// Rebuilding should yield cache hits for all keys. As nothing
+	// needs to be evaluated, the build must complete without any
+	// workers for the evaluation queue.
+	h.queues = newCacheLookupTestQueues(false)
+	value, evaluations = h.build(ctx, t, functions, map[uint32]uint32{keyA: 5}, keyRoot)
+	require.Equal(t, uint32(11), value)
+	require.Zero(t, evaluations[keyB])
+	require.Zero(t, evaluations[keyRoot])
+
+	// Changing the value of A causes misses, meaning that keys
+	// are moved to the evaluation queue.
+	h.queues = newCacheLookupTestQueues(true)
+	value, evaluations = h.build(ctx, t, functions, map[uint32]uint32{keyA: 6}, keyRoot)
+	require.Equal(t, uint32(13), value)
+	require.NotZero(t, evaluations[keyB])
+	require.NotZero(t, evaluations[keyRoot])
 }
 
 func TestRecursiveComputerConcurrentUploadAndGetEvaluations(t *testing.T) {

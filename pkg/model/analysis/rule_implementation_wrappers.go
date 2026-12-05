@@ -63,7 +63,7 @@ func (baseComputer[TReference, TMetadata]) ComputeRuleImplementationWrappersValu
 		return PatchedRuleImplementationWrappersValue[TMetadata]{}, fmt.Errorf("failed to get aspect implementation wrapper: %w", aspectErr)
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.RuleImplementationWrappers_ValueBuilder {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.RuleImplementationWrappers_ValueBuilder {
 		value := &model_analysis_pb.RuleImplementationWrappers_ValueBuilder{}
 		if ruleImplementationWrapper.IsSet() {
 			value.SetRule(model_core.Patch(e, ruleImplementationWrapper).Merge(patcher))

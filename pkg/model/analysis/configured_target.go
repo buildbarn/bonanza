@@ -245,7 +245,7 @@ func (c *baseComputer[TReference, TMetadata]) getSingleFileConfiguredTargetValue
 
 	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}).
-			AddProviderInstances(newDefaultInfo.Message.Build()).
+			SetProviderInstances(protorecord.BuildRepeatedMessage(newDefaultInfo.Message.Build())).
 			SetIsFileTarget(true),
 		newDefaultInfo.Patcher,
 	), nil
@@ -310,16 +310,16 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 			aspectIdentifiers = append(aspectIdentifiers, aspect.GetIdentifier())
 		}
 		generatingRuleAspectsValue := e.GetGeneratingRuleAspectsValue((&model_analysis_pb.GeneratingRuleAspects_KeyBuilder{}).
-			SetAspectIdentifiers(aspectIdentifiers))
+			SetAspectIdentifiers(protorecord.BuildRepeatedString(aspectIdentifiers...)))
 		if !generatingRuleAspectsValue.IsSet() {
 			return PatchedConfiguredTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 		aspectIndices := generatingRuleAspectsValue.Message.GetAspectIndices()
-		if len(aspectIndices) == 0 || aspectIndices[len(aspectIndices)-1] != uint32(aspects.Len()-1) {
+		if aspectIndices.IsEmpty() || aspectIndices.At(aspectIndices.Len()-1) != uint32(aspects.Len()-1) {
 			return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.ConfiguredTarget_ValueBuilder{}), nil
 		}
-		generatingRuleAspects := make([]model_starlark_pb.AppliedAspectView, 0, len(aspectIndices))
-		for _, aspectIndex := range aspectIndices {
+		generatingRuleAspects := make([]model_starlark_pb.AppliedAspectView, 0, aspectIndices.Len())
+		for aspectIndex := range aspectIndices.Values() {
 			generatingRuleAspects = append(generatingRuleAspects, aspects.At(int(aspectIndex)))
 		}
 
@@ -328,12 +328,12 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 			return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("invalid owner target name: %w", err)
 		}
 		ownerConfiguredTarget := e.GetConfiguredTargetValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 					SetLabel(targetLabel.GetCanonicalPackage().AppendTargetName(ownerTargetName).String()).
 					SetVariant(newTargetVariant(
 						patcher, e, model_core.Patch(e, model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())).Merge(patcher),
-						model_core.Nested(key, protorecord.NewRepeatedFromSlice(generatingRuleAspects)),
+						model_core.Nested(key, generatingRuleAspects),
 					).Build())
 			}),
 		)
@@ -342,12 +342,10 @@ func (c *baseComputer[TReference, TMetadata]) computeConfiguredTargetValueWithAs
 		}
 		// Copy the provider instances of the owner as is,
 		// without unmarshaling them.
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		patcher := model_core.NewReferencePatcher[TMetadata]()
 		value := &model_analysis_pb.ConfiguredTarget_ValueBuilder{}
 		createMetadata := model_core.NewExistingObjectMetadataCreator(ownerConfiguredTarget.OutgoingReferences, e)
-		for providerInstance := range ownerConfiguredTarget.Message.GetProviderInstances().Values() {
-			value.AddProviderInstances(model_core.EmbedView(patcher, model_core.Nested(ownerConfiguredTarget, providerInstance), createMetadata))
-		}
+		value.SetProviderInstances(model_core.EmbedView(patcher, model_core.Nested(ownerConfiguredTarget, ownerConfiguredTarget.Message.GetProviderInstances()), createMetadata))
 		return model_core.NewPatchedMessage(value, patcher), nil
 	case model_starlark_pb.Target_Definition_RuleTarget_case:
 		return c.computeAspectTargetValue(ctx, key, e, targetLabel, model_core.Nested(targetValue, targetKind.GetRuleTarget()))
@@ -411,11 +409,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 		patchedDefaultInfo := model_core.Patch(e, emptyDefaultInfo)
 		return model_core.NewPatchedMessage(
 			(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}).
-				AddProviderInstances(patchedDefaultInfo.Message).
-				AddProviderInstances((&model_starlark_pb.StructBuilder{}).
-					SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
-						SetProviderIdentifier(packageSpecificationInfoProviderIdentifier.String()).Build()).
-					SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).Build()).Build()),
+				SetProviderInstances(protorecord.BuildRepeatedMessage(
+					patchedDefaultInfo.Message,
+					(&model_starlark_pb.StructBuilder{}).
+						SetProviderInstanceProperties((&model_starlark_pb.Provider_InstancePropertiesBuilder{}).
+							SetProviderIdentifier(packageSpecificationInfoProviderIdentifier.String()).Build()).
+						SetFields((&model_starlark_pb.Struct_FieldsBuilder{}).Build()).Build(),
+				)),
 			patchedDefaultInfo.Patcher,
 		), nil
 	case model_starlark_pb.Target_Definition_PredeclaredOutputFileTarget_case:
@@ -479,7 +479,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredTargetValue(ctx c
 		patchedDefaultInfo := model_core.Patch(e, emptyDefaultInfo)
 		return model_core.NewPatchedMessage(
 			(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}).
-				AddProviderInstances(patchedDefaultInfo.Message),
+				SetProviderInstances(protorecord.BuildRepeatedMessage(patchedDefaultInfo.Message)),
 			patchedDefaultInfo.Patcher,
 		), nil
 	default:
@@ -500,7 +500,7 @@ func getProviderFromConfiguredTarget[TReference object.BasicReference, TMetadata
 ) (model_core.Message[model_starlark_pb.Struct_FieldsView, TReference], error) {
 	providerIdentifierStr := providerIdentifier.String()
 	targetProvider := e.GetTargetProviderValue(
-		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetProvider_KeyBuilder {
 			key := (&model_analysis_pb.TargetProvider_KeyBuilder{}).
 				SetLabel(targetLabel).
 				SetProviderIdentifier(providerIdentifierStr)

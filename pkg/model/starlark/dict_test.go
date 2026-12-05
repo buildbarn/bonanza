@@ -3,6 +3,7 @@ package starlark_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -16,11 +17,10 @@ func TestAllDictLeafEntries(t *testing.T) {
 		return newStringValue(s)
 	}
 	rootDict := model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.DictView]((&model_starlark_pb.DictBuilder{}).
-		AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+		SetEntries(protorecord.BuildRepeatedMessage((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 			SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 				SetKey(strValue("a").Build()).
-				SetValue(strValue("1").Build()).Build()).Build()).
-		AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).Build())))
+				SetValue(strValue("1").Build()).Build()).Build(), (&model_starlark_pb.Dict_EntryNodeBuilder{}).Build()))))
 
 	t.Run("InvalidEntry", func(t *testing.T) {
 		// Errors raised while processing entries should be

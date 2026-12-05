@@ -3,6 +3,7 @@ package analysis
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
@@ -51,12 +52,12 @@ func TestRuleTargetAnalysisGetAspectParameters(t *testing.T) {
 			SetDefault((&model_starlark_pb.ValueBuilder{}).
 				SetStr((&model_filesystem_pb.MaybeInlineFileContentsBuilder{}).Build()).Build()).
 			SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).
-				SetValues(values).Build())
+				SetValues(protorecord.BuildRepeatedString(values...)).Build())
 	}
 	getAspectParameters := func(publicAttrs ...*model_starlark_pb.NamedAttrBuilder) (*model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]], error) {
 		return a.getAspectParameters(
-			testMessageBuilderView[model_analysis_pb.LabelAttrAspects_Value_AspectView](model_core.NewSimpleMessage[object.LocalReference](addTestProtoMessages((&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
-				SetIdentifier("@@rules+//:defs.bzl%my_aspect"), publicAttrs, (*model_analysis_pb.LabelAttrAspects_Value_AspectBuilder).AddPublicAttrs))),
+			testMessageBuilderView[model_analysis_pb.LabelAttrAspects_Value_AspectView](model_core.NewSimpleMessage[object.LocalReference](setTestMessages((&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
+				SetIdentifier("@@rules+//:defs.bzl%my_aspect"), publicAttrs, (*model_analysis_pb.LabelAttrAspects_Value_AspectBuilder).SetPublicAttrs))),
 			valueEncodingOptions,
 		)
 	}

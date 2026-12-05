@@ -19,7 +19,7 @@ import (
 // allTestSuiteTests returns the labels of the tests and test suites
 // that are listed in the "tests" attribute of a test suite. As this
 // list may be large, it is stored as a B-tree.
-func allTestSuiteTests[TReference object.BasicReference](ctx context.Context, analysisReaders *Readers[TReference], tests model_core.Message[protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView], TReference], errOut *error) iter.Seq[string] {
+func allTestSuiteTests[TReference object.BasicReference](ctx context.Context, analysisReaders *Readers[TReference], tests model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.TestSuite_TestNodeView], TReference], errOut *error) iter.Seq[string] {
 	return func(yield func(string) bool) {
 		for test := range btree.AllLeaves(ctx, analysisReaders.TestSuiteTest, tests, errOut) {
 			if !yield(test.Message.GetValue()) {
@@ -53,7 +53,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestSuiteTestsValue(ctx con
 	// are part of nested test suites are included without applying
 	// these filters, as is the case for Bazel.
 	tests := labelSet{}
-	var nestedTestSuites []model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference]
+	var nestedTestSuites []model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference]
 	// Load the targets in batches, so that the number of
 	// targets that is loaded into memory at once is
 	// bounded. Request all targets before returning
@@ -80,7 +80,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestSuiteTestsValue(ctx con
 			case model_starlark_pb.Target_Definition_RuleTarget_case:
 				ruleTarget := testValueDefinition.GetRuleTarget()
 				if test := ruleTarget.GetTest(); test.IsSet() {
-					if model_starlark.TestSuiteMatchesTest(testSuite, ruleTarget.GetTags(), test.GetSize()) {
+					if model_starlark.TestSuiteMatchesTest(testSuite, ruleTarget.GetTags().ToSlice(), test.GetSize()) {
 						tests[testLabel] = struct{}{}
 					}
 					continue

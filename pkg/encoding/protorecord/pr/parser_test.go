@@ -13,7 +13,7 @@ func TestParse(t *testing.T) {
 		file, err := pr.Parse("example.pr", []byte(`// Example file.
 package example.v1;
 
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 import "google/protobuf/empty.proto";
 
 // A message.
@@ -139,6 +139,50 @@ message Graphlet {
 		require.Equal(t, "Evaluations<Graphlet>", field.Type.String())
 	})
 
+	t.Run("Links", func(t *testing.T) {
+		file, err := pr.Parse("example.pr", []byte(`package example.v1;
+
+// A link to another object.
+link Reference;
+
+message Outer {
+  link Nested;
+
+  Reference reference = 1;
+}
+`))
+		require.NoError(t, err)
+		require.Len(t, file.Declarations, 2)
+
+		link := file.Declarations[0].(*pr.Link)
+		require.Equal(t, "Reference", link.Name)
+		require.Equal(t, []string{" A link to another object."}, link.Doc)
+		outer := file.Declarations[1].(*pr.Message)
+		require.Len(t, outer.Elements, 2)
+		require.Equal(t, "Nested", outer.Elements[0].(*pr.Link).Name)
+	})
+
+	t.Run("Extend", func(t *testing.T) {
+		file, err := pr.Parse("example.pr", []byte(`package example.v1;
+
+// Options of fields.
+extend google.protobuf.FieldOptions {
+  // The format of the field.
+  format.Format object_format = 66941;
+}
+`))
+		require.NoError(t, err)
+		require.Len(t, file.Declarations, 1)
+
+		extend := file.Declarations[0].(*pr.Extend)
+		require.Equal(t, []string{" Options of fields."}, extend.Doc)
+		require.Equal(t, "google.protobuf.FieldOptions", extend.Extendee.String())
+		require.Len(t, extend.Fields, 1)
+		require.Equal(t, "object_format", extend.Fields[0].Name)
+		require.Equal(t, int64(66941), extend.Fields[0].Number)
+		require.Equal(t, []string{" The format of the field."}, extend.Fields[0].Doc)
+	})
+
 	t.Run("Errors", func(t *testing.T) {
 		for name, test := range map[string]struct {
 			source string
@@ -151,7 +195,9 @@ message Graphlet {
 			"RepeatedOneofMember":  {"package foo;\nmessage Foo { oneof a { repeated string b = 1; } }", `example.pr:2:25: members of oneofs cannot be repeated fields`},
 			"MapField":             {"package foo;\nmessage Foo { map<string, string> a = 1; }", `example.pr:2:15: map fields are not supported, as repeated fields of messages sorted by key can be used instead`},
 			"UnexpectedCharacter":  {"package foo;\nmessage Foo { string a = 1 @ }", `example.pr:2:28: unexpected character '@'`},
-			"TopLevelField":        {"package foo;\nstring a = 1;", `example.pr:2:1: expected message, enum or alias declaration, got "string"`},
+			"TopLevelField":        {"package foo;\nstring a = 1;", `example.pr:2:1: expected message, enum, alias, link or extend declaration, got "string"`},
+			"NestedExtend":         {"package foo;\nmessage Foo { extend Bar {} }", `example.pr:2:15: extend blocks can only be declared at the top level of a file`},
+			"LinkWithBody":         {"package foo;\nlink Foo {}", `example.pr:2:10: expected ";", got "{"`},
 			"MissingFieldNumber":   {"package foo;\nmessage Foo { string a; }", `example.pr:2:23: expected "=", got ";"`},
 			"FieldNumberTooLarge":  {"package foo;\nmessage Foo { string a = 99999999999; }", `example.pr:2:26: invalid integer 99999999999`},
 			"MissingImportedPath":  {"package foo;\nimport foo;", `example.pr:2:8: expected pathname of imported file, got "foo"`},

@@ -8,7 +8,6 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
-	model_core "bonanza.build/pkg/model/core"
 	model_initialsizeclass_pb "bonanza.build/pkg/proto/model/initialsizeclass"
 )
 
@@ -60,21 +59,34 @@ func (s *PreviousExecutionStats) Clone() *PreviousExecutionStats {
 	return result
 }
 
+// noReferences can be provided to protorecord.NewEmbedded() to embed
+// messages stored in PreviousExecutionStats. These messages are stored
+// in objects that have no outgoing references.
+func noReferences(int) *int {
+	panic("previous execution stats cannot contain references")
+}
+
 // Builder prepares a snapshot for serialization.
-func (s *PreviousExecutionStats) Builder() protorecord.MessageBuilder {
+func (s *PreviousExecutionStats) Builder() protorecord.PayloadBuilder {
 	builder := (&model_initialsizeclass_pb.PreviousExecutionStatsBuilder{}).
-		SetLastSeenFailure(model_core.EmbedViewWithoutReferences(s.LastSeenFailure))
+		SetLastSeenFailure(protorecord.NewEmbedded(s.LastSeenFailure, noReferences))
+	sizeClasses := make([]protorecord.Built[model_initialsizeclass_pb.PerSizeClassStatsView], 0, len(s.SizeClasses))
 	for _, sizeClass := range slices.Sorted(maps.Keys(s.SizeClasses)) {
 		stats := s.SizeClasses[sizeClass]
-		entry := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			SetSizeClass(sizeClass).
-			SetInitialPageRankProbability(stats.InitialPageRankProbability)
+		previousExecutions := make([]protorecord.Built[model_initialsizeclass_pb.PreviousExecutionView], 0, len(stats.PreviousExecutions))
 		for _, execution := range stats.PreviousExecutions {
-			entry.AddPreviousExecutions(model_core.EmbedViewWithoutReferences(execution))
+			previousExecutions = append(previousExecutions, protorecord.NewEmbedded(execution, noReferences))
 		}
-		builder.AddSizeClasses(entry.Build())
+		sizeClasses = append(
+			sizeClasses,
+			(&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
+				SetSizeClass(sizeClass).
+				SetInitialPageRankProbability(stats.InitialPageRankProbability).
+				SetPreviousExecutions(protorecord.BuildRepeatedMessage(previousExecutions...)).
+				Build(),
+		)
 	}
-	return builder
+	return builder.SetSizeClasses(protorecord.BuildRepeatedMessage(sizeClasses...))
 }
 
 func previousExecutionView(builder *model_initialsizeclass_pb.PreviousExecutionBuilder) model_initialsizeclass_pb.PreviousExecutionView {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -17,7 +18,7 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 	// Load the definitions of all aspects, including the ones that
 	// are required by them, directly or indirectly.
 	aspectDefinitions := map[string]model_core.Message[model_starlark_pb.Aspect_DefinitionView, TReference]{}
-	pendingAspectIdentifiers := append([]string(nil), key.GetAspectIdentifiers()...)
+	pendingAspectIdentifiers := key.GetAspectIdentifiers().ToSlice()
 	missingDependencies := false
 	for len(pendingAspectIdentifiers) > 0 {
 		aspectIdentifierStr := pendingAspectIdentifiers[0]
@@ -38,7 +39,7 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 			return PatchedLabelAttrAspectsValue[TMetadata]{}, err
 		}
 		aspectDefinitions[aspectIdentifierStr] = aspectDefinition
-		pendingAspectIdentifiers = append(pendingAspectIdentifiers, aspectDefinition.Message.GetRequires()...)
+		pendingAspectIdentifiers = append(pendingAspectIdentifiers, aspectDefinition.Message.GetRequires().ToSlice()...)
 	}
 	if missingDependencies {
 		return PatchedLabelAttrAspectsValue[TMetadata]{}, evaluation.ErrMissingDependency
@@ -57,7 +58,7 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 			return nil
 		}
 		states[aspectIdentifier] = false
-		for _, requiredAspectIdentifier := range aspectDefinitions[aspectIdentifier].Message.GetRequires() {
+		for requiredAspectIdentifier := range aspectDefinitions[aspectIdentifier].Message.GetRequires().Values() {
 			if err := visit(requiredAspectIdentifier); err != nil {
 				return err
 			}
@@ -66,25 +67,28 @@ func (baseComputer[TReference, TMetadata]) ComputeLabelAttrAspectsValue(ctx cont
 		orderedAspectIdentifiers = append(orderedAspectIdentifiers, aspectIdentifier)
 		return nil
 	}
-	for _, aspectIdentifier := range key.GetAspectIdentifiers() {
+	for aspectIdentifier := range key.GetAspectIdentifiers().Values() {
 		if err := visit(aspectIdentifier); err != nil {
 			return PatchedLabelAttrAspectsValue[TMetadata]{}, err
 		}
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.LabelAttrAspects_ValueBuilder {
-		value := &model_analysis_pb.LabelAttrAspects_ValueBuilder{}
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.LabelAttrAspects_ValueBuilder {
+		aspects := make([]protorecord.Built[model_analysis_pb.LabelAttrAspects_Value_AspectView], 0, len(orderedAspectIdentifiers))
 		for _, aspectIdentifier := range orderedAspectIdentifiers {
 			aspectDefinition := aspectDefinitions[aspectIdentifier]
-			aspect := (&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).SetIdentifier(aspectIdentifier)
+			var publicAttrs []protorecord.Built[model_starlark_pb.NamedAttrView]
 			for namedAttr := range aspectDefinition.Message.GetAttrs().Values() {
 				if !strings.HasPrefix(namedAttr.GetName(), "_") {
-					aspect.AddPublicAttrs(model_core.Patch(e, model_core.Nested(aspectDefinition, namedAttr)).Merge(patcher))
+					publicAttrs = append(publicAttrs, model_core.Patch(e, model_core.Nested(aspectDefinition, namedAttr)).Merge(patcher))
 				}
 			}
-			value.AddAspects(aspect.Build())
+			aspects = append(aspects, (&model_analysis_pb.LabelAttrAspects_Value_AspectBuilder{}).
+				SetIdentifier(aspectIdentifier).
+				SetPublicAttrs(protorecord.BuildRepeatedMessage(publicAttrs...)).
+				Build())
 		}
-		return value
+		return (&model_analysis_pb.LabelAttrAspects_ValueBuilder{}).SetAspects(protorecord.BuildRepeatedMessage(aspects...))
 	}), nil
 }
 

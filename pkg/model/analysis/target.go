@@ -16,7 +16,7 @@ import (
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
 
-func (*baseComputer[TReference, TMetadata]) lookupTargetDefinitionInTargetList(ctx context.Context, analysisReaders *Readers[TReference], targetList model_core.Message[protorecord.Repeated[model_analysis_pb.TargetListView], TReference], targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
+func (*baseComputer[TReference, TMetadata]) lookupTargetDefinitionInTargetList(ctx context.Context, analysisReaders *Readers[TReference], targetList model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetListView], TReference], targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
 	targetNameStr := targetName.String()
 	target, err := btree.Find(
 		ctx,
@@ -81,7 +81,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetValue(ctx context.Con
 	for {
 		packageValue := e.GetPackageValue((&model_analysis_pb.Package_KeyBuilder{}).
 			SetLabel(canonicalPackage).
-			SetMacroInstanceName(macroInstanceName))
+			SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceName...)))
 		if !packageValue.IsSet() {
 			return PatchedTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}

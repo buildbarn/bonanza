@@ -12,13 +12,13 @@ import (
 type EmptyBuilder struct {
 }
 
-var _ protorecord.MessageBuilder = (*EmptyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*EmptyBuilder)(nil)
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *EmptyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *EmptyBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -37,7 +37,7 @@ func (b *EmptyBuilder) Build() protorecord.Built[EmptyView] {
 	if b == nil {
 		return protorecord.Built[EmptyView]{}
 	}
-	return protorecord.NewBuilt[EmptyView](b)
+	return protorecord.BuildPayload[EmptyView](b)
 }
 
 // NewEmptyBuilderFromProto converts a regular message to a builder. If

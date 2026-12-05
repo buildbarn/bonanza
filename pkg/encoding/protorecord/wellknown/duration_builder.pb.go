@@ -15,7 +15,7 @@ type DurationBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DurationBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DurationBuilder)(nil)
 
 // SetSeconds sets field seconds.
 func (b *DurationBuilder) SetSeconds(value int64) *DurationBuilder {
@@ -43,17 +43,17 @@ func (b *DurationBuilder) GetNanos() int32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DurationBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DurationBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeInt(int64(b.f1))
+		payloadsSize += uint64(protorecord.SizeInt(int64(b.f1)))
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeInt(int64(b.f2))
+		payloadsSize += uint64(protorecord.SizeInt(int64(b.f2)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -62,7 +62,7 @@ func (b *DurationBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *DurationBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(b.f1 == 0) {
 		mask |= 0x4
@@ -77,7 +77,7 @@ func (b *DurationBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendInt(dst, int64(b.f1))
 	}
@@ -97,7 +97,7 @@ func (b *DurationBuilder) Build() protorecord.Built[DurationView] {
 		return protorecord.Built[DurationView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DurationView](b)
+	return protorecord.BuildPayload[DurationView](b)
 }
 
 // NewDurationBuilderFromProto converts a regular message to a builder. If

@@ -197,6 +197,19 @@ func (p *Packages) GeneratedPackage(message *schema.Message) (protogen.GoImportP
 	return "", false
 }
 
+// IsLinkField returns whether the values of a field are links, as
+// opposed to messages. Code is generated for these fields that
+// provides access to the indices of the links directly.
+func IsLinkField(field *schema.Field) bool {
+	return field.Message != nil && field.Message.IsLink
+}
+
+// LinkType returns the Go type that is generated for a link, being an
+// integer type holding the index of the link.
+func (p *Packages) LinkType(g *protogen.GeneratedFile, message *schema.Message) string {
+	return g.QualifiedGoIdent(p.GeneratedIdent(message, "", ""))
+}
+
 // HasGeneratedCode returns whether code is generated for a message.
 func (p *Packages) HasGeneratedCode(message *schema.Message) bool {
 	_, ok := p.GeneratedPackage(message)
@@ -226,7 +239,7 @@ func (p *Packages) OmitReflection() bool {
 
 // RecordFieldBit returns the bit in the presence mask of a record that
 // indicates that a field is present, as a Go literal. Bits 0 and 1 of
-// the presence mask hold a link kind.
+// the presence mask hold a field layout.
 func RecordFieldBit(field *schema.Field) string {
 	return fmt.Sprintf("0x%x", uint64(1)<<(field.Number+1))
 }
@@ -244,8 +257,6 @@ func RecordFieldsMask(fields []*schema.Field) string {
 // Field numbers of the options declared in
 // pkg/proto/encoding/protorecord/protorecord.proto.
 const (
-	linkOptionNumber                  protowire.Number = 66944
-	linkSetOptionNumber               protowire.Number = 66945
 	deferredPayloadOptionNumber       protowire.Number = 66946
 	notDirectlyEmbeddableOptionNumber protowire.Number = 66947
 )
@@ -277,23 +288,6 @@ func hasMessageOption(options proto.Message, number protowire.Number) bool {
 	return false
 }
 
-// IsLink returns whether a message has option bonanza.encoding.protorecord.link
-// set, meaning that it is encoded as a plain 4-byte index in the record
-// layout.
-func IsLink(message protoreflect.MessageDescriptor) bool {
-	options, ok := message.Options().(*descriptorpb.MessageOptions)
-	return ok && options != nil && hasMessageOption(options, linkOptionNumber)
-}
-
-// IsLinkSet returns whether a message has option
-// bonanza.encoding.protorecord.link_set set, meaning that it is encoded as a
-// plain 4-byte index or a packed list of 4-byte indices in the record
-// layout.
-func IsLinkSet(message protoreflect.MessageDescriptor) bool {
-	options, ok := message.Options().(*descriptorpb.MessageOptions)
-	return ok && options != nil && hasMessageOption(options, linkSetOptionNumber)
-}
-
 // IsNotDirectlyEmbeddable returns whether a message has option
 // bonanza.encoding.protorecord.not_directly_embeddable set, meaning that
 // its views can only be embedded as part of an enclosing message.
@@ -312,18 +306,12 @@ func IsDeferredPayload(field protoreflect.FieldDescriptor) bool {
 }
 
 // checkLinkMessage returns an error if a message that is declared to be
-// a link or a set of links declares any fields. The contents of such
-// messages are opaque, and are accessed through methods that are
-// generated specifically for them.
+// a link declares any fields. The contents of such messages are opaque,
+// and are accessed through methods that are generated specifically for
+// them.
 func checkLinkMessage(message *schema.Message) error {
-	if !message.IsLink && !message.IsLinkSet {
-		return nil
-	}
-	if message.IsLink && message.IsLinkSet {
-		return fmt.Errorf("message %s cannot both be a link and a set of links", message.FullName)
-	}
-	if len(message.Fields) != 0 {
-		return fmt.Errorf("message %s is a link or a set of links, meaning it may not declare any fields", message.FullName)
+	if message.IsLink && len(message.Fields) != 0 {
+		return fmt.Errorf("message %s is a link, meaning it may not declare any fields", message.FullName)
 	}
 	return nil
 }
@@ -348,12 +336,6 @@ func (p *Packages) CheckRecordFields(message *schema.Message) error {
 		}
 		if field.DeferredPayload && (field.Kind != protoreflect.BytesKind || field.IsList) {
 			return fmt.Errorf("field %s has option deferred_payload set, which is only supported for singular bytes fields", field.FullName)
-		}
-		if field.IsList && field.Message != nil && field.Message.IsLinkSet {
-			// Elements of lists are either links or
-			// records, meaning sets of links stored in the
-			// packed layout cannot be told apart.
-			return fmt.Errorf("field %s is a repeated set of links, which is not supported", field.FullName)
 		}
 		if err := checkNotDirectlyEmbeddableUses(field); err != nil {
 			return err
@@ -403,6 +385,38 @@ func UsesAccessors(message *schema.Message) bool {
 	}
 }
 
+// RepeatedTypeName returns the name of the type in package protorecord
+// that provides access to the value of a repeated field, and the name
+// of the function that builds its value. If generic is set, the type
+// needs to be instantiated with the type of the elements, being the
+// view of the message for repeated message fields, and the Go type of
+// the values otherwise.
+func RepeatedTypeName(field *schema.Field) (typeName, buildName string, generic bool, err error) {
+	switch field.Kind {
+	case protoreflect.MessageKind:
+		if IsLinkField(field) {
+			return "RepeatedLink", "BuildRepeatedLink", true, nil
+		}
+		return "RepeatedMessage", "BuildRepeatedMessage", true, nil
+	case protoreflect.StringKind:
+		return "RepeatedString", "BuildRepeatedString", false, nil
+	case protoreflect.BytesKind:
+		return "RepeatedBytes", "BuildRepeatedBytes", false, nil
+	case protoreflect.BoolKind:
+		return "RepeatedBool", "BuildRepeatedBool", false, nil
+	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind,
+		protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind,
+		protoreflect.Uint32Kind, protoreflect.Fixed32Kind,
+		protoreflect.Uint64Kind, protoreflect.Fixed64Kind,
+		protoreflect.EnumKind:
+		return "RepeatedInt", "BuildRepeatedInt", true, nil
+	case protoreflect.FloatKind, protoreflect.DoubleKind:
+		return "RepeatedFloat", "BuildRepeatedFloat", true, nil
+	default:
+		return "", "", false, fmt.Errorf("field %s of kind %s cannot be repeated", field.FullName, field.Kind)
+	}
+}
+
 // HasExplicitPresence returns whether a singular scalar field tracks
 // whether it has been set, as is the case for fields declared using
 // the optional keyword or using explicit field presence.
@@ -416,14 +430,14 @@ func HasExplicitPresence(field *schema.Field) bool {
 // TypeParameterLists returns the lists of Go type parameters of the
 // views and builders of a message that is a template or is nested in
 // one: one for declaring the generic types, including constraints
-// (e.g., "[TLeaf protorecord.MessageView[TLeaf]]"), and one for
+// (e.g., "[TLeaf protorecord.TemplateArgument[TLeaf]]"), and one for
 // instantiating them with their own type parameters (e.g., "[TLeaf]").
 // For other messages, empty strings are returned.
 //
-// Type parameters are constrained by messagetype.MessageView, which
-// requires views to provide Type(), unless no reflection is generated.
-// This is the case for the views of descriptors, which package
-// messagetype itself depends on.
+// Type parameters are constrained by messagetype.TemplateArgument,
+// which requires views to provide Type(), unless no reflection is
+// generated. This is the case for the views of descriptors, which
+// package messagetype itself depends on.
 func (p *Packages) TypeParameterLists(g *protogen.GeneratedFile, message *schema.Message) (declaration, use string) {
 	template := message.Template()
 	if template == nil {
@@ -438,9 +452,9 @@ func (p *Packages) typeParameterLists(g *protogen.GeneratedFile, parameters []*s
 	if len(parameters) == 0 {
 		return "", ""
 	}
-	constraint := g.QualifiedGoIdent(MessagetypePackage.Ident("MessageView"))
+	constraint := g.QualifiedGoIdent(MessagetypePackage.Ident("TemplateArgument"))
 	if p.OmitReflection() {
-		constraint = g.QualifiedGoIdent(ProtorecordPackage.Ident("MessageView"))
+		constraint = g.QualifiedGoIdent(ProtorecordPackage.Ident("TemplateArgument"))
 	}
 	var declarations, uses []string
 	for _, parameter := range parameters {

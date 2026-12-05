@@ -2,7 +2,6 @@ package protorecord
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"math/bits"
 	"unicode/utf8"
@@ -19,7 +18,8 @@ import (
 //     between signed and unsigned, and between 32 and 64 bits, without
 //     affecting values that both types can represent. Zero is stored as
 //     zero bytes.
-//   - Booleans are stored as 01 if true, and as zero bytes if false.
+//   - Booleans are stored as a bitmask holding a single value (see
+//     AppendBitmask), meaning 03 if true, and 02 if false.
 //   - Floating point values are stored as big endian IEEE 754 double
 //     precision values, with trailing zero bytes removed (see below).
 //   - Strings and bytes are stored as is.
@@ -176,33 +176,31 @@ func ValidatePackedUint(b []byte, bitSize int) error {
 	return nil
 }
 
-// AppendBool appends a boolean to a byte slice.
+// AppendBool appends a boolean to a byte slice. It is stored as a
+// bitmask holding a single value (see AppendBitmask), meaning that true
+// is stored as 03 and false as 02. A repeated bool field holding a
+// single value is thus stored identically to a singular one.
 func AppendBool(dst []byte, v bool) []byte {
 	if v {
-		return append(dst, 1)
+		return append(dst, 0x03)
 	}
-	return dst
+	return append(dst, 0x02)
 }
 
 // SizeBool returns the number of bytes needed to store a boolean.
-func SizeBool(v bool) int {
-	if v {
-		return 1
-	}
-	return 0
+func SizeBool(bool) int {
+	return 1
 }
 
-// DecodeBool decodes a validated boolean.
-func DecodeBool(b []byte) bool {
-	return len(b) > 0
-}
-
-// ValidateBool validates the encoding of a boolean.
-func ValidateBool(b []byte) error {
-	if len(b) == 0 || (len(b) == 1 && b[0] == 1) {
-		return nil
+// DecodeLastBool decodes the value of a validated singular bool field,
+// returning false if the field is absent. If the field holds multiple
+// values, as it was written using a schema in which the field is
+// repeated, the last value is returned.
+func DecodeLastBool(b []byte) bool {
+	if len(b) == 0 {
+		return false
 	}
-	return errors.New("boolean must be stored as zero bytes or 01")
+	return BitmaskAt(b, BitmaskLen(b)-1)
 }
 
 // Floating point values are stored as IEEE 754 double precision values
@@ -327,54 +325,12 @@ func ValidateUTF8(b []byte) error {
 	return nil
 }
 
-// ErrImplicitZeroPresent is returned when a field without explicit
-// presence is present, while holding its zero value. Such fields must
-// be omitted instead.
-var ErrImplicitZeroPresent = errors.New("field holds its zero value, meaning it must be omitted")
-
-// AppendFixed appends a fixed width unsigned integer to a byte slice.
-// Fields of type fixed32, fixed64, sfixed32 and sfixed64 are stored as
-// little endian integers using exactly 4 or 8 bytes, or as zero bytes
-// if their value is zero. This permits indices of links to be patched
-// in place.
-func AppendFixed(dst []byte, v uint64, sizeBytes int) []byte {
-	if v == 0 {
-		return dst
-	}
-	return AppendPaddedUint(dst, v, sizeBytes)
-}
-
-// SizeFixed returns the number of bytes needed to store a fixed width
-// integer.
-func SizeFixed(v uint64, sizeBytes int) int {
-	if v == 0 {
-		return 0
-	}
-	return sizeBytes
-}
-
-// DecodeFixed decodes a validated fixed width integer.
+// DecodeFixed decodes a little endian unsigned integer, such as the
+// index of a link.
 func DecodeFixed(b []byte) uint64 {
 	var v uint64
 	for i, c := range b {
 		v |= uint64(c) << (8 * i)
 	}
 	return v
-}
-
-// ValidateFixed validates the encoding of a fixed width integer of a
-// given size in bytes.
-func ValidateFixed(b []byte, sizeBytes int) error {
-	if len(b) == 0 {
-		return nil
-	}
-	if len(b) != sizeBytes {
-		return fmt.Errorf("fixed width integer must be stored as zero or %d bytes", sizeBytes)
-	}
-	for _, c := range b {
-		if c != 0 {
-			return nil
-		}
-	}
-	return errors.New("fixed width integer with value zero must be stored as zero bytes")
 }

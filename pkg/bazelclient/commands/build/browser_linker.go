@@ -4,10 +4,11 @@ import (
 	"encoding/base64"
 	"net/url"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	browser_pb "bonanza.build/pkg/proto/browser"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
 
-	"google.golang.org/protobuf/proto"
+	"github.com/buildbarn/bb-storage/pkg/util"
 )
 
 // browserLinker creates links to pages of the Bonanza Browser. Each
@@ -22,18 +23,14 @@ type browserLinker struct {
 // newBrowserLinker creates a browserLinker that creates links relative
 // to a given base URL. If the base URL is empty, nil is returned,
 // meaning that no links are created.
-func newBrowserLinker(baseURL string, linkedEncoders *browser_pb.LinkedEncoders) (*browserLinker, error) {
+func newBrowserLinker(baseURL string, linkedEncoders *browser_pb.LinkedEncodersBuilder) *browserLinker {
 	if baseURL == "" {
-		return nil, nil
-	}
-	marshaledLinkedEncoders, err := proto.Marshal(linkedEncoders)
-	if err != nil {
-		return nil, err
+		return nil
 	}
 	return &browserLinker{
 		baseURL:  baseURL,
-		fragment: "#encoders=" + base64.RawURLEncoding.EncodeToString(marshaledLinkedEncoders),
-	}, nil
+		fragment: "#encoders=" + base64.RawURLEncoding.EncodeToString(util.Must(protorecord.Marshal(linkedEncoders.Build()))),
+	}
 }
 
 // getURL returns the URL of a page of the Bonanza Browser.
@@ -48,15 +45,23 @@ func (bl *browserLinker) getURL(pathComponents ...string) (string, bool) {
 	return pageURL + bl.fragment, true
 }
 
+// noLinks can be provided to protorecord.NewEmbedded() to embed
+// messages that are constructed locally without any links.
+func noLinks(int) *int {
+	panic("message constructed without links contains links")
+}
+
 // newLinkedEncoder creates an entry of browser_pb.LinkedEncoders,
 // containing the encoders used to create objects stored in a given
 // field of a message.
-func newLinkedEncoder(messageType, fieldName string, configuration []*model_encoding_pb.BinaryEncoder) *browser_pb.RecentlyObservedEncoder {
-	return browser_pb.RecentlyObservedEncoder_builder{
-		Configuration: configuration,
-		LastObservation: browser_pb.RecentlyObservedEncoder_LastObservation_builder{
-			MessageType: messageType,
-			FieldName:   fieldName,
-		}.Build(),
-	}.Build()
+func newLinkedEncoder(messageType, fieldName string, configuration protorecord.RepeatedMessage[model_encoding_pb.BinaryEncoderView]) protorecord.Built[browser_pb.RecentlyObservedEncoderView] {
+	return (&browser_pb.RecentlyObservedEncoderBuilder{}).
+		SetConfiguration(protorecord.NewEmbedded(configuration, noLinks)).
+		SetLastObservation(
+			(&browser_pb.RecentlyObservedEncoder_LastObservationBuilder{}).
+				SetMessageType(messageType).
+				SetFieldName(fieldName).
+				Build(),
+		).
+		Build()
 }

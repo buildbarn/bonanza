@@ -40,7 +40,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRuleUsageIncomingEdgeTransi
 		), nil
 	}
 
-	transitionAttr, err := newRuleUsageTransitionAttr[TReference, TMetadata](ruleDefinition, key.Message.GetExplicitPublicAttrIndices(), starlarkValueEncoders)
+	transitionAttr, err := newRuleUsageTransitionAttr[TReference, TMetadata](ruleDefinition, key.Message.GetExplicitPublicAttrIndices().ToSlice(), starlarkValueEncoders)
 	if err != nil {
 		return PatchedRuleUsageIncomingEdgeTransitionValue[TMetadata]{}, err
 	}

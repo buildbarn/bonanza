@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -17,7 +18,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModulesWithOverridesValue(ctx 
 	}
 
 	moduleOverrides := remoteOverrides.Message.GetModuleOverrides()
-	clientOverrides := localOverrides.Message.GetModuleNames()
+	clientOverrides := localOverrides.Message.GetModuleNames().ToSlice()
 	overrideList := make([]*model_analysis_pb.OverridesListModuleBuilder, 0, moduleOverrides.Len()+len(clientOverrides))
 
 	// Merge sort - both lists are already sorted for caching.
@@ -48,9 +49,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModulesWithOverridesValue(ctx 
 	}
 
 	value := &model_analysis_pb.ModulesWithOverrides_ValueBuilder{}
-	for _, module := range overrideList {
-		value.AddOverridesList(module.Build())
-	}
+	value.SetOverridesList(protorecord.BuildAll(overrideList))
 	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
 }
 
@@ -58,7 +57,7 @@ func moduleOverrideToOverrideModule(mo model_analysis_pb.ModuleOverrideView) []*
 	olm := (&model_analysis_pb.OverridesListModuleBuilder{}).SetName(mo.GetName())
 	switch definition := mo.GetDefinition(); definition.WhichKind() {
 	case model_analysis_pb.ModuleOverride_Definition_MultipleVersions_case:
-		olm.SetVersions(definition.GetMultipleVersions().GetVersions())
+		olm.SetVersions(protorecord.NewEmbedded(definition.GetMultipleVersions().GetVersions(), noReferences))
 	case model_analysis_pb.ModuleOverride_Definition_SingleVersion_case:
 		if definition.GetSingleVersion().GetVersion() == "" {
 			// If no version number is specified, we must

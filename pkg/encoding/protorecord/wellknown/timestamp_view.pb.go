@@ -14,54 +14,51 @@ type TimestampView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (TimestampView) FromValidatedMessage(m protorecord.Message) TimestampView {
-	return TimestampView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (TimestampView) FromValidatedRegion(r protorecord.Region) TimestampView {
+	return TimestampView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.Timestamp. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (TimestampView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Timestamp").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Timestamp").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.Timestamp,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.Timestamp
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v TimestampView) Parse(b []byte, maximumDepth, linkTableSize int) (TimestampView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v TimestampView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (TimestampView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return TimestampView{}, err
 	}
-	return TimestampView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return TimestampView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.Timestamp.
-func (TimestampView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (TimestampView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.Timestamp", "seconds", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 64)
@@ -69,10 +66,8 @@ func (TimestampView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("google.protobuf.Timestamp", "seconds", err)
 			}
 		case 2:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.Timestamp", "nanos", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -82,7 +77,7 @@ func (TimestampView) validate(b []byte, maximumDepth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -92,34 +87,33 @@ func (TimestampView) validate(b []byte, maximumDepth, linkTableSize int) error {
 
 // GetSeconds returns the value of field seconds.
 func (v TimestampView) GetSeconds() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return int64(protorecord.DecodeInt(payload))
 }
 
 // GetNanos returns the value of field nanos.
 func (v TimestampView) GetNanos() int32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return int32(protorecord.DecodeInt(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v TimestampView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v TimestampView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TimestampView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data

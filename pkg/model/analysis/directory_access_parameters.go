@@ -3,11 +3,11 @@ package analysis
 import (
 	"context"
 
-	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -18,10 +18,12 @@ func (baseComputer[TReference, TMetadata]) ComputeDirectoryAccessParametersValue
 	if !buildSpecification.IsSet() {
 		return PatchedDirectoryAccessParametersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](
+	patcher := model_core.NewReferencePatcher[TMetadata]()
+	return model_core.NewPatchedMessage(
 		(&model_analysis_pb.DirectoryAccessParameters_ValueBuilder{}).SetDirectoryAccessParameters(
-			model_core.EmbedViewWithoutReferences(buildSpecification.Message.GetDirectoryCreationParameters().GetAccess()),
+			model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetDirectoryCreationParameters().GetAccess())).Merge(patcher),
 		),
+		patcher,
 	), nil
 }
 
@@ -29,7 +31,7 @@ func (baseComputer[TReference, TMetadata]) ComputeDirectoryAccessParametersValue
 // references to objects that are encoded using the directory access
 // parameters that are part of the BuildSpecification.
 type DirectoryReaders[TReference any] struct {
-	DirectoryEntries model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	DirectoryEntries model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]
 	CommandOutputs   model_parser.MessageObjectReader[TReference, model_command_pb.OutputsView]
 }
 
@@ -49,7 +51,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeDirectoryAccessParametersOb
 			c.parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				encoderObjectParser,
-				model_parser.NewProtoListObjectParser[TReference, model_filesystem_pb.DirectoryEntryView](),
+				model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 			),
 		),
 		CommandOutputs: model_parser.LookupParsedObjectReader(

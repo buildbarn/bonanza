@@ -24,8 +24,8 @@ func (Raw) Unmarshal(data []byte, degree int) ([]byte, error) {
 	return data, nil
 }
 
-// NewMarshaler converts a byte slice to a MessageBuilder that yields
+// NewMarshaler converts a byte slice to a PayloadBuilder that yields
 // the original byte slice when marshaled.
-func (Raw) NewMarshaler(value []byte) protorecord.MessageBuilder {
+func (Raw) NewMarshaler(value []byte) protorecord.PayloadBuilder {
 	return protorecord.BuildBytes(value)
 }

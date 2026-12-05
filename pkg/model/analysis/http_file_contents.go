@@ -17,6 +17,7 @@ import (
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -55,11 +56,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeHTTPFileContentsValue(ctx c
 
 	referenceFormat := c.referenceFormat
 	createdAction, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.NewSimplePatchedMessage[TMetadata](
-			(&model_fetch_pb.ActionBuilder{}).
-				SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersValue.Message.GetFileCreationParameters())).
-				SetTarget(model_core.EmbedViewWithoutReferences(target)),
-		).ToMarshaler(model_format.Builder[*model_fetch_pb.ActionBuilder]{}),
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_fetch_pb.ActionBuilder {
+			return (&model_fetch_pb.ActionBuilder{}).
+				SetFileCreationParameters(model_core.Patch(e, model_core.Nested(fileCreationParametersValue, fileCreationParametersValue.Message.GetFileCreationParameters())).Merge(patcher)).
+				SetTarget(protorecord.NewEmbedded(target, noReferences))
+		}).ToMarshaler(model_format.Builder[*model_fetch_pb.ActionBuilder]{}),
 		referenceFormat,
 		actionEncoders.Encoder,
 	)
@@ -74,10 +75,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeHTTPFileContentsValue(ctx c
 	// Compute a stable fingerprint for this action. Assume that
 	// only the URLs in the target to be fetched contribute to the
 	// amount of time it takes to fulfil the request.
-	stableFingerprint := sha256.Sum256(protorecord.Marshal(model_core.NewTopLevelAny(
+	stableFingerprint := sha256.Sum256(util.Must(protorecord.Marshal(model_core.NewTopLevelAny(
 		model_fetch_pb.TargetView{}.Type(),
-		(&model_fetch_pb.TargetBuilder{}).SetUrls(target.GetUrls()),
-	)))
+		(&model_fetch_pb.TargetBuilder{}).SetUrls(protorecord.NewEmbedded(target.GetUrls(), noReferences)),
+	))))
 
 	actionReference := model_core.CopyDecodable(
 		createdAction,

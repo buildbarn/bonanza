@@ -1,39 +1,30 @@
-edition = "2024";
-
 package bonanza.model.core;
 
-import "bonanza.build/pkg/proto/model/format/format.proto";
 import "bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto";
-import "google/protobuf/descriptor.proto";
-
-option features.field_presence = IMPLICIT;
-option go_package = "bonanza.build/pkg/proto/model/core";
+import "bonanza.build/pkg/proto/model/format/format.proto";
 
 extend google.protobuf.FieldOptions {
   // If the field is a DecodableReference or WeakDecodableReference,
   // this option denotes the format of the data contained in the object
   // that it references.
-  bonanza.model.format.Format object_format = 66941;
+  format.Format object_format = 66941;
 }
 
 // Reference to another object contained in the same namespace.
 //
-// Note that this message merely acts as a way to address other objects.
+// Note that this link merely acts as a way to address other objects.
 // This does not imply that the payload of the object can be interpreted
 // in a meaningful way, as it may be encoded. If the intent is that the
 // referenced object can be decoded (which generally is the case),
 // DecodableReference should be used.
 //
-// As this message is a link, it holds the zero-based index of an
-// outgoing reference of the current object that refers to the child
-// object. It is stored as exactly 4 bytes, holding the index as a
-// little endian integer. This permits altering indices without
-// affecting the encoding of other parts of messages, and permits
-// references to be located without knowing the schema.
-message Reference {
-  option (bonanza.encoding.protorecord.link) = {
-  };
-}
+// A reference holds the zero-based index of an outgoing reference of
+// the current object that refers to the child object. It is stored as
+// exactly 4 bytes, holding the index as a little endian integer. This
+// permits altering indices without affecting the encoding of other
+// parts of messages, and permits references to be located without
+// knowing the schema.
+link Reference;
 
 // DecodableReference is a reference to another object contained in the
 // namespace, stored together with any decoding parameters, such as
@@ -81,28 +72,13 @@ message WeakDecodableReference {
   bytes decoding_parameters = 2;
 }
 
-// ReferenceSet is similar to Reference, except that it holds a set of
-// outgoing references. Its use over 'repeated Reference' is preferred,
-// as its representation is far more dense.
-//
-// As this message is a set of links, it holds the zero-based indices
-// of the outgoing references contained in the set, which need to be
-// listed in strictly increasing order. A set containing a single
-// reference is stored as a plain 4-byte index, like a Reference. Larger
-// sets are stored as packed lists of 4-byte indices that are flagged as
-// holding links.
-message ReferenceSet {
-  option (bonanza.encoding.protorecord.link_set) = {
-  };
-}
-
 // TopLevelAny is similar to google.protobuf.Any, except that the type
-// of the payload is described using a bonanza.model.format.Format.
+// of the payload is described using a format.Format.
 // It can be used to store payloads of arbitrary types in an object of
 // their own, having access to all outgoing references of the object.
 message TopLevelAny {
   // The format of the payload. This field must be set.
-  bonanza.model.format.Format format = 1;
+  format.Format format = 1;
 
   // The marshaled payload.
   bytes value = 2 [(bonanza.encoding.protorecord.deferred_payload) = {}];
@@ -117,10 +93,9 @@ message Any {
 
   // Table of outgoing references contained in the payload, mapping
   // each index to the corresponding outgoing reference of the outer
-  // message. This field must be set, even if the payload does not
-  // contain any references, so that each message has exactly one
-  // encoding.
-  ReferenceSet references = 2;
+  // message. References need to be listed in strictly increasing
+  // order, so that each message has exactly one encoding.
+  repeated Reference references = 2;
 }
 
 // Opaque is similar to Any, except that it does not store the type
@@ -138,6 +113,7 @@ message Opaque {
 
   // Table of outgoing references contained in the inner message,
   // mapping each index to the corresponding outgoing reference of the
-  // outer message.
-  ReferenceSet references = 2;
+  // outer message. References need to be listed in strictly
+  // increasing order, so that each message has exactly one encoding.
+  repeated Reference references = 2;
 }

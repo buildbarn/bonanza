@@ -6,7 +6,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
-	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -19,9 +19,9 @@ func TestQueryTargets(t *testing.T) {
 	ctrl, ctx := gomock.WithContext(t.Context(), t)
 	bct := newBaseComputerTester(ctrl)
 
-	newTargetLabelsObject := func(build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
-		return newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
-			return model_format.MessageListMarshaler[*model_analysis_pb.TargetLabelListBuilder]{}.NewMarshaler(build(patcher))
+	newTargetLabelsObject := func(build func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder) model_core.Decodable[model_core.CreatedObject[model_core.CreatedObjectTree]] {
+		return newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+			return (&list_pb.ListBuilder[model_analysis_pb.TargetLabelListView]{}).SetElements(protorecord.BuildAll[model_analysis_pb.TargetLabelListView](build(patcher)))
 		})
 	}
 	leafTargetLabel := func(l string) *model_analysis_pb.TargetLabelListBuilder {
@@ -37,7 +37,7 @@ func TestQueryTargets(t *testing.T) {
 	ruleTargetDefinition := (&model_starlark_pb.Target_DefinitionBuilder{}).
 		SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 			SetRuleIdentifier("@@rules_cc+//cc:defs.bzl%cc_library").
-			AddTags("manual").Build())
+			SetTags(protorecord.BuildRepeatedString("manual")).Build())
 	ruleTargetKindDefinition := (&model_starlark_pb.Target_DefinitionBuilder{}).
 		SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 			SetRuleIdentifier("@@rules_cc+//cc:defs.bzl%cc_library").Build())
@@ -56,9 +56,9 @@ func TestQueryTargets(t *testing.T) {
 
 		value, err := bct.computer.ComputeQueryTargetsValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
-					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 						return []*model_analysis_pb.TargetLabelListBuilder{
 							leafTargetLabel("@@main+//:a"),
 							leafTargetLabel("@@main+//:b"),
@@ -70,8 +70,7 @@ func TestQueryTargets(t *testing.T) {
 		)
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.QueryTargets_ValueBuilder{}).
-			AddTargets(leafQueryTarget("@@main+//:a", nil).Build()).
-			AddTargets(leafQueryTarget("@@main+//:b", nil).Build()), value.Message)
+			SetTargets(protorecord.BuildRepeatedMessage(leafQueryTarget("@@main+//:a", nil).Build(), leafQueryTarget("@@main+//:b", nil).Build())), value.Message)
 	})
 
 	t.Run("FullDefinitions", func(t *testing.T) {
@@ -100,9 +99,9 @@ func TestQueryTargets(t *testing.T) {
 
 		value, err := bct.computer.ComputeQueryTargetsValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
-					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 						return []*model_analysis_pb.TargetLabelListBuilder{
 							leafTargetLabel("@@main+//:a"),
 							leafTargetLabel("@@main+//:b"),
@@ -114,11 +113,10 @@ func TestQueryTargets(t *testing.T) {
 		)
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.QueryTargets_ValueBuilder{}).
-			AddTargets((&model_analysis_pb.QueryTargetListBuilder{}).
-				SetLeaf(addTestFields((&model_analysis_pb.QueryTargetBuilder{}).
+			SetTargets(protorecord.BuildRepeatedMessage((&model_analysis_pb.QueryTargetListBuilder{}).
+				SetLeaf(setTestStrings((&model_analysis_pb.QueryTargetBuilder{}).
 					SetLabel("@@main+//:a").
-					SetDefinition(ruleTargetDefinition.Build()), []string{"deps", "srcs"}, (*model_analysis_pb.QueryTargetBuilder).AddPublicAttrNames).Build()).Build()).
-			AddTargets(leafQueryTarget("@@main+//:b", newSourceFileTargetDefinition()).Build()), value.Message)
+					SetDefinition(ruleTargetDefinition.Build()), []string{"deps", "srcs"}, (*model_analysis_pb.QueryTargetBuilder).SetPublicAttrNames).Build()).Build(), leafQueryTarget("@@main+//:b", newSourceFileTargetDefinition()).Build())), value.Message)
 	})
 
 	t.Run("DoesNotExist", func(t *testing.T) {
@@ -128,9 +126,9 @@ func TestQueryTargets(t *testing.T) {
 
 		_, err := bct.computer.ComputeQueryTargetsValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
-					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 						return []*model_analysis_pb.TargetLabelListBuilder{
 							leafTargetLabel("@@main+//:missing"),
 						}
@@ -155,7 +153,7 @@ func TestQueryTargets(t *testing.T) {
 				return reference
 			}).
 			AnyTimes()
-		childObject := newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+		childObject := newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 			return []*model_analysis_pb.TargetLabelListBuilder{
 				leafTargetLabel("@@main+//:b"),
 				leafTargetLabel("@@main+//:c"),
@@ -163,21 +161,20 @@ func TestQueryTargets(t *testing.T) {
 		})
 		expectTarget(e, "@@main+//:a", ruleTargetDefinition)
 		e.EXPECT().GetQueryTargetsValue(
-			eqPatchedBuilder(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			eqPatchedBuilder(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
 					SetTargetLabelsReference(attachObject(patcher, childObject).Build()).
 					SetDefinitionDetail(model_analysis_pb.QueryTarget_KIND)
 			}),
 		).Return(testMessageBuilderView[model_analysis_pb.QueryTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.QueryTargets_ValueBuilder{}).
-			AddTargets(leafQueryTarget("@@main+//:b", ruleTargetKindDefinition).Build()).
-			AddTargets(leafQueryTarget("@@main+//:c", ruleTargetKindDefinition).Build()))))
+			SetTargets(protorecord.BuildRepeatedMessage(leafQueryTarget("@@main+//:b", ruleTargetKindDefinition).Build(), leafQueryTarget("@@main+//:c", ruleTargetKindDefinition).Build())))))
 		expectTarget(e, "@@main+//:d", newSourceFileTargetDefinition())
 
 		value, err := bct.computer.ComputeQueryTargetsValue(
 			ctx,
-			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
+			testMessageBuilderView[model_analysis_pb.QueryTargets_KeyView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryTargets_KeyBuilder {
 				return (&model_analysis_pb.QueryTargets_KeyBuilder{}).
-					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+					SetTargetLabelsReference(attachObject(patcher, newTargetLabelsObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 						return []*model_analysis_pb.TargetLabelListBuilder{
 							leafTargetLabel("@@main+//:a"),
 							(&model_analysis_pb.TargetLabelListBuilder{}).
@@ -192,9 +189,6 @@ func TestQueryTargets(t *testing.T) {
 		)
 		require.NoError(t, err)
 		requireEqualBuilders(t, (&model_analysis_pb.QueryTargets_ValueBuilder{}).
-			AddTargets(leafQueryTarget("@@main+//:a", ruleTargetKindDefinition).Build()).
-			AddTargets(leafQueryTarget("@@main+//:b", ruleTargetKindDefinition).Build()).
-			AddTargets(leafQueryTarget("@@main+//:c", ruleTargetKindDefinition).Build()).
-			AddTargets(leafQueryTarget("@@main+//:d", newSourceFileTargetDefinition()).Build()), value.Message)
+			SetTargets(protorecord.BuildRepeatedMessage(leafQueryTarget("@@main+//:a", ruleTargetKindDefinition).Build(), leafQueryTarget("@@main+//:b", ruleTargetKindDefinition).Build(), leafQueryTarget("@@main+//:c", ruleTargetKindDefinition).Build(), leafQueryTarget("@@main+//:d", newSourceFileTargetDefinition()).Build())), value.Message)
 	})
 }

@@ -20,8 +20,8 @@ type parentNodeComputer[TNode builderNode, TMetadata model_core.ReferenceMetadat
 // object containing the children, and creates a parent node whose
 // summary is computed by combining the summaries of the children.
 func newParentNodeComputer[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TMetadata model_core.ReferenceMetadata,
 ](
@@ -46,7 +46,7 @@ func newParentNodeComputer[
 		if err != nil {
 			return model_core.PatchedMessage[Node[TLeafView, TSummaryView, TSummary], TMetadata]{}, err
 		}
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		patcher := model_core.NewReferencePatcher[TMetadata]()
 		return model_core.NewPatchedMessage(
 			Node[TLeafView, TSummaryView, TSummary]{
 				Built: (&model_core_btree_pb.NodeBuilder[TLeafView, TSummaryView]{}).

@@ -62,6 +62,7 @@ go_test(
         "periodic_syncer_test.go",
         "persistent_epoch_list_test.go",
         "store_test.go",
+        "volatile_epoch_list_test.go",
     ],
     embed = [":local"],
     deps = [

@@ -8,6 +8,7 @@ import (
 	"bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 
@@ -45,15 +46,15 @@ func TestPackagesAtAndBelow(t *testing.T) {
 		).Return(&analysis.DirectoryReaders[model_core.CreatedObjectTree]{
 			DirectoryEntries: model_parser.LookupParsedObjectReader(
 				bct.parsedObjectPoolIngester,
-				model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
+				model_parser.NewProtoObjectParser[model_core.CreatedObjectTree, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 			),
 		}, true)
 		e.EXPECT().GetRepoValue(
 			eqKey((&model_analysis_pb.Repo_KeyBuilder{}).SetCanonicalRepo("main+")),
-		).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
+		).Return(testMessageBuilderView[model_analysis_pb.Repo_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Repo_ValueBuilder {
 			return (&model_analysis_pb.Repo_ValueBuilder{}).
 				SetRootDirectoryReference((&model_filesystem_pb.DirectoryReferenceBuilder{}).
-					SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
+					SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
 						return testDirectoryMarshaler(plainDirectory(
 							directoryNode("foo", packageDirectory(fooChildren...)),
 						))
@@ -109,8 +110,8 @@ func TestPackagesAtAndBelow(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			value, err := compute(t, fooChildren, testCase.includes, testCase.excludes)
 			require.NoError(t, err)
-			requireEqualBuilders(t, addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-				SetPackageAtBasePackage(true), testCase.expected, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage), value)
+			requireEqualBuilders(t, setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+				SetPackageAtBasePackage(true), testCase.expected, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage), value)
 		})
 	}
 
@@ -127,7 +128,7 @@ func TestPackagesAtAndBelow(t *testing.T) {
 
 		value, err := compute(t, children, []string{"a", "b/**"}, nil)
 		require.NoError(t, err)
-		requireEqualBuilders(t, addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-			SetPackageAtBasePackage(true), []string{"a", "b/c", "b/d/e"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage), value)
+		requireEqualBuilders(t, setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+			SetPackageAtBasePackage(true), []string{"a", "b/c", "b/d/e"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage), value)
 	})
 }

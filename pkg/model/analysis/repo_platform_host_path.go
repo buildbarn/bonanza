@@ -69,9 +69,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		referenceFormat,
 		e,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())).
-			SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
 			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
+		model_core.Nested(directoryCreationParametersMessage, directoryCreationParametersMessage.Message.GetDirectoryCreationParameters()),
+		model_core.Nested(fileCreationParametersMessage, fileCreationParametersMessage.Message.GetFileCreationParameters()),
 		newPlainArgumentList[TMetadata]("cp", "-RH", key.GetAbsolutePath(), capturedFilename),
 		environmentVariableList,
 		outputPathPattern,
@@ -105,7 +105,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, fmt.Errorf("failed to create Merkle tree of root directory: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.PayloadBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(ctx, e)
 		if err != nil {
 			return nil, err
@@ -122,7 +122,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, fmt.Errorf("failed to encode action: %w", err)
 	}
 
-	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
+	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
 		actionReference, err := patcher.CaptureAndAddDecodableReference(ctx, createdAction, e)
 		if err != nil {
 			return nil, err
@@ -212,9 +212,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 			return PatchedRepoPlatformHostPathValue[TMetadata]{}, err
 		}
 
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		patcher := model_core.NewReferencePatcher[TMetadata]()
 		directory := &list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}
-		model_filesystem.AddCreatedDirectoryEntries(&createdRootDirectory, patcher, directory.AddElements)
+		model_filesystem.SetCreatedDirectoryEntries(&createdRootDirectory, patcher, directory.SetElements)
 		return model_core.NewPatchedMessage(
 			(&model_analysis_pb.RepoPlatformHostPath_ValueBuilder{}).SetDirectory(directory.Build()),
 			patcher,
@@ -223,7 +223,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 
 	if capturedNode.Message.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_File_case {
 		// The captured path is a regular file.
-		patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+		patcher := model_core.NewReferencePatcher[TMetadata]()
 		return model_core.NewPatchedMessage(
 			(&model_analysis_pb.RepoPlatformHostPath_ValueBuilder{}).SetFile(
 				model_core.EmbedView(

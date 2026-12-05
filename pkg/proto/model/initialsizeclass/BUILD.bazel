@@ -7,7 +7,7 @@ pr_library(
     importpath = "bonanza.build/pkg/proto/model/initialsizeclass",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core:core_pr",
         "@protobuf//:duration_proto",
         "@protobuf//:empty_proto",
         "@protobuf//:timestamp_proto",

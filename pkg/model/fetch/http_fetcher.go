@@ -26,7 +26,7 @@ func NewHTTPFetcher(client *http.Client) Fetcher {
 	}
 }
 
-func (f *httpFetcher) Fetch(ctx context.Context, url string, headers protorecord.Repeated[model_fetch_pb.Target_HeaderView]) (io.ReadCloser, int64, error) {
+func (f *httpFetcher) Fetch(ctx context.Context, url string, headers protorecord.RepeatedMessage[model_fetch_pb.Target_HeaderView]) (io.ReadCloser, int64, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, 0, util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to create HTTP request")

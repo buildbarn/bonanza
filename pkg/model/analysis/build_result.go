@@ -33,7 +33,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 	rootRepo := rootModule.ToModuleInstance(nil).GetBareCanonicalRepo()
 	rootPackage := rootRepo.GetRootPackage()
 
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 	if err != nil {
 		return PatchedBuildResultValue[TMetadata]{}, err
 	}
@@ -42,9 +42,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 
 	// Determine which aspects to apply to the targets that are
 	// built, as provided through --aspects.
-	var topLevelAspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]
+	var topLevelAspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]
 	if patchedTopLevelAspects, err := c.getTopLevelAspects(ctx, e, thread, analysisEncoders, starlarkValueEncoders, rootRepo, key); err == nil {
-		topLevelAspects = model_core.Unpatch(e, patchedTopLevelAspects).Decay()
+		unpatchedTopLevelAspects := model_core.UnpatchList(e, patchedTopLevelAspects).Decay()
+		topLevelAspects = model_core.Nested(unpatchedTopLevelAspects, unpatchedTopLevelAspects.Message.ToSlice())
 	} else {
 		if !errors.Is(err, evaluation.ErrMissingDependency) {
 			return PatchedBuildResultValue[TMetadata]{}, err
@@ -90,7 +91,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 			&iterErr,
 		) {
 			visibleTargetValue := e.GetVisibleTargetValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.VisibleTarget_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.VisibleTarget_KeyBuilder {
 					return (&model_analysis_pb.VisibleTarget_KeyBuilder{}).
 						SetFromPackage(canonicalTargetLabel.GetCanonicalPackage().String()).
 						SetToLabel(canonicalTargetLabel.String()).
@@ -103,18 +104,18 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 			}
 
 			targetCompletionValue := e.GetTargetCompletionValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetCompletion_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetCompletion_KeyBuilder {
 					return (&model_analysis_pb.TargetCompletion_KeyBuilder{}).
 						SetLabel(visibleTargetValue.Message.GetLabel()).
 						SetVariant(newTargetVariant(
 							patcher, e, model_core.Patch(e, configurationReference).Merge(patcher),
-							model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{},
+							model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{},
 						).Build()).
-						SetOutputs(protorecord.EmbedVerbatim(key.GetOutputs()))
+						SetOutputs(protorecord.NewEmbedded(key.GetOutputs(), noReferences))
 				}),
 			)
 			if targetCompletionValue.IsSet() {
-				for _, outputGroup := range targetCompletionValue.Message.GetProvidedOutputGroups() {
+				for outputGroup := range targetCompletionValue.Message.GetProvidedOutputGroups().Values() {
 					providedOutputGroups[outputGroup] = struct{}{}
 				}
 			} else {
@@ -124,9 +125,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 			// Build the outputs of the aspects that are applied
 			// to the target. Each aspect is applied to the target
 			// after the aspects preceding it.
-			for i := range topLevelAspects.Message.All() {
+			for i := range topLevelAspects.Message {
 				aspectCompletionValue := e.GetTargetCompletionValue(
-					model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetCompletion_KeyBuilder {
+					model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetCompletion_KeyBuilder {
 						return (&model_analysis_pb.TargetCompletion_KeyBuilder{}).
 							SetLabel(visibleTargetValue.Message.GetLabel()).
 							SetVariant(newTargetVariantBuilderWithAspectsPrefix(
@@ -134,11 +135,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 								topLevelAspects,
 								i+1,
 							).Build()).
-							SetOutputs(protorecord.EmbedVerbatim(key.GetOutputs()))
+							SetOutputs(protorecord.NewEmbedded(key.GetOutputs(), noReferences))
 					}),
 				)
 				if aspectCompletionValue.IsSet() {
-					for _, outputGroup := range aspectCompletionValue.Message.GetProvidedOutputGroups() {
+					for outputGroup := range aspectCompletionValue.Message.GetProvidedOutputGroups().Values() {
 						providedOutputGroups[outputGroup] = struct{}{}
 					}
 				} else {
@@ -161,7 +162,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeBuildResultValue(ctx contex
 	// explicitly that are not provided by any of the targets or
 	// aspects.
 	var unknownOutputGroups []string
-	for _, outputGroup := range key.GetRequiredOutputGroups() {
+	for outputGroup := range key.GetRequiredOutputGroups().Values() {
 		if _, ok := providedOutputGroups[outputGroup]; !ok {
 			unknownOutputGroups = append(unknownOutputGroups, fmt.Sprintf("%#v", outputGroup))
 		}

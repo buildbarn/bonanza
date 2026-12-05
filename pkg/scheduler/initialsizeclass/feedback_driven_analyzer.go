@@ -73,11 +73,11 @@ func (a *feedbackDrivenAnalyzer) Analyze(ctx context.Context, action *encrypteda
 		return nil, err
 	}
 
-	tagKeyData, _ := model_core.SortAndSetReferences(model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.NoopReferenceMetadata]) protorecord.Built[model_initialsizeclass_pb.TagKeyDataView] {
+	tagKeyData, _ := model_core.SortAndSetReferences(model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[model_core.NoopReferenceMetadata]) protorecord.Built[model_initialsizeclass_pb.TagKeyDataView] {
 		return (&model_initialsizeclass_pb.TagKeyDataBuilder{}).
 			SetCommonKeyDataReference(patcher.AddReference(model_core.MetadataEntry[model_core.NoopReferenceMetadata]{
 				LocalReference: a.commonKeyDataReference,
-			}).Build()).
+			})).
 			SetPlatformPkixPublicKey(action.GetPlatformPkixPublicKey()).
 			SetStableFingerprint(stableFingerprint).
 			Build()

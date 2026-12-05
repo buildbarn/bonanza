@@ -6,7 +6,7 @@ import (
 )
 
 // The presence mask of a record is a stream of bits. Bits 0 and 1 hold
-// the link kind of the first field that is present, while bit k + 1 is
+// the field layout of the first field that is present, while bit k + 1 is
 // set if field k is present. The stream is stored as a sequence of
 // tokens. Each token starts with a byte whose top bit indicates that
 // more tokens follow, and whose lowest 7 bits hold the next 7 bits of
@@ -15,7 +15,7 @@ import (
 //   - A group, if any of these 7 bits indicate that a field is present.
 //   - A skip, if none of them do. It is followed by an unsigned LEB128
 //     integer n, as encoded by binary.AppendUvarint(). The next 7 + n
-//     bits of the stream are all zero, apart from the link kind if the
+//     bits of the stream are all zero, apart from the field layout if the
 //     skip is the first token. The bit after that is set.
 //
 // A group is used if and only if the next field that is present lies
@@ -39,10 +39,10 @@ const minimumSkipBits = 7
 
 // fieldBits returns the bits of a token's first byte that indicate that
 // fields are present. In the first token, the lowest two bits hold the
-// link kind of the first field.
+// field layout of the first field.
 func fieldBits(first bool, c byte) byte {
 	if first {
-		return c & 0x7f &^ byte(recordKindMask)
+		return c & 0x7f &^ byte(recordLayoutMask)
 	}
 	return c & 0x7f
 }
@@ -70,10 +70,10 @@ func readSkip(pos int, b []byte) (int, int) {
 
 // appendPresenceMask appends the presence mask of a record containing
 // the fields whose bits are set in mask, which must be non-zero. The
-// first field that is present has a given link kind.
-func appendPresenceMask(dst []byte, mask uint64, kind LinkKind) []byte {
-	// The lowest two bits of the first token hold the link kind.
-	c := byte(kind)
+// first field that is present has a given field layout.
+func appendPresenceMask(dst []byte, mask uint64, layout FieldLayout) []byte {
+	// The lowest two bits of the first token hold the field layout.
+	c := byte(layout)
 	for {
 		if zeros := bits.TrailingZeros64(mask); zeros >= minimumSkipBits {
 			// Skip over the zero bits and the bit that is
@@ -102,7 +102,7 @@ func appendPresenceMask(dst []byte, mask uint64, kind LinkKind) []byte {
 
 // presenceMaskSizeBytes returns the size of the presence mask that
 // appendPresenceMask() appends. Its size does not depend on the link
-// kind of the first field.
+// layout of the first field.
 func presenceMaskSizeBytes(mask uint64) int {
 	sizeBytes := 0
 	for mask != 0 {
@@ -145,7 +145,7 @@ func readPresenceMask(b []byte) (mask uint64, maskSizeBytes, highFieldsCount int
 			}
 		} else {
 			// Skip. If it is the first token, its lowest
-			// bits hold the link kind.
+			// bits hold the field layout.
 			mask |= uint64(c & 0x7f)
 			landing, nSizeBytes := readSkip(pos, b[maskSizeBytes:])
 			maskSizeBytes += nSizeBytes

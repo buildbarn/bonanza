@@ -14,53 +14,52 @@ type EmptyView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (EmptyView) FromValidatedMessage(m protorecord.Message) EmptyView {
-	return EmptyView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (EmptyView) FromValidatedRegion(r protorecord.Region) EmptyView {
+	return EmptyView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.Empty. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (EmptyView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Empty").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Empty").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.Empty,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.Empty
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v EmptyView) Parse(b []byte, maximumDepth, linkTableSize int) (EmptyView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v EmptyView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (EmptyView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return EmptyView{}, err
 	}
-	return EmptyView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return EmptyView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.Empty.
-func (EmptyView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (EmptyView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -71,21 +70,20 @@ func (EmptyView) validate(b []byte, maximumDepth, linkTableSize int) error {
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v EmptyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v EmptyView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v EmptyView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x0, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x0, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data

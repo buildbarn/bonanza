@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	pg_label "bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -78,7 +79,7 @@ func (med *starlarkModuleExtensionDefinition[TReference, TMetadata]) EncodeValue
 	}
 	patcher := implementation.Patcher
 
-	moduleExtension := (&model_starlark_pb.ModuleExtensionBuilder{}).SetImplementation(implementation.Message)
+	var tagClasses []protorecord.Built[model_starlark_pb.ModuleExtension_NamedTagClassView]
 	for _, name := range slices.SortedFunc(
 		maps.Keys(med.tagClasses),
 		func(a, b pg_label.StarlarkIdentifier) int { return strings.Compare(a.String(), b.String()) },
@@ -88,13 +89,17 @@ func (med *starlarkModuleExtensionDefinition[TReference, TMetadata]) EncodeValue
 			patcher.Discard()
 			return EncodedValue[TMetadata]{}, err
 		}
-		moduleExtension.AddTagClasses(
+		tagClasses = append(
+			tagClasses,
 			(&model_starlark_pb.ModuleExtension_NamedTagClassBuilder{}).
 				SetName(name.String()).
 				SetTagClass(encodedTagClass.Merge(patcher)).Build(),
 		)
 	}
 
+	moduleExtension := (&model_starlark_pb.ModuleExtensionBuilder{}).
+		SetImplementation(implementation.Message).
+		SetTagClasses(protorecord.BuildRepeatedMessage(tagClasses...))
 	return newEncodedValue((&model_starlark_pb.ValueBuilder{}).SetModuleExtension(moduleExtension.Build()), patcher), nil
 }
 
@@ -113,7 +118,7 @@ func NewProtoModuleExtensionDefinition[TReference object.BasicReference, TMetada
 
 // EncodeValue encodes the value to a Value message.
 func (med *protoModuleExtensionDefinition[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []eval.Value, currentIdentifier *pg_label.CanonicalStarlarkIdentifier, options *ValueEncodingOptions[TReference, TMetadata]) (EncodedValue[TMetadata], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return newEncodedValue(
 		(&model_starlark_pb.ValueBuilder{}).SetModuleExtension(
 			model_core.EmbedView(patcher, med.message, model_core.NewExistingObjectMetadataCreator(med.message.OutgoingReferences, options.ObjectCapturer)),

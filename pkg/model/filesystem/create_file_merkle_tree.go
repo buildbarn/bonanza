@@ -124,14 +124,14 @@ func CreateFileMerkleTree[T model_core.ReferenceMetadata](ctx context.Context, p
 
 			// Insert a FileContents message for it into the B-tree.
 			if err := treeBuilder.PushChild(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[T]) fileContentsNode {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[T]) fileContentsNode {
 					return newFileContentsPart(
 						(&model_filesystem_pb.FilePartBuilder{}).
 							SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
 								SetReference(patcher.AddReference(model_core.MetadataEntry[T]{
 									LocalReference: encodedChunk.Value.GetLocalReference(),
 									Metadata:       chunkMetadata,
-								}).Build()).
+								})).
 								SetDecodingParameters(encodedChunk.GetDecodingParameters()).Build()),
 						uint64(len(chunk)),
 						utf8stat.Compute(chunk),
@@ -169,7 +169,10 @@ func CreateChunkDiscardingFileMerkleTree(ctx context.Context, parameters *FileCr
 		return model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](protorecord.Built[model_filesystem_pb.FileContentsView]{}), nil
 	}
 
-	contents := protorecord.ToView(fileContents.Message)
+	// Indices of references are reassigned once the caller merges
+	// the patcher into that of an enclosing message.
+	topLevelContents, _ := model_core.SortAndSetReferences(fileContents)
+	contents := topLevelContents.Message
 	reference := GetFileContentsReference(contents)
 	if !reference.IsSet() {
 		// File only consists of a hole.
@@ -180,7 +183,7 @@ func CreateChunkDiscardingFileMerkleTree(ctx context.Context, parameters *FileCr
 
 	return model_core.NewPatchedMessage(
 		fileContents.Message,
-		model_core.MapReferenceMessagePatcherMetadata(
+		model_core.MapReferencePatcherMetadata(
 			fileContents.Patcher,
 			func(capturedObject model_core.MetadataEntry[model_core.CreatedObjectTree]) dag.ObjectContentsWalker {
 				return NewCapturedFileWalker(

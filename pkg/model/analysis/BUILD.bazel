@@ -240,6 +240,7 @@ go_test(
         "//pkg/model/parser",
         "//pkg/model/starlark",
         "//pkg/proto/encoding/protorecord/list",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/chunking",
         "//pkg/proto/model/command",

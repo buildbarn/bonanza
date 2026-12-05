@@ -4,6 +4,7 @@ import (
 	"math/big"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
@@ -97,9 +98,9 @@ func TestRuleCallTest(t *testing.T) {
 		protorecordtest.RequireEqual(t, (&model_starlark_pb.RuleTarget_TestBuilder{}).
 			SetSize(model_starlark_pb.TestSize_MEDIUM).
 			SetTimeout(model_starlark_pb.TestTimeout_MODERATE).
-			AddShardCount(noMatchGroup(intValue(1)).Build()).
-			AddArgs(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
-				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build())).Build()), ruleTarget.GetTest())
+			SetShardCount(protorecord.BuildRepeatedMessage(noMatchGroup(intValue(1)).Build())).
+			SetArgs(protorecord.BuildRepeatedMessage(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
+				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build())).Build())), ruleTarget.GetTest())
 	})
 
 	t.Run("TimeoutDerivedFromSize", func(t *testing.T) {
@@ -137,15 +138,15 @@ func TestRuleCallTest(t *testing.T) {
 			SetTimeout(model_starlark_pb.TestTimeout_LONG).
 			SetFlaky(true).
 			SetLocal(true).
-			AddShardCount((&model_starlark_pb.Select_GroupBuilder{}).
-				AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+			SetShardCount(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_GroupBuilder{}).
+				SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
 					SetConditionIdentifier("@@main+//:cond").
-					SetValue(intValue(4).Build()).Build()).
-				SetNoMatchValue(intValue(2).Build()).Build()).
-			AddArgs(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
+					SetValue(intValue(4).Build()).Build())).
+				SetNoMatchValue(intValue(2).Build()).Build())).
+			SetArgs(protorecord.BuildRepeatedMessage(noMatchGroup((&model_starlark_pb.ValueBuilder{}).
 				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-					AddElements((&model_starlark_pb.ValueListBuilder{}).
-						SetLeaf(newStringValue("--foo").Build()).Build()).Build())).Build()), ruleTarget.GetTest())
+					SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
+						SetLeaf(newStringValue("--foo").Build()).Build())).Build())).Build())), ruleTarget.GetTest())
 	})
 
 	t.Run("InvalidValues", func(t *testing.T) {

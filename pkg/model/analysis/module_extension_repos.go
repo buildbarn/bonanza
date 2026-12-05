@@ -14,7 +14,9 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
+	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -228,7 +230,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		}
 		moduleExtensionDefinition := global.GetModuleExtension()
 
-		thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+		thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 		if err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, err
 		}
@@ -373,6 +375,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 
 		repoRegistrar := model_starlark.NewRepoRegistrar[TMetadata]()
 		thread.SetLocal(model_starlark.RepoRegistrarKey, repoRegistrar)
+		thread.SetLocal(model_starlark.ExistingRulesResolverKey, moduleExtensionExistingRulesResolver[TReference]{})
 
 		identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(keyMessageTypeModuleExtensionRepos, key.Raw())
 		if err != nil {
@@ -410,6 +413,15 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 			"which":                              eval.NewBuiltin("module_ctx.which", moduleContext.doWhich),
 
 			// Fields specific to module_ctx.
+			//
+			// Facts are persisted by Bazel in the lockfile
+			// across executions. Bonanza has no lockfile,
+			// so there are never any facts from a previous
+			// execution.
+			//
+			// TODO: Revisit this if we ever add support for
+			// MODULE.bazel.lock.
+			"facts": eval.NewDict(),
 			"extension_metadata": eval.NewBuiltin(
 				"module_ctx.extension_metadata",
 				func(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
@@ -473,4 +485,26 @@ var repoListSummarizer = btree.FirstKeySummarizer[model_starlark_pb.RepoView, mo
 	BuildKey: func(firstName string) protorecord.Built[model_analysis_pb.RepoListSummaryView] {
 		return (&model_analysis_pb.RepoListSummaryBuilder{}).SetFirstName(firstName).Build()
 	},
+}
+
+// moduleExtensionExistingRulesResolver is the ExistingRulesResolver
+// that is used by module extensions.
+//
+// Bazel lets native.existing_rule() and native.existing_rules() return
+// the repos that a module extension declared so far. This is a leftover
+// from WORKSPACE, where helpers like maybe() used it to declare repos
+// conditionally. As each module extension has its own namespace of
+// repos, act as if no repos have been declared.
+type moduleExtensionExistingRulesResolver[TReference any] struct{}
+
+func (moduleExtensionExistingRulesResolver[TReference]) LookupExistingRule(targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
+	return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, nil
+}
+
+func (moduleExtensionExistingRulesResolver[TReference]) ForEachExistingRule(yield func(targetName label.TargetName, definition model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]) error) error {
+	return nil
+}
+
+func (moduleExtensionExistingRulesResolver[TReference]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]] {
+	return nil
 }

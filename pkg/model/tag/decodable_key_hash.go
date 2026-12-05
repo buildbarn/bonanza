@@ -46,7 +46,7 @@ type DecodableKeyHash = model_core.Decodable[[sha256.Size]byte]
 // decoded if the original tag key hash is known.
 func NewDecodableKeyHash[
 	TView interface {
-		protorecord.VerbatimEmbeddable
+		protorecord.Embeddable
 		Type() protorecord.Built[messagetype_pb.TypeView]
 	},
 	TReference object.BasicReference,
@@ -54,7 +54,7 @@ func NewDecodableKeyHash[
 	m model_core.TopLevelMessage[TView, TReference],
 	decodingParametersSizeBytes int,
 ) (DecodableKeyHash, error) {
-	anyMessage := model_core.NewTopLevelMessage(model_core.PackAny(m.Message.Type(), protorecord.EmbedVerbatim(m.Message)), m.OutgoingReferences)
+	anyMessage := model_core.NewTopLevelMessage(model_core.PackAny(m.Message.Type(), protorecord.NewEmbedded(m.Message, func(oldIndex int) *int { return &oldIndex })), m.OutgoingReferences)
 	marshaledMessage := model_core.MarshalTopLevelMessage(anyMessage)
 	messageHash := sha512.Sum512(marshaledMessage)
 	return model_core.NewDecodable(

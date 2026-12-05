@@ -187,11 +187,9 @@ func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value
 	case reflection.BoolKind:
 		return jsonValue(v.Bool())
 	case reflection.Int32Kind, reflection.Int64Kind,
-		reflection.Sint32Kind, reflection.Sint64Kind,
-		reflection.Sfixed32Kind, reflection.Sfixed64Kind:
+		reflection.Sint32Kind, reflection.Sint64Kind:
 		return jsonValue(v.Int())
-	case reflection.Uint32Kind, reflection.Uint64Kind,
-		reflection.Fixed32Kind, reflection.Fixed64Kind:
+	case reflection.Uint32Kind, reflection.Uint64Kind:
 		return jsonValue(v.Uint())
 	case reflection.FloatKind, reflection.DoubleKind:
 		return jsonValue(v.Float())
@@ -204,14 +202,14 @@ func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value
 		message := v.Message()
 		switch message.Descriptor().FullName() {
 		case decodableReferenceFullName:
-			if view, err := protorecord.Parse[model_core_pb.DecodableReferenceView](message.Raw(), value.OutgoingReferences.GetDegree()); err == nil {
+			if view, err := (model_core_pb.DecodableReferenceView{}).Parse(message.Region(), protorecord.DefaultMaximumDepth, value.OutgoingReferences.GetDegree()); err == nil {
 				if reference, err := model_core.FlattenDecodableReference(model_core.Nested(value, view)); err == nil {
 					return r.renderReferenceField(fieldDescriptor, reference)
 				}
 			}
 		case weakDecodableReferenceFullName:
 			if r.ReferenceFormat != nil {
-				if view, err := protorecord.Parse[model_core_pb.WeakDecodableReferenceView](message.Raw(), value.OutgoingReferences.GetDegree()); err == nil {
+				if view, err := (model_core_pb.WeakDecodableReferenceView{}).Parse(message.Region(), protorecord.DefaultMaximumDepth, value.OutgoingReferences.GetDegree()); err == nil {
 					if reference, err := model_core.NewDecodableLocalReferenceFromWeak(*r.ReferenceFormat, view); err == nil {
 						return r.renderReferenceField(fieldDescriptor, reference)
 					}
@@ -242,7 +240,7 @@ func (r *Renderer) renderField(fieldDescriptor reflection.FieldDescriptor, value
 // renders an anypb.Any.
 func (r *Renderer) TopLevelMessage(m model_core.TopLevelMessage[reflection.DynamicMessage, object.LocalReference]) Doc {
 	if m.Message.Descriptor().FullName() == topLevelAnyFullName {
-		topLevelAny, err := protorecord.Parse[model_core_pb.TopLevelAnyView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
+		topLevelAny, err := (model_core_pb.TopLevelAnyView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return errorf("%s", err)
 		}
@@ -258,7 +256,7 @@ func (r *Renderer) TopLevelMessage(m model_core.TopLevelMessage[reflection.Dynam
 func (r *Renderer) Message(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
 	switch m.Message.Descriptor().FullName() {
 	case anyFullName:
-		anyView, err := protorecord.Parse[model_core_pb.AnyView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
+		anyView, err := (model_core_pb.AnyView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return errorf("%s", err)
 		}
@@ -268,7 +266,7 @@ func (r *Renderer) Message(m model_core.Message[reflection.DynamicMessage, objec
 		}
 		return r.renderTopLevelAny(flattened.Message.GetFormat().GetProto().String(), model_core.NewTopLevelMessage(flattened.Message.GetValue(), flattened.OutgoingReferences))
 	case opaqueFullName:
-		opaque, err := protorecord.Parse[model_core_pb.OpaqueView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
+		opaque, err := (model_core_pb.OpaqueView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return errorf("%s", err)
 		}
@@ -380,7 +378,7 @@ func (r *Renderer) renderMessageCommon(m model_core.Message[reflection.DynamicMe
 	}
 
 	if m.Message.Descriptor().FullName() == durationFullName {
-		if duration, err := protorecord.Parse[wellknown.DurationView](m.Message.Raw(), m.OutgoingReferences.GetDegree()); err == nil {
+		if duration, err := (wellknown.DurationView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree()); err == nil {
 			return Styled(RoleLiteral, formatDurationJSON(duration))
 		}
 	}
@@ -389,18 +387,10 @@ func (r *Renderer) renderMessageCommon(m model_core.Message[reflection.DynamicMe
 		r.OnMessage(m.Message)
 	}
 
-	// Messages that are links or sets of links don't have any
-	// fields. Render their indices instead.
-	if descriptor := m.Message.Descriptor(); descriptor.IsLink() {
+	// Messages that are links don't have any fields. Render their
+	// index instead.
+	if m.Message.Descriptor().IsLink() {
 		fields["index"] = jsonValue(m.Message.LinkIndex())
-		return renderFields(fields)
-	} else if descriptor.IsLinkSet() {
-		indices := m.Message.LinkIndices()
-		elements := make([]Doc, 0, len(indices))
-		for _, index := range indices {
-			elements = append(elements, jsonValue(index))
-		}
-		fields["indices"] = Sequence(Text("["), Text("]"), elements, false, false)
 		return renderFields(fields)
 	}
 
@@ -481,7 +471,7 @@ func parseDirectoryEntries(messages []reflection.DynamicMessage, degree int) ([]
 		if message.Descriptor().FullName() != directoryEntryFullName {
 			return nil, false
 		}
-		entry, err := protorecord.Parse[model_filesystem_pb.DirectoryEntryView](message.Raw(), degree)
+		entry, err := (model_filesystem_pb.DirectoryEntryView{}).Parse(message.Region(), protorecord.DefaultMaximumDepth, degree)
 		if err != nil {
 			return nil, false
 		}
@@ -520,7 +510,7 @@ func renderPrettyList(list model_core.Message[[]reflection.DynamicMessage, objec
 func (r *Renderer) renderPretty(m model_core.Message[reflection.DynamicMessage, object.LocalReference]) Doc {
 	fullName := m.Message.Descriptor().FullName()
 	if fullName == functionEntryLeafFullName {
-		leaf, err := protorecord.Parse[model_starlark_pb.CompiledProgram_FunctionEntryView](m.Message.Raw(), m.OutgoingReferences.GetDegree())
+		leaf, err := (model_starlark_pb.CompiledProgram_FunctionEntryView{}).Parse(m.Message.Region(), protorecord.DefaultMaximumDepth, m.OutgoingReferences.GetDegree())
 		if err != nil {
 			return nil
 		}

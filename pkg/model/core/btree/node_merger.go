@@ -1,9 +1,12 @@
 package btree
 
 import (
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
+	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
+	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	"bonanza.build/pkg/storage/object"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -21,12 +24,29 @@ type NodeMergerForTesting NodeMerger[NodeForTesting, model_core.ReferenceMetadat
 
 // newObjectCreatingNodeMerger creates a NodeMerger that stores nodes in
 // an object, and computes a parent node referring to it.
-func newObjectCreatingNodeMerger[TNode builderNode, TMetadata model_core.ReferenceMetadata](encoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, computeParentNode parentNodeComputer[TNode, TMetadata]) NodeMerger[TNode, TMetadata] {
-	return func(list model_core.PatchedMessage[[]TNode, TMetadata]) (model_core.PatchedMessage[TNode, TMetadata], error) {
-		// Marshal each of the messages, prepending its size.
-		createdObject, err := model_core.MarshalAndEncodeDeterministic(list.ToMarshaler(model_format.MessageListMarshaler[TNode]{}), referenceFormat, encoder)
+func newObjectCreatingNodeMerger[
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
+	TSummary any,
+	TMetadata model_core.ReferenceMetadata,
+](
+	encoder model_encoding.DeterministicBinaryEncoder,
+	referenceFormat object.ReferenceFormat,
+	computeParentNode parentNodeComputer[Node[TLeafView, TSummaryView, TSummary], TMetadata],
+) NodeMerger[Node[TLeafView, TSummaryView, TSummary], TMetadata] {
+	return func(list model_core.PatchedMessage[[]Node[TLeafView, TSummaryView, TSummary], TMetadata]) (model_core.PatchedMessage[Node[TLeafView, TSummaryView, TSummary], TMetadata], error) {
+		// Store the nodes in a List<Node<TLeaf, TSummary>> message.
+		createdObject, err := model_core.MarshalAndEncodeDeterministic(
+			model_core.NewPatchedMessage[protorecord.PayloadBuilder](
+				(&list_pb.ListBuilder[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]{}).
+					SetElements(BuildAll(list.Message)),
+				list.Patcher,
+			),
+			referenceFormat,
+			encoder,
+		)
 		if err != nil {
-			return model_core.PatchedMessage[TNode, TMetadata]{}, util.StatusWrap(err, "Failed to marshal list")
+			return model_core.PatchedMessage[Node[TLeafView, TSummaryView, TSummary], TMetadata]{}, util.StatusWrap(err, "Failed to marshal list")
 		}
 
 		// Construct a parent node that references the object

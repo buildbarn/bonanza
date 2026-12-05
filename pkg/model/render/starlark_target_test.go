@@ -27,7 +27,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
 			render.Layout(
 				sr.TargetView(
 					util.Must(label.NewCanonicalLabel(targetLabel)),
-					model_core.NewSimpleMessage[object.LocalReference](util.Must(protorecord.Parse[model_starlark_pb.Target_DefinitionView](protorecord.Marshal(definition), protorecord.UnknownLinkTableSize))),
+					model_core.NewSimpleMessage[object.LocalReference](util.Must(protorecord.Parse[model_starlark_pb.Target_DefinitionView](util.Must(protorecord.Marshal(definition.Build())), protorecord.UnknownLinkTableSize))),
 					publicAttrNames,
 				),
 				render.LayoutOptions{Width: width, IndentWidth: 4},
@@ -51,30 +51,34 @@ func TestStarlarkRendererTarget(t *testing.T) {
 		}
 		return (&model_starlark_pb.ValueBuilder{}).
 			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-				SetElements(elements).Build())
+				SetElements(protorecord.BuildRepeatedMessage(elements...)).Build())
 	}
 	none := (&model_starlark_pb.ValueBuilder{}).
 		SetNone((&wellknown.EmptyBuilder{}).Build())
 	ruleTarget := (&model_starlark_pb.Target_DefinitionBuilder{}).
 		SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 			SetRuleIdentifier("@@rules_cc+//cc:defs.bzl%cc_library").
-			AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-				AddValueParts(valueGroup(labelList("@@main+//baz")).Build()).Build()).
-			AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-				AddValueParts(valueGroup(none).Build()).Build()).
-			AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-				AddValueParts(valueGroup(labelList("@@main+//foo:a.cc")).Build()).
-				AddValueParts((&model_starlark_pb.Select_GroupBuilder{}).
-					AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
-						SetConditionIdentifier("@@platforms//os:linux").
-						SetValue(labelList("@@main+//foo:linux.cc").Build()).Build()).
-					SetNoMatchValue(labelList().Build()).Build()).Build()).
-			AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-				AddValueParts(valueGroup(str("a \"b\"")).Build()).Build()).
-			AddTags("manual").
+			SetPublicAttrValues(protorecord.BuildRepeatedMessage(
+				(&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildRepeatedMessage(valueGroup(labelList("@@main+//baz")).Build())).Build(),
+				(&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildRepeatedMessage(valueGroup(none).Build())).Build(),
+				(&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildRepeatedMessage(
+						valueGroup(labelList("@@main+//foo:a.cc")).Build(),
+						(&model_starlark_pb.Select_GroupBuilder{}).
+							SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
+								SetConditionIdentifier("@@platforms//os:linux").
+								SetValue(labelList("@@main+//foo:linux.cc").Build()).Build())).
+							SetNoMatchValue(labelList().Build()).Build(),
+					)).Build(),
+				(&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetValueParts(protorecord.BuildRepeatedMessage(valueGroup(str("a \"b\"")).Build())).Build(),
+			)).
+			SetTags(protorecord.BuildRepeatedString("manual")).
 			// Empty lists of constraints should
 			// not be displayed.
-			AddTargetCompatibleWith(valueGroup(labelList()).Build()).Build())
+			SetTargetCompatibleWith(protorecord.BuildRepeatedMessage(valueGroup(labelList()).Build())).Build())
 
 	t.Run("RuleTarget", func(t *testing.T) {
 		// Attributes that are None use their default value,
@@ -125,9 +129,9 @@ func TestStarlarkRendererTarget(t *testing.T) {
 			},
 			{
 				[]*model_starlark_pb.Select_GroupBuilder{(&model_starlark_pb.Select_GroupBuilder{}).
-					AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+					SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
 						SetConditionIdentifier("@@platforms//os:linux").
-						SetValue(labelList().Build()).Build()).
+						SetValue(labelList().Build()).Build())).
 					SetNoMatchValue(labelList("@@platforms//:incompatible").Build())},
 				`select({"@@platforms//os:linux": [], "//conditions:default": [Label("@@platforms//:incompatible")]})`,
 			},
@@ -154,7 +158,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
 			}
 			return (&model_starlark_pb.ValueBuilder{}).
 				SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-					SetElements(elements).Build())
+					SetElements(protorecord.BuildRepeatedMessage(elements...)).Build())
 		}
 		renderTest := func(test *model_starlark_pb.RuleTarget_TestBuilder) string {
 			return renderTarget("@@main+//foo:bar", (&model_starlark_pb.Target_DefinitionBuilder{}).
@@ -166,8 +170,8 @@ func TestStarlarkRendererTarget(t *testing.T) {
 		require.Equal(t, "go_test(\n    name = \"bar\",\n)", renderTest((&model_starlark_pb.RuleTarget_TestBuilder{}).
 			SetSize(model_starlark_pb.TestSize_MEDIUM).
 			SetTimeout(model_starlark_pb.TestTimeout_MODERATE).
-			AddShardCount(valueGroup(intValue(1)).Build()).
-			AddArgs(valueGroup(strList()).Build())))
+			SetShardCount(protorecord.BuildRepeatedMessage(valueGroup(intValue(1)).Build())).
+			SetArgs(protorecord.BuildRepeatedMessage(valueGroup(strList()).Build()))))
 
 		// The timeout should only be displayed if it differs
 		// from the one corresponding to the size of the test.
@@ -180,8 +184,8 @@ func TestStarlarkRendererTarget(t *testing.T) {
 			SetSize(model_starlark_pb.TestSize_SMALL).
 			SetTimeout(model_starlark_pb.TestTimeout_SHORT).
 			SetFlaky(true).
-			AddShardCount(valueGroup(intValue(1)).Build()).
-			AddArgs(valueGroup(strList("--foo")).Build())))
+			SetShardCount(protorecord.BuildRepeatedMessage(valueGroup(intValue(1)).Build())).
+			SetArgs(protorecord.BuildRepeatedMessage(valueGroup(strList("--foo")).Build()))))
 
 		require.Equal(t, `go_test(
     name = "bar",
@@ -193,8 +197,8 @@ func TestStarlarkRendererTarget(t *testing.T) {
 			SetSize(model_starlark_pb.TestSize_LARGE).
 			SetTimeout(model_starlark_pb.TestTimeout_SHORT).
 			SetLocal(true).
-			AddShardCount(valueGroup(intValue(3)).Build()).
-			AddArgs(valueGroup(strList()).Build())))
+			SetShardCount(protorecord.BuildRepeatedMessage(valueGroup(intValue(3)).Build())).
+			SetArgs(protorecord.BuildRepeatedMessage(valueGroup(strList()).Build()))))
 	})
 
 	t.Run("MismatchingAttrNames", func(t *testing.T) {
@@ -223,14 +227,12 @@ func TestStarlarkRendererTarget(t *testing.T) {
     tests = ["@@main+//foo:a", "@@main+//foo:b"],
 )`, renderTarget("@@main+//foo:bar", (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
-				AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
-					SetLeaf(wellknown.NewStringValue("@@main+//foo:a")).Build()).
-				AddTests((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
-					SetLeaf(wellknown.NewStringValue("@@main+//foo:b")).Build()).
-				AddPositiveTags("manual").
-				AddNegativeTags("flaky").
-				AddSizes(model_starlark_pb.TestSize_SMALL).
-				AddSizes(model_starlark_pb.TestSize_LARGE).
+				SetTests(protorecord.BuildRepeatedMessage((&model_starlark_pb.TestSuite_TestNodeBuilder{}).
+					SetLeaf(wellknown.NewStringValue("@@main+//foo:a")).Build(), (&model_starlark_pb.TestSuite_TestNodeBuilder{}).
+					SetLeaf(wellknown.NewStringValue("@@main+//foo:b")).Build())).
+				SetPositiveTags(protorecord.BuildRepeatedString("manual")).
+				SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
+				SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL, model_starlark_pb.TestSize_LARGE)).
 				SetManual(true).Build()), nil, 0))
 
 		// Test suites without any tags or tests should only
@@ -239,10 +241,7 @@ func TestStarlarkRendererTarget(t *testing.T) {
     name = "bar",
 )`, renderTarget("@@main+//foo:bar", (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
-				AddSizes(model_starlark_pb.TestSize_SMALL).
-				AddSizes(model_starlark_pb.TestSize_MEDIUM).
-				AddSizes(model_starlark_pb.TestSize_LARGE).
-				AddSizes(model_starlark_pb.TestSize_ENORMOUS).Build()), nil, 0))
+				SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL, model_starlark_pb.TestSize_MEDIUM, model_starlark_pb.TestSize_LARGE, model_starlark_pb.TestSize_ENORMOUS)).Build()), nil, 0))
 	})
 
 	t.Run("SourceFile", func(t *testing.T) {
@@ -253,9 +252,9 @@ func TestStarlarkRendererTarget(t *testing.T) {
 	})
 }
 
-type starlarkListViewReader map[object.LocalReference]model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], object.LocalReference]
+type starlarkListViewReader map[object.LocalReference]model_core.Message[list_pb.ListView[model_starlark_pb.ValueListView], object.LocalReference]
 
-func (r starlarkListViewReader) ReadObject(ctx context.Context, ref model_core.Decodable[object.LocalReference]) (model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], object.LocalReference], error) {
+func (r starlarkListViewReader) ReadObject(ctx context.Context, ref model_core.Decodable[object.LocalReference]) (model_core.Message[list_pb.ListView[model_starlark_pb.ValueListView], object.LocalReference], error) {
 	return r[ref.Value], nil
 }
 
@@ -271,33 +270,30 @@ func TestStarlarkRendererExternalListViews(t *testing.T) {
 	parent := (&model_starlark_pb.ValueListBuilder{}).
 		SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
 			SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).
-					SetIndex(0).Build()).Build()).Build())
-	view := func(element *model_starlark_pb.ValueListBuilder) model_starlark_pb.ValueListView {
-		data := protorecord.Marshal(element)
-		elementView, err := protorecord.Parse[model_starlark_pb.ValueListView](data, protorecord.UnknownLinkTableSize)
-		require.NoError(t, err)
-		return elementView
+				SetReference(new(model_core_pb.Reference(0))).Build()).Build())
+	listView := func(elements ...*model_starlark_pb.ValueListBuilder) list_pb.ListView[model_starlark_pb.ValueListView] {
+		data := util.Must(protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
+			SetElements(protorecord.BuildAll[model_starlark_pb.ValueListView](elements)).
+			Build()))
+		return util.Must(protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize))
 	}
 
 	sr := render.StarlarkRenderer{
 		Context: t.Context(),
 		ListReader: starlarkListViewReader{
 			child: model_core.NewMessage(
-				protorecord.NewRepeatedFromSlice([]model_starlark_pb.ValueListView{view(leaf("child")), view(parent)}),
+				listView(leaf("child"), parent),
 				object.OutgoingReferencesList[object.LocalReference]{grandchild},
 			),
 			grandchild: model_core.NewSimpleMessage[object.LocalReference](
-				protorecord.NewRepeatedFromSlice([]model_starlark_pb.ValueListView{view(leaf("grandchild"))}),
+				listView(leaf("grandchild")),
 			),
 		},
 	}
 	root := (&model_starlark_pb.ValueBuilder{}).
 		SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-			AddElements(leaf("before").Build()).
-			AddElements(parent.Build()).
-			AddElements(leaf("after").Build()).Build())
-	doc := sr.ValueView(model_core.NewMessage(util.Must(protorecord.Parse[model_starlark_pb.ValueView](protorecord.Marshal(root), protorecord.UnknownLinkTableSize)), object.OutgoingReferencesList[object.LocalReference]{child}))
+			SetElements(protorecord.BuildRepeatedMessage(leaf("before").Build(), parent.Build(), leaf("after").Build())).Build())
+	doc := sr.ValueView(model_core.NewMessage(util.Must(protorecord.Parse[model_starlark_pb.ValueView](util.Must(protorecord.Marshal(root.Build())), protorecord.UnknownLinkTableSize)), object.OutgoingReferencesList[object.LocalReference]{child}))
 	require.Equal(t, `["before", "child", "grandchild", "after"]`, render.PlainText(
 		render.Layout(doc, render.LayoutOptions{Width: 80, IndentWidth: 4}), "    ",
 	))

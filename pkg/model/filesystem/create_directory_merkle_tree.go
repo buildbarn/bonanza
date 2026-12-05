@@ -9,7 +9,6 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
-	model_format "bonanza.build/pkg/model/format"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -262,7 +261,7 @@ func (b *directoryMerkleTreeBuilder[TDirectory, TFile]) finalizeDirectory(ud *un
 			if unfinalizedNode.fileContents.IsSet() {
 				fileContents = model_core.NewPatchedMessage(
 					unfinalizedNode.fileContents.Message,
-					model_core.MapReferenceMessagePatcherMetadata(
+					model_core.MapReferencePatcherMetadata(
 						unfinalizedNode.fileContents.Patcher,
 						func(capturedObject model_core.MetadataEntry[TFile]) TDirectory {
 							return b.capturer.CaptureFileNode(capturedObject.Metadata)
@@ -312,7 +311,7 @@ func NewFileDirectoryNode[TDirectory model_core.ReferenceMetadata](
 	isExecutable bool,
 	fileContents model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], TDirectory],
 ) DirectoryNode[TDirectory] {
-	patcher := model_core.NewReferenceMessagePatcher[TDirectory]()
+	patcher := model_core.NewReferencePatcher[TDirectory]()
 	fileProperties := (&model_filesystem_pb.FilePropertiesBuilder{}).SetIsExecutable(isExecutable)
 	if fileContents.IsSet() {
 		if fileContents.Message.IsSet() {
@@ -372,7 +371,7 @@ func NewDirectoryNodeFromView[TReference object.BasicReference, TDirectory model
 	default:
 		return DirectoryNode[TDirectory]{}, status.Errorf(codes.InvalidArgument, "Node %#v is not a file or symbolic link", name)
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TDirectory]()
+	patcher := model_core.NewReferencePatcher[TDirectory]()
 	directoryNode.leaf = model_core.NewPatchedMessage[protorecord.Built[model_filesystem_pb.DirectoryLeaf_NodeView]](
 		model_core.EmbedView(patcher, node, model_core.NewExistingObjectMetadataCreator(node.OutgoingReferences, capturer)),
 		patcher,
@@ -467,7 +466,7 @@ func CreateDirectory[TDirectory model_core.ReferenceMetadata](
 	for i := range nodes {
 		node := &nodes[i]
 		var entry directoryEntry
-		var patcher *model_core.ReferenceMessagePatcher[TDirectory]
+		var patcher *model_core.ReferencePatcher[TDirectory]
 		if node.directory != nil {
 			entry = newDirectoryEntryLeaf(
 				(&model_filesystem_pb.DirectoryLeafBuilder{}).
@@ -484,7 +483,7 @@ func CreateDirectory[TDirectory model_core.ReferenceMetadata](
 				},
 				maximumSymlinkEscapementLevels{},
 			)
-			patcher = model_core.NewReferenceMessagePatcher[TDirectory]()
+			patcher = model_core.NewReferencePatcher[TDirectory]()
 		} else {
 			leaf := node.leaf.Move()
 			var escapementLevels maximumSymlinkEscapementLevels
@@ -567,7 +566,7 @@ type CreatedDirectory[TDirectory model_core.ReferenceMetadata] struct {
 // DirectoryReference is available, NewCreatedDirectoryFromReferencedView()
 // should be used instead.
 func NewCreatedDirectoryFromView[TReference object.BasicReference, TDirectory model_core.ReferenceMetadata](
-	contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
+	contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	capturer model_core.ExistingObjectCapturer[TReference, TDirectory],
 ) (*CreatedDirectory[TDirectory], error) {
 	directoriesCount, err := GetDirectoryDirectoriesCount(contents.Message)
@@ -595,7 +594,7 @@ func NewCreatedDirectoryFromView[TReference object.BasicReference, TDirectory mo
 // from the DirectoryReference.
 func NewCreatedDirectoryFromReferencedView[TReference object.BasicReference, TDirectory model_core.ReferenceMetadata](
 	directoryReference model_filesystem_pb.DirectoryReferenceView,
-	contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
+	contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	capturer model_core.ExistingObjectCapturer[TReference, TDirectory],
 ) (CreatedDirectory[TDirectory], error) {
 	entries, err := embedDirectoryEntries(contents, capturer)
@@ -610,10 +609,10 @@ func NewCreatedDirectoryFromReferencedView[TReference object.BasicReference, TDi
 }
 
 func embedDirectoryEntries[TReference object.BasicReference, TDirectory model_core.ReferenceMetadata](
-	contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
+	contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	capturer model_core.ExistingObjectCapturer[TReference, TDirectory],
 ) (model_core.PatchedMessage[[]directoryEntry, TDirectory], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TDirectory]()
+	patcher := model_core.NewReferencePatcher[TDirectory]()
 	entries := make([]directoryEntry, 0, contents.Message.Len())
 	for entry := range contents.Message.Values() {
 		newEntry, err := btree.NewNodeFromView(directoryEntrySummarizer{}, model_core.Nested(contents, entry), capturer)
@@ -639,50 +638,42 @@ func (cd *CreatedDirectory[TDirectory]) Discard() {
 	cd.entries.Discard()
 }
 
-// ToMarshaler returns a MessageBuilder of the top level of the
+// ToMarshaler returns a PayloadBuilder of the top level of the
 // directory's B-tree, which can be used to store it in a separate
 // object. Ownership of the references is transferred to the returned
 // message.
-func (cd *CreatedDirectory[TDirectory]) ToMarshaler() model_core.PatchedMessage[protorecord.MessageBuilder, TDirectory] {
-	return cd.entries.Move().ToMarshaler(model_format.MessageListMarshaler[directoryEntry]{})
+func (cd *CreatedDirectory[TDirectory]) ToMarshaler() model_core.PatchedMessage[protorecord.PayloadBuilder, TDirectory] {
+	entries := cd.entries.Move()
+	return model_core.NewPatchedMessage[protorecord.PayloadBuilder](newDirectoryContents(entries.Message), entries.Patcher)
 }
 
-// NewInlineCandidateMarshaler returns a MessageBuilder of the top level
+// NewInlineCandidateMarshaler returns a PayloadBuilder of the top level
 // of the directory's B-tree, which shares its references with the
 // directory.
-func (cd *CreatedDirectory[TDirectory]) NewInlineCandidateMarshaler() model_core.PatchedMessage[protorecord.MessageBuilder, TDirectory] {
-	return cd.entries.ToMarshaler(model_format.MessageListMarshaler[directoryEntry]{})
+func (cd *CreatedDirectory[TDirectory]) NewInlineCandidateMarshaler() model_core.PatchedMessage[protorecord.PayloadBuilder, TDirectory] {
+	return model_core.NewPatchedMessage[protorecord.PayloadBuilder](newDirectoryContents(cd.entries.Message), cd.entries.Patcher)
 }
 
-// AddCreatedDirectoryEntries moves the top level of a directory's
-// B-tree into a message under construction. The entries are added by
-// calling the methods of the builder that add elements to a field of
-// type repeated DirectoryEntry. Ownership of the references is
-// transferred to the provided ReferenceMessagePatcher.
-func AddCreatedDirectoryEntries[TDirectory model_core.ReferenceMetadata, TBuilder any](
+// SetCreatedDirectoryEntries moves the top level of a directory's
+// B-tree into a message under construction. The entries are stored by
+// calling the setter of a field of type repeated DirectoryEntry.
+// Ownership of the references is transferred to the provided
+// ReferencePatcher.
+func SetCreatedDirectoryEntries[TDirectory model_core.ReferenceMetadata, TBuilder any](
 	cd *CreatedDirectory[TDirectory],
-	patcher *model_core.ReferenceMessagePatcher[TDirectory],
-	addEntry func(protorecord.Built[model_filesystem_pb.DirectoryEntryView]) TBuilder,
+	patcher *model_core.ReferencePatcher[TDirectory],
+	setEntries func(protorecord.Built[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]]) TBuilder,
 ) {
-	entries := cd.entries.Move()
-	addDirectoryEntries(entries.Message, addEntry)
+	entries := cd.MoveEntries()
+	setEntries(entries.Message)
 	patcher.Merge(entries.Patcher)
-}
-
-func addDirectoryEntries[TBuilder any](
-	entries []directoryEntry,
-	addEntry func(protorecord.Built[model_filesystem_pb.DirectoryEntryView]) TBuilder,
-) {
-	for _, entry := range entries {
-		addEntry(entry.Built)
-	}
 }
 
 // MoveEntries moves the top level of a directory's B-tree out of the
 // created directory, so that it can be stored in a field of type
 // List<DirectoryEntry>, such as a SpillableList. Ownership of the
 // references is transferred to the caller.
-func (cd *CreatedDirectory[TDirectory]) MoveEntries() model_core.PatchedMessage[[]protorecord.Built[model_filesystem_pb.DirectoryEntryView], TDirectory] {
+func (cd *CreatedDirectory[TDirectory]) MoveEntries() model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]], TDirectory] {
 	entries := cd.entries.Move()
 	return model_core.NewPatchedMessage(btree.BuildAll(entries.Message), entries.Patcher)
 }
@@ -716,7 +707,7 @@ func (cd *CreatedDirectory[TDirectory]) CaptureDirectoryReference(
 	if err != nil {
 		return model_core.PatchedMessage[*model_filesystem_pb.DirectoryReferenceBuilder, TDirectory]{}, err
 	}
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TDirectory]) (*model_filesystem_pb.DirectoryReferenceBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TDirectory]) (*model_filesystem_pb.DirectoryReferenceBuilder, error) {
 		capturedObject, err := createdObject.Value.Capture(ctx, capturer)
 		if err != nil {
 			return nil, err

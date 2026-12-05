@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
@@ -80,12 +81,8 @@ func newRuleTargetTest(size, timeout string, flaky, local bool, shardCount, args
 		SetTimeout(parsedTimeout).
 		SetFlaky(flaky).
 		SetLocal(local)
-	for _, group := range shardCount {
-		test.AddShardCount(group.Build())
-	}
-	for _, group := range args {
-		test.AddArgs(group.Build())
-	}
+	test.SetShardCount(protorecord.BuildAll(shardCount))
+	test.SetArgs(protorecord.BuildAll(args))
 	return test, parsedSize, nil
 }
 
@@ -97,15 +94,25 @@ var allTestSizes = []model_starlark_pb.TestSize{
 	model_starlark_pb.TestSize_ENORMOUS,
 }
 
-type testSuiteFilter struct {
-	positiveTags []string
-	negativeTags []string
-	sizes        []model_starlark_pb.TestSize
+// testSizes is the type of the list of test sizes for which tests are
+// eligible to be part of a test suite.
+type testSizes = protorecord.RepeatedInt[model_starlark_pb.TestSize]
+
+// containsTestSize returns whether a list of test sizes contains a given
+// test size.
+func containsTestSize(sizes testSizes, size model_starlark_pb.TestSize) bool {
+	for s := range sizes.Values() {
+		if s == size {
+			return true
+		}
+	}
+	return false
 }
 
-func (f testSuiteFilter) GetPositiveTags() []string              { return f.positiveTags }
-func (f testSuiteFilter) GetNegativeTags() []string              { return f.negativeTags }
-func (f testSuiteFilter) GetSizes() []model_starlark_pb.TestSize { return f.sizes }
+// testSuiteFilter is a test suite without its list of tests. It is
+// used to select the tests of implicit test suites, which are only
+// known once all targets in a package have been declared.
+type testSuiteFilter = model_starlark_pb.TestSuiteView
 
 // newTestSuite constructs the message containing the definition of a
 // test suite, without its list of tests. Tags of the test suite are
@@ -116,7 +123,7 @@ func (f testSuiteFilter) GetSizes() []model_starlark_pb.TestSize { return f.size
 // with "+" are positive. The latter allows tests to be filtered by
 // tags that would otherwise have a special meaning (e.g., "+manual").
 func newTestSuite(tags []string) (*model_starlark_pb.TestSuiteBuilder, testSuiteFilter, error) {
-	filter := testSuiteFilter{}
+	var positiveTags, negativeTags []string
 	var manual bool
 
 	// Like Bazel, the size of a test is treated as one of its tags.
@@ -139,29 +146,29 @@ func newTestSuite(tags []string) (*model_starlark_pb.TestSuiteBuilder, testSuite
 			if size, err := ParseTestSize(negativeTag); err == nil {
 				filterSizes(size, false)
 			} else {
-				filter.negativeTags = append(filter.negativeTags, negativeTag)
+				negativeTags = append(negativeTags, negativeTag)
 			}
 		} else if positiveTag, ok := strings.CutPrefix(tag, "+"); ok {
 			if size, err := ParseTestSize(positiveTag); err == nil {
 				filterSizes(size, true)
 			} else {
-				filter.positiveTags = append(filter.positiveTags, positiveTag)
+				positiveTags = append(positiveTags, positiveTag)
 			}
 		} else if tag == "manual" {
 			manual = true
 		} else if size, err := ParseTestSize(tag); err == nil {
 			filterSizes(size, true)
 		} else {
-			filter.positiveTags = append(filter.positiveTags, tag)
+			positiveTags = append(positiveTags, tag)
 		}
 	}
 
-	slices.Sort(filter.positiveTags)
-	filter.positiveTags = slices.Compact(filter.positiveTags)
-	slices.Sort(filter.negativeTags)
-	filter.negativeTags = slices.Compact(filter.negativeTags)
-	for _, tag := range filter.negativeTags {
-		if _, found := slices.BinarySearch(filter.positiveTags, tag); found {
+	slices.Sort(positiveTags)
+	positiveTags = slices.Compact(positiveTags)
+	slices.Sort(negativeTags)
+	negativeTags = slices.Compact(negativeTags)
+	for _, tag := range negativeTags {
+		if _, found := slices.BinarySearch(positiveTags, tag); found {
 			return nil, testSuiteFilter{}, fmt.Errorf("attribute \"tags\": tag %#v is both positive and negative", tag)
 		}
 	}
@@ -171,9 +178,21 @@ func newTestSuite(tags []string) (*model_starlark_pb.TestSuiteBuilder, testSuite
 	if len(sizes) == 0 {
 		return nil, testSuiteFilter{}, errors.New("attribute \"tags\": no eligible test sizes")
 	}
-	filter.sizes = sizes
 
-	return (&model_starlark_pb.TestSuiteBuilder{}).SetManual(manual).SetPositiveTags(filter.positiveTags).SetNegativeTags(filter.negativeTags).SetSizes(sizes), filter, nil
+	builtPositiveTags := protorecord.BuildRepeatedString(positiveTags...)
+	builtNegativeTags := protorecord.BuildRepeatedString(negativeTags...)
+	builtSizes := protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](sizes...)
+	return (&model_starlark_pb.TestSuiteBuilder{}).
+			SetManual(manual).
+			SetPositiveTags(builtPositiveTags).
+			SetNegativeTags(builtNegativeTags).
+			SetSizes(builtSizes),
+		protorecord.ToView((&model_starlark_pb.TestSuiteBuilder{}).
+			SetPositiveTags(builtPositiveTags).
+			SetNegativeTags(builtNegativeTags).
+			SetSizes(builtSizes).
+			Build()),
+		nil
 }
 
 // isSpecialTestSuiteTag returns true if a tag of a test suite would not
@@ -190,31 +209,32 @@ func isSpecialTestSuiteTag(tag string) bool {
 // be provided to test_suite(), which is equivalent to the tags that
 // were originally provided. Tags are sorted alphabetically.
 func GetTestSuiteTags(testSuite interface {
-	GetPositiveTags() []string
-	GetNegativeTags() []string
-	GetSizes() []model_starlark_pb.TestSize
+	GetPositiveTags() protorecord.RepeatedString
+	GetNegativeTags() protorecord.RepeatedString
+	GetSizes() testSizes
 	GetManual() bool
 },
 ) []string {
 	positiveTags, negativeTags, sizes := testSuite.GetPositiveTags(), testSuite.GetNegativeTags(), testSuite.GetSizes()
-	tags := make([]string, 0, len(positiveTags)+len(negativeTags)+len(allTestSizes)+1)
-	for _, tag := range positiveTags {
+	tags := make([]string, 0, positiveTags.Len()+negativeTags.Len()+len(allTestSizes)+1)
+	for positiveTag := range positiveTags.Values() {
+		tag := positiveTag
 		if isSpecialTestSuiteTag(tag) {
 			tag = "+" + tag
 		}
 		tags = append(tags, tag)
 	}
-	for _, tag := range negativeTags {
-		tags = append(tags, "-"+tag)
+	for negativeTag := range negativeTags.Values() {
+		tags = append(tags, "-"+negativeTag)
 	}
-	if len(sizes) == 1 {
+	if sizes.Len() == 1 {
 		// Only tests of a single size are eligible.
-		tags = append(tags, FormatTestSize(sizes[0]))
+		tags = append(tags, FormatTestSize(sizes.At(0)))
 	} else {
 		// Tests of multiple sizes are eligible. This can only
 		// be expressed by excluding the other sizes.
 		for _, size := range allTestSizes {
-			if !slices.Contains(sizes, size) {
+			if !containsTestSize(sizes, size) {
 				tags = append(tags, "-"+FormatTestSize(size))
 			}
 		}
@@ -231,14 +251,14 @@ func GetTestSuiteTags(testSuite interface {
 // which are its positive tags and the "manual" tag. Tags are sorted
 // alphabetically and deduplicated.
 func GetTestSuiteQueryTags(testSuite interface {
-	GetPositiveTags() []string
+	GetPositiveTags() protorecord.RepeatedString
 	GetManual() bool
 },
 ) []string {
-	tags := testSuite.GetPositiveTags()
+	tags := testSuite.GetPositiveTags().ToSlice()
 	if testSuite.GetManual() {
 		if index, found := slices.BinarySearch(tags, "manual"); !found {
-			tags = slices.Insert(slices.Clone(tags), index, "manual")
+			tags = slices.Insert(tags, index, "manual")
 		}
 	}
 	return tags
@@ -248,19 +268,19 @@ func GetTestSuiteQueryTags(testSuite interface {
 // tags and size, passes the filters on tags and sizes of a test suite.
 // The tags of the test must be sorted alphabetically.
 func TestSuiteMatchesTest[TTestSuite interface {
-	GetSizes() []model_starlark_pb.TestSize
-	GetPositiveTags() []string
-	GetNegativeTags() []string
+	GetSizes() testSizes
+	GetPositiveTags() protorecord.RepeatedString
+	GetNegativeTags() protorecord.RepeatedString
 }](testSuite TTestSuite, testTags []string, testSize model_starlark_pb.TestSize) bool {
-	if !slices.Contains(testSuite.GetSizes(), testSize) {
+	if !containsTestSize(testSuite.GetSizes(), testSize) {
 		return false
 	}
-	for _, tag := range testSuite.GetPositiveTags() {
+	for tag := range testSuite.GetPositiveTags().Values() {
 		if _, found := slices.BinarySearch(testTags, tag); !found {
 			return false
 		}
 	}
-	for _, tag := range testSuite.GetNegativeTags() {
+	for tag := range testSuite.GetNegativeTags().Values() {
 		if _, found := slices.BinarySearch(testTags, tag); found {
 			return false
 		}

@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
+	testlinks_pb "bonanza.build/pkg/proto/encoding/protorecord/testlinks"
 	"bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
@@ -18,7 +20,7 @@ func TestKey(t *testing.T) {
 	// A message containing field 16, which is unknown to message
 	// Nested.
 	unknownNested := util.Must(protorecord.Parse[testmessages.NestedView](
-		protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetColor(testmessages.Color_COLOR_RED).Build()),
+		util.Must(protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetColor(testmessages.Color_COLOR_RED).Build())),
 		0,
 	))
 
@@ -49,7 +51,7 @@ func TestKey(t *testing.T) {
 
 		// Messages obtained from views of keys can be converted
 		// to keys again.
-		require.Equal(t, k, util.Must(protorecord.NewKey(protorecord.EmbedVerbatim(v))))
+		require.Equal(t, k, util.Must(protorecord.NewKey(protorecordtest.EmbedWithSameLinks(v))))
 	})
 
 	t.Run("Unset", func(t *testing.T) {
@@ -59,8 +61,8 @@ func TestKey(t *testing.T) {
 
 	t.Run("Links", func(t *testing.T) {
 		_, err := protorecord.NewKey(
-			(&testmessages.NestedBuilder{}).
-				AddLinks((&testmessages.LinkBuilder{}).SetIndex(0).Build()).
+			(&testlinks_pb.LinksBuilder{}).
+				SetLinks(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(0)))).
 				Build(),
 		)
 		require.EqualError(t, err, "message contains links")
@@ -68,7 +70,7 @@ func TestKey(t *testing.T) {
 
 	t.Run("UnknownFields", func(t *testing.T) {
 		require.True(t, unknownNested.HasUnknownFields())
-		_, err := protorecord.NewKey(protorecord.EmbedVerbatim(unknownNested))
+		_, err := protorecord.NewKey(protorecordtest.EmbedWithSameLinks(unknownNested))
 		require.EqualError(t, err, "message contains fields that are unknown to the schema")
 	})
 
@@ -78,11 +80,10 @@ func TestKey(t *testing.T) {
 		// when using views.
 		for name, parent := range map[string]protorecord.Built[testmessages.NestedView]{
 			"Singular": (&testmessages.NestedBuilder{}).
-				SetChild(protorecord.EmbedVerbatim(unknownNested)).
+				SetChild(protorecordtest.EmbedWithSameLinks(unknownNested)).
 				Build(),
 			"List": (&testmessages.NestedBuilder{}).
-				AddChildren((&testmessages.NestedBuilder{}).Build()).
-				AddChildren(protorecord.EmbedVerbatim(unknownNested)).
+				SetChildren(protorecord.BuildRepeatedMessage((&testmessages.NestedBuilder{}).Build(), protorecordtest.EmbedWithSameLinks(unknownNested))).
 				Build(),
 		} {
 			t.Run(name, func(t *testing.T) {
@@ -96,11 +97,40 @@ func TestKey(t *testing.T) {
 	t.Run("NoUnknownFields", func(t *testing.T) {
 		parent := (&testmessages.NestedBuilder{}).
 			SetChild((&testmessages.NestedBuilder{}).SetScalars(scalars("hello")).Build()).
-			AddChildren((&testmessages.NestedBuilder{}).Build()).
-			AddChildren((&testmessages.NestedBuilder{}).SetText("x").Build()).
+			SetChildren(protorecord.BuildRepeatedMessage((&testmessages.NestedBuilder{}).Build(), (&testmessages.NestedBuilder{}).SetText("x").Build())).
 			Build()
 		view := protorecord.ToView(parent)
 		require.False(t, view.HasUnknownFields())
-		require.Equal(t, util.Must(protorecord.NewKey(parent)), util.Must(protorecord.NewKey(protorecord.EmbedVerbatim(view))))
+		require.Equal(t, util.Must(protorecord.NewKey(parent)), util.Must(protorecord.NewKey(protorecordtest.EmbedWithSameLinks(view))))
+	})
+
+	t.Run("FromView", func(t *testing.T) {
+		// Converting a view to a key directly should be
+		// equivalent to embedding it and calling NewKey().
+		k := util.Must(protorecord.NewKey(scalars("hello")))
+		data := protorecord.ToView(scalars("hello")).Raw()
+		v := util.Must(protorecord.Parse[testmessages.ScalarsView](data, 0))
+		kv := util.Must(protorecord.NewKeyFromView(v))
+		require.Equal(t, k, kv)
+
+		// The key should not refer to the data of the view.
+		data[len(data)-1] ^= 1
+		require.Equal(t, "hello", kv.View().GetString_())
+		require.Equal(t, k, kv)
+
+		_, err := protorecord.NewKeyFromView(testmessages.ScalarsView{})
+		require.EqualError(t, err, "message is not set")
+
+		_, err = protorecord.NewKeyFromView(unknownNested)
+		require.EqualError(t, err, "message contains fields that are unknown to the schema")
+
+		links := util.Must(protorecord.Parse[testlinks_pb.LinksView](
+			util.Must(protorecord.Marshal((&testlinks_pb.LinksBuilder{}).
+				SetLinks(protorecord.BuildRepeatedLink(new(testlinks_pb.Link(0)))).
+				Build())),
+			1,
+		))
+		_, err = protorecord.NewKeyFromView(links)
+		require.EqualError(t, err, "message contains links")
 	})
 }

@@ -31,6 +31,7 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	"bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
@@ -136,7 +137,7 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) maximumSymlinkEscapemen
 // actions to be stable.
 const repoRuleStableInputRootPathUUID = "c6add83b-eeae-4755-9dde-68ad80fed342"
 
-func (d *changeTrackingDirectory[TReference, TMetadata]) setContents(contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], options *changeTrackingDirectoryLoadOptions[TReference]) error {
+func (d *changeTrackingDirectory[TReference, TMetadata]) setContents(contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], options *changeTrackingDirectoryLoadOptions[TReference]) error {
 	d.files = map[path.Component]*changeTrackingFile[TReference, TMetadata]{}
 	d.symlinks = map[path.Component]path.Parser{}
 	d.directories = map[path.Component]*changeTrackingDirectory[TReference, TMetadata]{}
@@ -172,8 +173,8 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) setContents(contents mo
 // its contents.
 func forEachDirectoryNode[TReference any](
 	ctx context.Context,
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
-	contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference],
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
+	contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference],
 	callback func(name path.Component, node model_core.Message[model_filesystem_pb.DirectoryLeaf_NodeView, TReference], directoryIndex int) error,
 ) error {
 	var errIter error
@@ -218,7 +219,7 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) mergeDirectoryMessageAt
 	return nil
 }
 
-func (d *changeTrackingDirectory[TReference, TMetadata]) mergeContentsAtPath(dPath *path.Trace, contents model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], options *changeTrackingDirectoryLoadOptions[TReference]) error {
+func (d *changeTrackingDirectory[TReference, TMetadata]) mergeContentsAtPath(dPath *path.Trace, contents model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], options *changeTrackingDirectoryLoadOptions[TReference]) error {
 	if err := d.maybeLoadContents(options); err != nil {
 		return err
 	}
@@ -444,7 +445,7 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) setSymlink(loadOptions 
 
 type changeTrackingDirectoryLoadOptions[TReference any] struct {
 	context                context.Context
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]
 }
 
 func (d *changeTrackingDirectory[TReference, TMetadata]) maybeLoadContents(options *changeTrackingDirectoryLoadOptions[TReference]) error {
@@ -604,7 +605,7 @@ func (r *changeTrackingDirectoryResolver[TReference, TMetadata]) OnUp() (path.Co
 
 type capturableChangeTrackingDirectoryOptions[TReference any, TMetadata model_core.ReferenceMetadata] struct {
 	context                context.Context
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]
 	fileCreationParameters *model_filesystem.FileCreationParameters
 	fileMerkleTreeCapturer model_filesystem.FileMerkleTreeCapturer[TMetadata]
 	patchedFiles           io.ReaderAt
@@ -990,7 +991,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchModuleFromRegistry(
 		(&model_analysis_pb.HttpFileContents_KeyBuilder{}).
 			SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 				SetTarget((&model_fetch_pb.TargetBuilder{}).
-					AddUrls(sourceJSONURL).Build()).Build()),
+					SetUrls(protorecord.BuildRepeatedString(sourceJSONURL)).Build()).Build()),
 	)
 	if !sourceJSONContentsValue.IsSet() {
 		return PatchedRepoValue[TMetadata]{}, evaluation.ErrMissingDependency
@@ -1032,7 +1033,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchModuleFromRegistry(
 	archiveContentsValue := e.GetHTTPArchiveContentsValue((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).
 		SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 			SetTarget((&model_fetch_pb.TargetBuilder{}).
-				AddUrls(sourceJSON.URL).
+				SetUrls(protorecord.BuildRepeatedString(sourceJSON.URL)).
 				SetIntegrity(integrity.Build()).Build()).Build()).
 		SetFormat(archiveFormat))
 	if !archiveContentsValue.IsSet() {
@@ -1064,7 +1065,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchModuleFromRegistry(
 		overlayContentsValue := e.GetHTTPFileContentsValue((&model_analysis_pb.HttpFileContents_KeyBuilder{}).
 			SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 				SetTarget((&model_fetch_pb.TargetBuilder{}).
-					AddUrls(overlayURL).
+					SetUrls(protorecord.BuildRepeatedString(overlayURL)).
 					SetIntegrity(integrity.Build()).Build()).Build()))
 		if !overlayContentsValue.IsSet() {
 			missingDependencies = true
@@ -1113,7 +1114,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchModuleFromRegistry(
 		patchContentsValue := e.GetHTTPFileContentsValue((&model_analysis_pb.HttpFileContents_KeyBuilder{}).
 			SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 				SetTarget((&model_fetch_pb.TargetBuilder{}).
-					AddUrls(patchURL).
+					SetUrls(protorecord.BuildRepeatedString(patchURL)).
 					SetIntegrity(integrity.Build()).Build()).Build()))
 		if !patchContentsValue.IsSet() {
 			missingDependencies = true
@@ -1516,12 +1517,12 @@ type moduleOrRepositoryContext[TReference object.BasicReference, TMetadata model
 	actionEncoder                      model_encoding.DeterministicBinaryEncoder
 	defaultWorkingDirectoryPath        *model_starlark.BarePath
 	directoryCreationParameters        *model_filesystem.DirectoryCreationParameters
-	directoryCreationParametersMessage model_filesystem_pb.DirectoryCreationParametersView
+	directoryCreationParametersMessage model_core.Message[model_filesystem_pb.DirectoryCreationParametersView, TReference]
 	directoryLoadOptions               *changeTrackingDirectoryLoadOptions[TReference]
 	directoryReaders                   *DirectoryReaders[TReference]
 	externalPath                       *model_starlark.BarePath
 	fileCreationParameters             *model_filesystem.FileCreationParameters
-	fileCreationParametersMessage      model_filesystem_pb.FileCreationParametersView
+	fileCreationParametersMessage      model_core.Message[model_filesystem_pb.FileCreationParametersView, TReference]
 	fileReader                         *model_filesystem.FileReader[TReference]
 	pathUnpackerInto                   unpack.UnpackerInto[*model_starlark.BarePath]
 	repoPlatform                       model_core.Message[model_analysis_pb.RegisteredRepoPlatform_ValueView, TReference]
@@ -1581,7 +1582,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) maybeGetDirectoryCr
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) maybeGetDirectoryCreationParametersMessage() {
 	if !mrc.directoryCreationParametersMessage.IsSet() {
 		if v := mrc.environment.GetDirectoryCreationParametersValue(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{}); v.IsSet() {
-			mrc.directoryCreationParametersMessage = v.Message.GetDirectoryCreationParameters()
+			mrc.directoryCreationParametersMessage = model_core.Nested(v, v.Message.GetDirectoryCreationParameters())
 		}
 	}
 }
@@ -1609,7 +1610,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) maybeGetFileCreatio
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) maybeGetFileCreationParametersMessage() {
 	if !mrc.fileCreationParametersMessage.IsSet() {
 		if v := mrc.environment.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_KeyBuilder{}); v.IsSet() {
-			mrc.fileCreationParametersMessage = v.Message.GetFileCreationParameters()
+			mrc.fileCreationParametersMessage = model_core.Nested(v, v.Message.GetFileCreationParameters())
 		}
 	}
 }
@@ -1775,14 +1776,16 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doDownload(thread *
 		return nil, err
 	}
 
-	target := (&model_fetch_pb.TargetBuilder{}).
-		SetUrls(urls).
-		SetIntegrity(integrityMessage.Build())
+	sortedHeaders := make([]protorecord.Built[model_fetch_pb.Target_HeaderView], 0, len(headers))
 	for _, name := range slices.Sorted(maps.Keys(headers)) {
-		target.AddHeaders((&model_fetch_pb.Target_HeaderBuilder{}).
+		sortedHeaders = append(sortedHeaders, (&model_fetch_pb.Target_HeaderBuilder{}).
 			SetName(name).
 			SetValue(headers[name]).Build())
 	}
+	target := (&model_fetch_pb.TargetBuilder{}).
+		SetUrls(protorecord.BuildRepeatedString(urls...)).
+		SetIntegrity(integrityMessage.Build()).
+		SetHeaders(protorecord.BuildRepeatedMessage(sortedHeaders...))
 	// TODO: Set auth!
 
 	fileContentsValue := mrc.environment.GetHTTPFileContentsValue((&model_analysis_pb.HttpFileContents_KeyBuilder{}).
@@ -1911,7 +1914,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doDownloadAndExtrac
 		SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 			SetTarget((&model_fetch_pb.TargetBuilder{}).
 				SetIntegrity(integrityMessage.Build()).
-				SetUrls(urls).Build()).
+				SetUrls(protorecord.BuildRepeatedString(urls...)).Build()).
 			SetAllowFail(allowFail).Build()).
 		SetFormat(archiveFormat))
 	if !archiveContentsValue.IsSet() {
@@ -1986,11 +1989,11 @@ type (
 // built form, so that they can be provided to spill.NewListField().
 // Ownership of the references is transferred to the returned message.
 func buildAllPatched[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TMetadata model_core.ReferenceMetadata,
-](nodes model_core.PatchedMessage[[]btree.Node[TLeafView, TSummaryView, TSummary], TMetadata]) model_core.PatchedMessage[[]protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TMetadata] {
+](nodes model_core.PatchedMessage[[]btree.Node[TLeafView, TSummaryView, TSummary], TMetadata]) model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]], TMetadata] {
 	return model_core.NewPatchedMessage(btree.BuildAll(nodes.Message), nodes.Patcher)
 }
 
@@ -2143,11 +2146,11 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		referenceFormat,
 		mrc.environment,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 			SetWorkingDirectory(workingDirectory.GetUNIXString()).
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID).
 			SetNeedsWritableInputFiles(true),
+		mrc.directoryCreationParametersMessage,
+		mrc.fileCreationParametersMessage,
 		buildAllPatched(argumentList),
 		environmentVariableList,
 		outputPathPattern,
@@ -2169,7 +2172,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		return nil, fmt.Errorf("failed to create Merkle tree of root directory: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.PayloadBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(mrc.context, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2187,7 +2190,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 	}
 
 	// Execute the command.
-	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ActionResult_KeyBuilder, error) {
+	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ActionResult_KeyBuilder, error) {
 		actionReference, err := patcher.CaptureAndAddDecodableReference(mrc.context, createdAction, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2487,10 +2490,10 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		referenceFormat,
 		mrc.environment,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 			SetWorkingDirectory("/").
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
+		mrc.directoryCreationParametersMessage,
+		mrc.fileCreationParametersMessage,
 		newPlainArgumentList[TMetadata]("cat", filePath.GetUNIXString()),
 		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
@@ -2512,7 +2515,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		return nil, fmt.Errorf("failed to create Merkle tree of root directory: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.PayloadBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(mrc.context, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2530,7 +2533,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 	}
 
 	// Execute the command.
-	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
+	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.SuccessfulActionResult_KeyBuilder, error) {
 		actionReference, err := patcher.CaptureAndAddDecodableReference(mrc.context, createdAction, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2627,9 +2630,9 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		referenceFormat,
 		mrc.environment,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 			SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()),
+		mrc.directoryCreationParametersMessage,
+		mrc.fileCreationParametersMessage,
 		newPlainArgumentList[TMetadata]("sh", "-c", shellquote.Join("command", "-v", "--", program)),
 		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
@@ -2646,7 +2649,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		return nil, fmt.Errorf("failed to create command: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.PayloadBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(mrc.context, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2667,7 +2670,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 	}
 
 	// Invoke command.
-	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ActionResult_KeyBuilder, error) {
+	actionResultKey, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ActionResult_KeyBuilder, error) {
 		actionReference, err := patcher.CaptureAndAddDecodableReference(mrc.context, createdAction, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2818,10 +2821,10 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		referenceFormat,
 		mrc.environment,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(protorecord.EmbedVerbatim(mrc.directoryCreationParametersMessage)).
-			SetFileCreationParameters(protorecord.EmbedVerbatim(mrc.fileCreationParametersMessage)).
 			SetWorkingDirectory(workingDirectory).
 			SetStableInputRootPathUuid(repoRuleStableInputRootPathUUID),
+		mrc.directoryCreationParametersMessage,
+		mrc.fileCreationParametersMessage,
 		newPlainArgumentList[TMetadata](arguments...),
 		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
@@ -2843,7 +2846,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, fmt.Errorf("failed to create Merkle tree of root directory: %w", err)
 	}
 
-	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.MessageBuilder, error) {
+	action, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.PayloadBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(mrc.context, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -2860,7 +2863,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, fmt.Errorf("failed to encode action: %w", err)
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ExecuteRequestBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ExecuteRequestBuilder, error) {
 		actionReference, err := patcher.CaptureAndAddDecodableReference(mrc.context, createdAction, mrc.environment)
 		if err != nil {
 			return nil, err
@@ -3196,6 +3199,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchModuleExtensionRepo(ctx conte
 type repositoryContext[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	moduleOrRepositoryContext *moduleOrRepositoryContext[TReference, TMetadata]
 	canonicalRepo             label.CanonicalRepo
+	originalName              label.ApparentRepo
 	rootRepoComponent         path.Component
 	attrs                     eval.Value
 }
@@ -3259,12 +3263,20 @@ func (rc *repositoryContext[TReference, TMetadata]) Attr(thread *eval.Thread, na
 		return eval.NewBuiltin("repository_ctx.delete", rc.doDelete), nil
 	case "name":
 		return eval.String(rc.canonicalRepo.String()), nil
+	case "original_name":
+		return eval.String(rc.originalName.String()), nil
 	case "patch":
 		return eval.NewBuiltin("repository_ctx.patch", rc.doPatch), nil
+	case "rename":
+		return eval.NewBuiltin("repository_ctx.rename", rc.doRename), nil
+	case "repo_metadata":
+		return eval.NewBuiltin("repository_ctx.repo_metadata", rc.doRepoMetadata), nil
 	case "symlink":
 		return eval.NewBuiltin("repository_ctx.symlink", rc.doSymlink), nil
 	case "template":
 		return eval.NewBuiltin("repository_ctx.template", rc.doTemplate), nil
+	case "watch_tree":
+		return eval.NewBuiltin("repository_ctx.watch_tree", mrc.doWatch), nil
 	case "workspace_root":
 		if err := mrc.maybeGetStableInputRootPath(); err != nil {
 			return nil, err
@@ -3288,17 +3300,126 @@ func (repositoryContext[TReference, TMetadata]) AttrNames(*eval.Thread) ([]strin
 		"file",
 		"getenv",
 		"name",
+		"original_name",
 		"os",
 		"patch",
 		"path",
 		"read",
+		"rename",
+		"repo_metadata",
 		"report_progress",
 		"symlink",
 		"template",
 		"watch",
+		"watch_tree",
 		"which",
 		"workspace_root",
 	}, nil
+}
+
+func (rc *repositoryContext[TReference, TMetadata]) doRename(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
+	mrc := rc.moduleOrRepositoryContext
+	mrc.maybeGetDirectoryReaders()
+	if err := mrc.maybeGetStableInputRootPath(); err != nil {
+		return nil, err
+	}
+	if mrc.directoryLoadOptions == nil {
+		return nil, evaluation.ErrMissingDependency
+	}
+
+	var src, dst *model_starlark.BarePath
+	if err := eval.UnpackArgs(
+		thread, b.Name(), args,
+		"src", unpack.Bind(&src, mrc.pathUnpackerInto),
+		"dst", unpack.Bind(&dst, mrc.pathUnpackerInto),
+	); err != nil {
+		return nil, err
+	}
+
+	// Look up the file, directory or symbolic link to rename.
+	srcResolver := &changeTrackingDirectoryExistingFileResolver[TReference, TMetadata]{
+		loadOptions: mrc.directoryLoadOptions,
+		stack:       util.NewNonEmptyStack(mrc.inputRootDirectory),
+	}
+	if err := path.Resolve(src, mrc.virtualRootScopeWalkerFactory.New(srcResolver)); err != nil {
+		return nil, fmt.Errorf("cannot resolve %#v: %w", src.GetUNIXString(), err)
+	}
+	if !srcResolver.gotScope || srcResolver.TerminalName == nil {
+		return nil, fmt.Errorf("%#v does not resolve to a location inside the repository", src.GetUNIXString())
+	}
+	srcDirectory, srcName := srcResolver.stack.Peek(), *srcResolver.TerminalName
+	if err := srcDirectory.maybeLoadContents(mrc.directoryLoadOptions); err != nil {
+		return nil, err
+	}
+	srcChildDirectory, isDirectory := srcDirectory.directories[srcName]
+	srcFile, isFile := srcDirectory.files[srcName]
+	srcSymlink, isSymlink := srcDirectory.symlinks[srcName]
+	if !isDirectory && !isFile && !isSymlink {
+		return nil, fmt.Errorf("%#v does not exist", src.GetUNIXString())
+	}
+
+	// Remove it from its original location before resolving the
+	// destination, so that parent directories of the destination
+	// that are created don't end up inside of it.
+	delete(srcDirectory.directories, srcName)
+	delete(srcDirectory.files, srcName)
+	delete(srcDirectory.symlinks, srcName)
+
+	dstResolver := &changeTrackingDirectoryNewFileResolver[TReference, TMetadata]{
+		loadOptions: mrc.directoryLoadOptions,
+		stack:       util.NewNonEmptyStack(mrc.inputRootDirectory),
+	}
+	if err := path.Resolve(dst, mrc.virtualRootScopeWalkerFactory.New(dstResolver)); err != nil {
+		return nil, fmt.Errorf("cannot resolve %#v: %w", dst.GetUNIXString(), err)
+	}
+	if dstResolver.TerminalName == nil {
+		return nil, fmt.Errorf("%#v does not resolve to a file", dst.GetUNIXString())
+	}
+	dstDirectory, dstName := dstResolver.stack.Peek(), *dstResolver.TerminalName
+	if err := dstDirectory.maybeLoadContents(mrc.directoryLoadOptions); err != nil {
+		return nil, err
+	}
+	if _, ok := dstDirectory.directories[dstName]; ok {
+		return nil, fmt.Errorf("%#v already exists", dst.GetUNIXString())
+	}
+	if _, ok := dstDirectory.files[dstName]; ok {
+		return nil, fmt.Errorf("%#v already exists", dst.GetUNIXString())
+	}
+	if _, ok := dstDirectory.symlinks[dstName]; ok {
+		return nil, fmt.Errorf("%#v already exists", dst.GetUNIXString())
+	}
+
+	switch {
+	case isDirectory:
+		dstDirectory.setDirectorySimple(dstName, srcChildDirectory)
+	case isFile:
+		dstDirectory.setFileSimple(dstName, srcFile)
+	default:
+		dstDirectory.setSymlinkSimple(dstName, srcSymlink)
+	}
+	return eval.None, nil
+}
+
+func (*repositoryContext[TReference, TMetadata]) doRepoMetadata(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
+	reproducible := false
+	var attrsForReproducibility eval.Value = eval.None
+	if len(args.Positional) > 0 {
+		return nil, fmt.Errorf("%s: got %d positional arguments, want 0", b.Name(), len(args.Positional))
+	}
+	if err := eval.UnpackArgs(
+		thread, b.Name(), args,
+		"reproducible?", unpack.Bind(&reproducible, unpack.Bool),
+		"attrs_for_reproducibility?", unpack.Bind(&attrsForReproducibility, unpack.Any),
+	); err != nil {
+		return nil, err
+	}
+
+	// Bazel uses this metadata to determine whether the contents
+	// of repos may be cached across workspaces, and to amend
+	// attributes to make them reproducible. In Bonanza the
+	// contents of repos are always cached, and the value returned
+	// by the implementation function is ignored.
+	return eval.None, nil
 }
 
 func (rc *repositoryContext[TReference, TMetadata]) doDelete(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
@@ -3584,7 +3705,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchRepo(ctx context.Context, can
 	rootRepo := rootModuleName.ToModuleInstance(nil).GetBareCanonicalRepo()
 	rootPackage := rootRepo.GetRootPackage()
 
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 	if err != nil {
 		return PatchedRepoValue[TMetadata]{}, err
 	}
@@ -3661,6 +3782,7 @@ func (c *baseComputer[TReference, TMetadata]) fetchRepo(ctx context.Context, can
 		&repositoryContext[TReference, TMetadata]{
 			moduleOrRepositoryContext: mrc,
 			canonicalRepo:             canonicalRepo,
+			originalName:              apparentRepo,
 			rootRepoComponent:         path.MustNewComponent(rootRepo.String()),
 			attrs:                     model_starlark.NewStructFromDict[TReference, TMetadata](nil, attrs),
 		},
@@ -3836,8 +3958,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoValue(ctx context.Conte
 					// TODO: Implement!
 					return PatchedRepoValue[TMetadata]{}, errors.New("single version override with exact version should skip Minimal Version Selection")
 				}
-				singleVersionOverridePatchLabels = override.GetSingleVersion().GetPatchLabels()
-				singleVersionOverridePatchCommands = override.GetSingleVersion().GetPatchCommands()
+				singleVersionOverridePatchLabels = override.GetSingleVersion().GetPatchLabels().ToSlice()
+				singleVersionOverridePatchCommands = override.GetSingleVersion().GetPatchCommands().ToSlice()
 				singleVersionOverridePatchStrip = int(override.GetSingleVersion().GetPatchStrip())
 			case model_analysis_pb.ModuleOverride_Definition_MultipleVersions_case:
 				return PatchedRepoValue[TMetadata]{}, errors.New("module has a multiple version override, meaning that the module instance must contain a version number")

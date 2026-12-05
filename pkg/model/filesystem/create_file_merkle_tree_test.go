@@ -17,8 +17,10 @@ import (
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	object_pb "bonanza.build/pkg/proto/storage/object"
+	"bonanza.build/pkg/storage/dag"
 	"bonanza.build/pkg/storage/object"
 
+	"github.com/buildbarn/bb-storage/pkg/filesystem"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/buildbarn/go-cdc"
 	"github.com/stretchr/testify/require"
@@ -85,8 +87,7 @@ func TestCreateFileMerkleTree(t *testing.T) {
 
 		references, metadata := rootFileContents.Patcher.SortAndSetReferences()
 		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-			SetReference((&model_core_pb.ReferenceBuilder{}).
-				SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(5).SetUtf8Stat(1).Build()).Build()), rootFileContents.Message)
+			SetReference(new(model_core_pb.Reference(0))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(5).SetUtf8Stat(1).Build()).Build()), rootFileContents.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{
 			object.MustNewSHA256V1LocalReference("185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969", 5, 0, 0, 0),
 		}, references)
@@ -150,10 +151,9 @@ func TestCreateFileMerkleTree(t *testing.T) {
 
 		references, _ := rootFileContents.Patcher.SortAndSetReferences()
 		protorecordtest.RequireEqualBuilders(t, (&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-			SetReference((&model_core_pb.ReferenceBuilder{}).
-				SetIndex(0).Build()).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(1<<30).Build()).SetSparse(false).Build()).Build()), rootFileContents.Message)
+			SetReference(new(model_core_pb.Reference(0))).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(1<<30).Build()).SetSparse(false).Build()).Build()), rootFileContents.Message)
 		require.Equal(t, object.OutgoingReferencesList[object.LocalReference]{
-			object.MustNewSHA256V1LocalReference("00ddf1baf0310a35f82eaf2e69cbbda1137396e0102e13cd0a64301f78c4a884", 6822, 2, 123, 8100),
+			object.MustNewSHA256V1LocalReference("bff7071019c8c155e038f3c0700a7f5a24ac7d00394ec6425958088faa2377ce", 6823, 2, 123, 8102),
 		}, references)
 	})
 
@@ -186,4 +186,79 @@ func TestCreateFileMerkleTree(t *testing.T) {
 		require.Greater(t, references[0].GetHeight(), 1)
 		require.Equal(t, uint64(expectedStat), model_filesystem.GetFileContentsStats(protorecord.ToView(rootFileContents.Message)).GetUtf8Stat())
 	})
+}
+
+// bytesFileReader is a filesystem.FileReader that reads from a byte
+// slice, without any holes.
+type bytesFileReader struct {
+	*bytes.Reader
+	closed bool
+}
+
+func newBytesFileReader(data []byte) *bytesFileReader {
+	return &bytesFileReader{Reader: bytes.NewReader(data)}
+}
+
+func (r *bytesFileReader) Close() error {
+	r.closed = true
+	return nil
+}
+
+func (r *bytesFileReader) GetNextRegionOffset(offset int64, regionType filesystem.RegionType) (int64, error) {
+	if offset >= r.Size() {
+		return 0, io.EOF
+	}
+	if regionType == filesystem.Data {
+		return offset, nil
+	}
+	return r.Size(), nil
+}
+
+func (r *bytesFileReader) Len() (int64, error) {
+	return r.Size(), nil
+}
+
+func TestCreateChunkDiscardingFileMerkleTree(t *testing.T) {
+	fileCreationParameters, err := model_filesystem.NewFileCreationParameters(
+		protorecord.ToView(
+			(&model_filesystem_pb.FileCreationParametersBuilder{}).
+				SetAccess((&model_filesystem_pb.FileAccessParametersBuilder{}).Build()).
+				SetChunkParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1<<16).
+					SetHorizonSizeBytes(1<<19).Build()).
+				SetFileContentsListParameters((&model_chunking_pb.ParametersBuilder{}).
+					SetMinimumSizeBytes(1<<12).
+					SetHorizonSizeBytes(8<<12).Build()).
+				Build(),
+		),
+		util.Must(object.NewReferenceFormat(object_pb.ReferenceFormat_SHA256_V1)),
+		model_encoding.NewBinaryEncoderFactory(true),
+	)
+	require.NoError(t, err)
+
+	rng := rand.NewChaCha8([32]byte{})
+	for _, sizeBytes := range []int{5, 3 << 20} {
+		// Both files consisting of a single chunk and files
+		// having a contents list need to be inspected before
+		// the indices of references are assigned by the caller.
+		data := make([]byte, sizeBytes)
+		rng.Read(data)
+		f := newBytesFileReader(data)
+		fileContents, err := model_filesystem.CreateChunkDiscardingFileMerkleTree(context.Background(), fileCreationParameters, f)
+		require.NoError(t, err)
+		require.False(t, f.closed)
+
+		// Callers merge the patcher into that of an enclosing
+		// message, causing the indices to be reassigned.
+		patcher := model_core.NewReferencePatcher[dag.ObjectContentsWalker]()
+		properties := (&model_filesystem_pb.FilePropertiesBuilder{}).
+			SetContents(fileContents.Merge(patcher)).
+			Build()
+		references, walkers := patcher.SortAndSetReferences()
+		require.Len(t, references, 1)
+		require.Len(t, walkers, 1)
+		require.Equal(t, uint64(sizeBytes), model_filesystem.GetFileContentsStats(
+			protorecord.ToView(properties).GetContents(),
+		).GetTotalSizeBytes())
+	}
 }

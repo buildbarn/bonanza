@@ -11,12 +11,12 @@ import (
 // StatusBuilder constructs message google.rpc.Status.
 type StatusBuilder struct {
 	f2    string
-	f3    []protorecord.Built[AnyView]
+	f3    protorecord.Built[protorecord.RepeatedMessage[AnyView]]
 	f1    int32
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*StatusBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*StatusBuilder)(nil)
 
 // SetCode sets field code.
 func (b *StatusBuilder) SetCode(value int32) *StatusBuilder {
@@ -32,17 +32,11 @@ func (b *StatusBuilder) SetMessage(value string) *StatusBuilder {
 	return b
 }
 
-// AddDetails appends an element to repeated field details.
-func (b *StatusBuilder) AddDetails(value protorecord.Built[AnyView]) *StatusBuilder {
+// SetDetails sets repeated field details. Providing an
+// unset value clears the field.
+func (b *StatusBuilder) SetDetails(value protorecord.Built[protorecord.RepeatedMessage[AnyView]]) *StatusBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetDetails replaces the elements of repeated field details.
-func (b *StatusBuilder) SetDetails(values []protorecord.Built[AnyView]) *StatusBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -58,23 +52,23 @@ func (b *StatusBuilder) GetMessage() string {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *StatusBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *StatusBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeInt(int64(b.f1))
+		payloadsSize += uint64(protorecord.SizeInt(int64(b.f1)))
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
-		payloadsSize += len(b.f2)
+		payloadsSize += uint64(len(b.f2))
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		elementsSize, _ := b.f3.FieldSize()
+		payloadsSize += uint64(elementsSize)
+		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -83,7 +77,7 @@ func (b *StatusBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *StatusBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if !(b.f1 == 0) {
 		mask |= 0x4
@@ -95,15 +89,16 @@ func (b *StatusBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f2)
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f3)
+		size, layout := b.f3.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendInt(dst, int64(b.f1))
 	}
@@ -111,7 +106,7 @@ func (b *StatusBuilder) AppendTo(dst []byte) []byte {
 		dst = append(dst, b.f2...)
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f3)
+		dst = b.f3.AppendTo(dst)
 	}
 	return dst
 }
@@ -126,7 +121,7 @@ func (b *StatusBuilder) Build() protorecord.Built[StatusView] {
 		return protorecord.Built[StatusView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[StatusView](b)
+	return protorecord.BuildPayload[StatusView](b)
 }
 
 // NewStatusBuilderFromProto converts a regular message to a builder. If
@@ -138,8 +133,12 @@ func NewStatusBuilderFromProto(m *status.Status) *StatusBuilder {
 	b := &StatusBuilder{}
 	b.f1 = m.Code
 	b.f2 = m.Message
-	for _, element := range m.Details {
-		b.AddDetails(NewAnyBuilderFromProto(element).Build())
+	if elements := m.Details; len(elements) > 0 {
+		built := make([]protorecord.Built[AnyView], 0, len(elements))
+		for _, element := range elements {
+			built = append(built, NewAnyBuilderFromProto(element).Build())
+		}
+		b.SetDetails(protorecord.BuildRepeatedMessage(built...))
 	}
 	return b
 }

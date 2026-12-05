@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
@@ -23,5 +24,5 @@ func (baseComputer[TReference, TMetadata]) ComputeModulesWithLocalOverridesValue
 		moduleNames = append(moduleNames, module.GetName())
 	}
 	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.ModulesWithLocalOverrides_ValueBuilder{}).
-		SetModuleNames(moduleNames)), nil
+		SetModuleNames(protorecord.BuildRepeatedString(moduleNames...))), nil
 }

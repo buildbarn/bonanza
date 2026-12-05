@@ -288,7 +288,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeHTTPArchiveContentsValue(ctx 
 	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
 	fileCreationParameters, gotFileCreationParameters := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
 	httpFileContentsValue := e.GetHTTPFileContentsValue((&model_analysis_pb.HttpFileContents_KeyBuilder{}).
-		SetFetchOptions(protorecord.EmbedVerbatim(key.GetFetchOptions())))
+		SetFetchOptions(protorecord.NewEmbedded(key.GetFetchOptions(), noReferences)))
 	if !gotFileReader || !gotDirectoryCreationParameters || !gotFileCreationParameters || !httpFileContentsValue.IsSet() {
 		return PatchedHTTPArchiveContentsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -467,7 +467,7 @@ func (*baseComputer[TReference, TMetadata]) ComputeHTTPArchiveContentsValue(ctx 
 		return PatchedHTTPArchiveContentsValue[TMetadata]{}, err
 	}
 
-	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.HttpArchiveContents_ValueBuilder {
+	return model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.HttpArchiveContents_ValueBuilder {
 		return (&model_analysis_pb.HttpArchiveContents_ValueBuilder{}).
 			SetExists((&model_analysis_pb.HttpArchiveContents_Value_ExistsBuilder{}).
 				SetContents(contentsReference.Merge(patcher).Build()).

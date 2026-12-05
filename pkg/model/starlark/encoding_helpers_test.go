@@ -7,9 +7,10 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/spill"
 	model_encoding "bonanza.build/pkg/model/encoding"
-	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/storage/object"
 
@@ -19,12 +20,12 @@ import (
 // toTopLevelView sets the indices of the references contained in a
 // message under construction, and returns a view of it, so that tests
 // can inspect it. The metadata of the references is discarded.
-func toTopLevelView[TView protorecord.ViewConstructor[TView], TBuilder protorecord.MessageBuilder, TMetadata model_core.ReferenceMetadata](m model_core.PatchedMessage[TBuilder, TMetadata], err error) (model_core.TopLevelMessage[TView, object.LocalReference], error) {
+func toTopLevelView[TView protorecord.ValidatedViewConstructor[TView], TBuilder protorecord.PayloadBuilder, TMetadata model_core.ReferenceMetadata](m model_core.PatchedMessage[TBuilder, TMetadata], err error) (model_core.TopLevelMessage[TView, object.LocalReference], error) {
 	if err != nil {
 		return model_core.TopLevelMessage[TView, object.LocalReference]{}, err
 	}
 	topLevel, metadata := model_core.SortAndSetReferences(model_core.NewPatchedMessage(
-		protorecord.CastBuilt[TView](protorecord.BuildPayload(m.Message)),
+		protorecord.BuildPayload[TView](m.Message),
 		m.Patcher,
 	))
 	for _, entry := range metadata {
@@ -53,12 +54,12 @@ func functionView[TMetadata model_core.ReferenceMetadata](m model_core.PatchedMe
 
 // newViewListReader creates a reader for objects containing lists of
 // messages, which are returned in the form of views.
-func newViewListReader[TView model_format.ListViewParser[TView]](store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder) model_parser.MessageObjectReader[object.LocalReference, protorecord.Repeated[TView]] {
+func newViewListReader[TView messagetype_pb.TemplateArgument[TView]](store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder) model_parser.MessageObjectReader[object.LocalReference, list_pb.ListView[TView]] {
 	return model_parser.NewParsedObjectReader(
 		store,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](encoder),
-			model_parser.NewProtoListObjectParser[object.LocalReference, TView](),
+			model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[TView]](),
 		),
 	)
 }
@@ -93,7 +94,7 @@ func getGlobals(t *testing.T, store *inMemoryObjectStore, encoder model_encoding
 
 // getFunctions returns the root of the B-tree containing the functions
 // of a compiled program, loading it from the spill object if needed.
-func getFunctions(t *testing.T, store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder, program model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference]) model_core.Message[protorecord.Repeated[model_starlark_pb.CompiledProgram_FunctionNodeView], object.LocalReference] {
+func getFunctions(t *testing.T, store *inMemoryObjectStore, encoder model_encoding.DeterministicBinaryEncoder, program model_core.Message[model_starlark_pb.CompiledProgramView, object.LocalReference]) model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.CompiledProgram_FunctionNodeView], object.LocalReference] {
 	functions, err := spill.GetList(t.Context(), newCompiledProgramReader(store, encoder), program, model_starlark_pb.CompiledProgramView.GetFunctions)
 	require.NoError(t, err)
 	return functions

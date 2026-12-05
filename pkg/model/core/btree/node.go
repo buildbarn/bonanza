@@ -13,8 +13,8 @@ import (
 // built can't be read back, the summary of the node is kept next to it,
 // so that the summaries of parent nodes can be computed.
 type Node[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 ] struct {
 	protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]
@@ -26,7 +26,7 @@ type Node[
 // builderNode is the constraint of the nodes that are processed by the
 // building blocks of Builder. It is only implemented by Node.
 type builderNode interface {
-	protorecord.MessageBuilder
+	protorecord.PayloadBuilder
 	IsParent() bool
 }
 
@@ -39,8 +39,8 @@ func (n Node[TLeafView, TSummaryView, TSummary]) IsParent() bool {
 // NewLeaf creates a leaf node of a B-tree under construction, given the
 // leaf and its summary.
 func NewLeaf[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 ](leaf protorecord.Built[TLeafView], summary TSummary) Node[TLeafView, TSummaryView, TSummary] {
 	return Node[TLeafView, TSummaryView, TSummary]{
@@ -54,8 +54,8 @@ func NewLeaf[
 // can be used to construct B-trees that share subtrees with existing
 // ones.
 func NewNodeFromView[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 	TReference object.BasicReference,
 	TMetadata model_core.ReferenceMetadata,
@@ -82,7 +82,7 @@ func NewNodeFromView[
 		return model_core.PatchedMessage[Node[TLeafView, TSummaryView, TSummary], TMetadata]{}, errInvalidNode
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		Node[TLeafView, TSummaryView, TSummary]{
 			Built: model_core.EmbedView(
@@ -97,17 +97,17 @@ func NewNodeFromView[
 	), nil
 }
 
-// BuildAll returns the messages of a list of nodes of a B-tree under
-// construction, so that they can be stored in a repeated field of a
-// message under construction.
+// BuildAll combines the messages of a list of nodes of a B-tree under
+// construction into a list, so that they can be stored in a repeated
+// field of a message under construction.
 func BuildAll[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
-](nodes []Node[TLeafView, TSummaryView, TSummary]) []protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]] {
+](nodes []Node[TLeafView, TSummaryView, TSummary]) protorecord.Built[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]] {
 	built := make([]protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], 0, len(nodes))
 	for _, node := range nodes {
 		built = append(built, node.Built)
 	}
-	return built
+	return protorecord.BuildRepeatedMessage(built...)
 }

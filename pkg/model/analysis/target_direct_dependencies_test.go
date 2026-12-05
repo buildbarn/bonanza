@@ -35,48 +35,43 @@ func TestTargetDirectDependencies(t *testing.T) {
 				SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 					SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 						SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
-						AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+						SetPublicAttrValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 							// deps.
-							AddValueParts((&model_starlark_pb.Select_GroupBuilder{}).
-								AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+							SetValueParts(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_GroupBuilder{}).
+								SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
 									SetConditionIdentifier("@@main+//:linux").
-									SetValue(labelListValue("@@main+//:a").Build()).Build()).
-								SetNoMatchValue(labelListValue("@@main+//:b").Build()).Build()).Build()).
-						AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+									SetValue(labelListValue("@@main+//:a").Build()).Build())).
+								SetNoMatchValue(labelListValue("@@main+//:b").Build()).Build())).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 							// out.
-							AddValueParts(valueSelectGroup(labelValue("@@main+//:out.txt")).Build()).Build()).
-						AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+							SetValueParts(protorecord.BuildRepeatedMessage(valueSelectGroup(labelValue("@@main+//:out.txt")).Build())).Build(), (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 							// srcs.
-							AddValueParts(valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
-								SetNone((&wellknown.EmptyBuilder{}).Build())).Build()).Build()).
-						AddExecCompatibleWith("@@platforms+//os:linux").
+							SetValueParts(protorecord.BuildRepeatedMessage(valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
+								SetNone((&wellknown.EmptyBuilder{}).Build())).Build())).Build())).
+						SetExecCompatibleWith(protorecord.BuildRepeatedString("@@platforms+//os:linux")).
 						SetInheritableAttrs((&model_starlark_pb.InheritableAttrsBuilder{}).
-							AddPackageMetadata("@@main+//:license").Build()).Build()).Build()))))
+							SetPackageMetadata(protorecord.BuildRepeatedString("@@main+//:license")).Build()).Build()).Build()))))
 			e.EXPECT().GetCompiledBzlFileGlobalValue(
 				eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_rule")),
 			).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFileGlobal_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.CompiledBzlFileGlobal_ValueBuilder{}).
 				SetGlobal((&model_starlark_pb.ValueBuilder{}).
 					SetRule((&model_starlark_pb.RuleBuilder{}).
 						SetDefinition((&model_starlark_pb.Rule_DefinitionBuilder{}).
-							AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+							SetAttrs(protorecord.BuildRepeatedMessage((&model_starlark_pb.NamedAttrBuilder{}).
 								SetName("_tool").
 								SetAttr((&model_starlark_pb.AttrBuilder{}).
 									SetDefault(labelValue("@@main+//:tool").Build()).
-									SetLabel((&model_starlark_pb.Attr_LabelTypeBuilder{}).Build()).Build()).Build()).
-							AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+									SetLabel((&model_starlark_pb.Attr_LabelTypeBuilder{}).Build()).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 								SetName("deps").
 								SetAttr((&model_starlark_pb.AttrBuilder{}).
 									SetDefault(labelListValue().Build()).
-									SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).Build()).Build()).Build()).
-							AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+									SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).Build()).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 								SetName("out").
 								SetAttr((&model_starlark_pb.AttrBuilder{}).
-									SetOutput((&model_starlark_pb.Attr_OutputTypeBuilder{}).Build()).Build()).Build()).
-							AddAttrs((&model_starlark_pb.NamedAttrBuilder{}).
+									SetOutput((&model_starlark_pb.Attr_OutputTypeBuilder{}).Build()).Build()).Build(), (&model_starlark_pb.NamedAttrBuilder{}).
 								SetName("srcs").
 								SetAttr((&model_starlark_pb.AttrBuilder{}).
 									SetDefault(labelListValue("@@main+//:default_src").Build()).
-									SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()))))
+									SetLabelList((&model_starlark_pb.Attr_LabelListTypeBuilder{}).Build()).Build()).Build())).Build()).Build()).Build()))))
 		}
 
 		t.Run("ExplicitDepsOnly", func(t *testing.T) {
@@ -130,20 +125,20 @@ func TestTargetDirectDependencies(t *testing.T) {
 				SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 					SetRuleIdentifier("@@rules+//:defs.bzl%my_test").
 					SetTest((&model_starlark_pb.RuleTarget_TestBuilder{}).
-						AddShardCount((&model_starlark_pb.Select_GroupBuilder{}).
-							AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+						SetShardCount(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_GroupBuilder{}).
+							SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
 								SetConditionIdentifier("@@main+//:many_shards").
 								SetValue((&model_starlark_pb.ValueBuilder{}).
-									SetInt([]byte{8}).Build()).Build()).
+									SetInt([]byte{8}).Build()).Build())).
 							SetNoMatchValue((&model_starlark_pb.ValueBuilder{}).
-								SetInt([]byte{1}).Build()).Build()).
-						AddArgs((&model_starlark_pb.Select_GroupBuilder{}).
-							AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+								SetInt([]byte{1}).Build()).Build())).
+						SetArgs(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_GroupBuilder{}).
+							SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
 								SetConditionIdentifier("@@main+//:verbose").
 								SetValue((&model_starlark_pb.ValueBuilder{}).
-									SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()).Build()).Build()).
+									SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()).Build()).Build())).
 							SetNoMatchValue((&model_starlark_pb.ValueBuilder{}).
-								SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()).Build()).Build()).Build()).Build()).Build()))))
+								SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build()).Build()).Build())).Build()).Build()).Build()))))
 		e.EXPECT().GetCompiledBzlFileGlobalValue(
 			eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_test")),
 		).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFileGlobal_ValueView](newRuleDefinitionValue(model_starlark_pb.Rule_Definition_TEST)))
@@ -211,8 +206,8 @@ func TestTargetDirectDependencies(t *testing.T) {
 				SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 					SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
 						SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//bar:nested_suite", "@@main+//foo:test"))).
-						AddPositiveTags("integration").
-						AddSizes(model_starlark_pb.TestSize_SMALL).Build()).Build()))))
+						SetPositiveTags(protorecord.BuildRepeatedString("integration")).
+						SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL)).Build()).Build()))))
 			value, err := bct.computer.ComputeTargetDirectDependenciesValue(ctx, testBuilderView[model_analysis_pb.TargetDirectDependencies_KeyView]((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel("@@main+//foo:suite").SetIncludeImplicitDeps(includeImplicitDeps)), e)
 			require.NoError(t, err)
 			require.Equal(t, []string{"@@main+//bar:nested_suite", "@@main+//foo:test"}, getTargetLabels(t, testBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](value.Message).GetTargetLabels()))

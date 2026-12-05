@@ -20,7 +20,7 @@ type FilePropertiesBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FilePropertiesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilePropertiesBuilder)(nil)
 
 // SetContents sets field contents. Providing an unset value clears the field.
 func (b *FilePropertiesBuilder) SetContents(value protorecord.Built[btree.NodeView[FilePartView, FileSummaryView]]) *FilePropertiesBuilder {
@@ -52,18 +52,18 @@ func (b *FilePropertiesBuilder) GetIsExecutable() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FilePropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FilePropertiesBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
+		payloadsSize += uint64(protorecord.SizeBool((b.state&0x8 != 0)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -72,13 +72,13 @@ func (b *FilePropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *FilePropertiesBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -90,7 +90,7 @@ func (b *FilePropertiesBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -110,7 +110,7 @@ func (b *FilePropertiesBuilder) Build() protorecord.Built[FilePropertiesView] {
 		return protorecord.Built[FilePropertiesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FilePropertiesView](b)
+	return protorecord.BuildPayload[FilePropertiesView](b)
 }
 
 // SymlinkPropertiesBuilder constructs message bonanza.model.filesystem.SymlinkProperties.
@@ -119,7 +119,7 @@ type SymlinkPropertiesBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*SymlinkPropertiesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*SymlinkPropertiesBuilder)(nil)
 
 // SetTarget sets field target.
 func (b *SymlinkPropertiesBuilder) SetTarget(value string) *SymlinkPropertiesBuilder {
@@ -135,13 +135,13 @@ func (b *SymlinkPropertiesBuilder) GetTarget() string {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *SymlinkPropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *SymlinkPropertiesBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -150,7 +150,7 @@ func (b *SymlinkPropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 func (b *SymlinkPropertiesBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -160,7 +160,7 @@ func (b *SymlinkPropertiesBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -177,7 +177,7 @@ func (b *SymlinkPropertiesBuilder) Build() protorecord.Built[SymlinkPropertiesVi
 		return protorecord.Built[SymlinkPropertiesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SymlinkPropertiesView](b)
+	return protorecord.BuildPayload[SymlinkPropertiesView](b)
 }
 
 // DirectoryPropertiesBuilder constructs message bonanza.model.filesystem.DirectoryProperties.
@@ -186,7 +186,7 @@ type DirectoryPropertiesBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryPropertiesBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryPropertiesBuilder)(nil)
 
 // SetDirectoriesCount sets field directories_count.
 func (b *DirectoryPropertiesBuilder) SetDirectoriesCount(value uint32) *DirectoryPropertiesBuilder {
@@ -202,13 +202,13 @@ func (b *DirectoryPropertiesBuilder) GetDirectoriesCount() uint32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryPropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryPropertiesBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f1)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -217,7 +217,7 @@ func (b *DirectoryPropertiesBuilder) ComputeSize() (int, protorecord.PayloadFlag
 func (b *DirectoryPropertiesBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if !(b.f1 == 0) {
 		mask |= 0x4
@@ -227,7 +227,7 @@ func (b *DirectoryPropertiesBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendUint(dst, uint64(b.f1))
 	}
@@ -244,22 +244,22 @@ func (b *DirectoryPropertiesBuilder) Build() protorecord.Built[DirectoryProperti
 		return protorecord.Built[DirectoryPropertiesView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryPropertiesView](b)
+	return protorecord.BuildPayload[DirectoryPropertiesView](b)
 }
 
 // DirectoryLeafBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.
 type DirectoryLeafBuilder struct {
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryLeafBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryLeafBuilder)(nil)
 
 // SetDirectoryContents sets field directory_contents. Providing an unset value clears the field.
 func (b *DirectoryLeafBuilder) SetDirectoryContents(value protorecord.Built[list.ListView[btree.NodeView[DirectoryLeafView, DirectorySummaryView]]]) *DirectoryLeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -271,7 +271,7 @@ func (b *DirectoryLeafBuilder) SetDirectoryContents(value protorecord.Built[list
 func (b *DirectoryLeafBuilder) SetNode(value protorecord.Built[DirectoryLeaf_NodeView]) *DirectoryLeafBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -299,13 +299,13 @@ func (b *DirectoryLeafBuilder) WhichKind() case_DirectoryLeaf_Kind {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryLeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryLeafBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofKindPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofKindPayload.SizeBytes())
 		flags |= b.oneofKindPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -315,20 +315,20 @@ func (b *DirectoryLeafBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *DirectoryLeafBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofKindPayload.SizeBytes()
+		sizes[n] = int(b.oneofKindPayload.SizeBytes())
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0xc != 0 {
 		dst = b.oneofKindPayload.AppendTo(dst)
 	}
@@ -345,17 +345,17 @@ func (b *DirectoryLeafBuilder) Build() protorecord.Built[DirectoryLeafView] {
 		return protorecord.Built[DirectoryLeafView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryLeafView](b)
+	return protorecord.BuildPayload[DirectoryLeafView](b)
 }
 
 // DirectoryLeaf_NodeBuilder constructs message bonanza.model.filesystem.DirectoryLeaf.Node.
 type DirectoryLeaf_NodeBuilder struct {
 	f1               string
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryLeaf_NodeBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryLeaf_NodeBuilder)(nil)
 
 // SetName sets field name.
 func (b *DirectoryLeaf_NodeBuilder) SetName(value string) *DirectoryLeaf_NodeBuilder {
@@ -368,7 +368,7 @@ func (b *DirectoryLeaf_NodeBuilder) SetName(value string) *DirectoryLeaf_NodeBui
 func (b *DirectoryLeaf_NodeBuilder) SetFile(value protorecord.Built[FilePropertiesView]) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x38 | 0x8
 	} else {
 		b.state &^= 0x8
@@ -380,7 +380,7 @@ func (b *DirectoryLeaf_NodeBuilder) SetFile(value protorecord.Built[FileProperti
 func (b *DirectoryLeaf_NodeBuilder) SetSymlink(value protorecord.Built[SymlinkPropertiesView]) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x38 | 0x10
 	} else {
 		b.state &^= 0x10
@@ -392,7 +392,7 @@ func (b *DirectoryLeaf_NodeBuilder) SetSymlink(value protorecord.Built[SymlinkPr
 func (b *DirectoryLeaf_NodeBuilder) SetDirectory(value protorecord.Built[DirectoryPropertiesView]) *DirectoryLeaf_NodeBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0x38 | 0x20
 	} else {
 		b.state &^= 0x20
@@ -430,17 +430,17 @@ func (b *DirectoryLeaf_NodeBuilder) WhichKind() case_DirectoryLeaf_Node_Kind {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryLeaf_NodeBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryLeaf_NodeBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if members := b.state & 0x38; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofKindPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofKindPayload.SizeBytes())
 		flags |= b.oneofKindPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -450,7 +450,7 @@ func (b *DirectoryLeaf_NodeBuilder) ComputeSize() (int, protorecord.PayloadFlags
 func (b *DirectoryLeaf_NodeBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -459,16 +459,16 @@ func (b *DirectoryLeaf_NodeBuilder) AppendTo(dst []byte) []byte {
 	}
 	if members := b.state & 0x38; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofKindPayload.SizeBytes()
+		sizes[n] = int(b.oneofKindPayload.SizeBytes())
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -488,7 +488,7 @@ func (b *DirectoryLeaf_NodeBuilder) Build() protorecord.Built[DirectoryLeaf_Node
 		return protorecord.Built[DirectoryLeaf_NodeView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryLeaf_NodeView](b)
+	return protorecord.BuildPayload[DirectoryLeaf_NodeView](b)
 }
 
 // DirectorySummaryBuilder constructs message bonanza.model.filesystem.DirectorySummary.
@@ -501,7 +501,7 @@ type DirectorySummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectorySummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectorySummaryBuilder)(nil)
 
 // SetFirstName sets field first_name.
 func (b *DirectorySummaryBuilder) SetFirstName(value string) *DirectorySummaryBuilder {
@@ -566,29 +566,29 @@ func (b *DirectorySummaryBuilder) GetMaximumSymlinkEscapementLevels() uint32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectorySummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectorySummaryBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f2)))
 	}
 	if !(b.f3 == 0) {
 		mask |= 0x10
-		payloadsSize += protorecord.SizeUint(uint64(b.f3))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f3)))
 	}
 	if !(b.f4 == 0) {
 		mask |= 0x20
-		payloadsSize += protorecord.SizeUint(uint64(b.f4))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f4)))
 	}
 	if b.state&0x40 != 0 {
 		mask |= 0x40
-		payloadsSize += protorecord.SizeUint(uint64(b.f5))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f5)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -597,7 +597,7 @@ func (b *DirectorySummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) 
 func (b *DirectorySummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [5]int
-	var kinds [5]protorecord.LinkKind
+	var layouts [5]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -627,7 +627,7 @@ func (b *DirectorySummaryBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -656,7 +656,7 @@ func (b *DirectorySummaryBuilder) Build() protorecord.Built[DirectorySummaryView
 		return protorecord.Built[DirectorySummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectorySummaryView](b)
+	return protorecord.BuildPayload[DirectorySummaryView](b)
 }
 
 // DirectoryReferenceBuilder constructs message bonanza.model.filesystem.DirectoryReference.
@@ -667,7 +667,7 @@ type DirectoryReferenceBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryReferenceBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryReferenceBuilder)(nil)
 
 // SetReference sets field reference. Providing an unset value clears the field.
 func (b *DirectoryReferenceBuilder) SetReference(value protorecord.Built[core.DecodableReferenceView]) *DirectoryReferenceBuilder {
@@ -708,22 +708,22 @@ func (b *DirectoryReferenceBuilder) GetMaximumSymlinkEscapementLevels() uint32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryReferenceBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryReferenceBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f2)))
 	}
 	if b.state&0x10 != 0 {
 		mask |= 0x10
-		payloadsSize += protorecord.SizeUint(uint64(b.f3))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f3)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -732,13 +732,13 @@ func (b *DirectoryReferenceBuilder) ComputeSize() (int, protorecord.PayloadFlags
 func (b *DirectoryReferenceBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -755,7 +755,7 @@ func (b *DirectoryReferenceBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -778,7 +778,7 @@ func (b *DirectoryReferenceBuilder) Build() protorecord.Built[DirectoryReference
 		return protorecord.Built[DirectoryReferenceView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryReferenceView](b)
+	return protorecord.BuildPayload[DirectoryReferenceView](b)
 }
 
 // FileContentsStatsBuilder constructs message bonanza.model.filesystem.FileContentsStats.
@@ -788,7 +788,7 @@ type FileContentsStatsBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileContentsStatsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileContentsStatsBuilder)(nil)
 
 // SetTotalSizeBytes sets field total_size_bytes.
 func (b *FileContentsStatsBuilder) SetTotalSizeBytes(value uint64) *FileContentsStatsBuilder {
@@ -816,17 +816,17 @@ func (b *FileContentsStatsBuilder) GetUtf8Stat() uint64 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileContentsStatsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileContentsStatsBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f1)))
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f2)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -835,7 +835,7 @@ func (b *FileContentsStatsBuilder) ComputeSize() (int, protorecord.PayloadFlags)
 func (b *FileContentsStatsBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(b.f1 == 0) {
 		mask |= 0x4
@@ -850,7 +850,7 @@ func (b *FileContentsStatsBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendUint(dst, uint64(b.f1))
 	}
@@ -870,23 +870,23 @@ func (b *FileContentsStatsBuilder) Build() protorecord.Built[FileContentsStatsVi
 		return protorecord.Built[FileContentsStatsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileContentsStatsView](b)
+	return protorecord.BuildPayload[FileContentsStatsView](b)
 }
 
 // FilePartBuilder constructs message bonanza.model.filesystem.FilePart.
 type FilePartBuilder struct {
 	f3               protorecord.Built[FileContentsStatsView]
-	oneofKindPayload protorecord.BuiltPayload
+	oneofKindPayload protorecord.Built[[]byte]
 	state            uint8
 }
 
-var _ protorecord.MessageBuilder = (*FilePartBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FilePartBuilder)(nil)
 
 // SetChunkReference sets field chunk_reference. Providing an unset value clears the field.
 func (b *FilePartBuilder) SetChunkReference(value protorecord.Built[core.DecodableReferenceView]) *FilePartBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -898,7 +898,7 @@ func (b *FilePartBuilder) SetChunkReference(value protorecord.Built[core.Decodab
 func (b *FilePartBuilder) SetHole(value protorecord.Built[wellknown.EmptyView]) *FilePartBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofKindPayload = value.BuiltPayload
+		b.oneofKindPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -938,18 +938,18 @@ func (b *FilePartBuilder) WhichKind() case_FilePart_Kind {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FilePartBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FilePartBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofKindPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofKindPayload.SizeBytes())
 		flags |= b.oneofKindPayload.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += b.f3.SizeBytes()
+		payloadsSize += uint64(b.f3.SizeBytes())
 		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -959,28 +959,28 @@ func (b *FilePartBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *FilePartBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofKindPayload.SizeBytes()
+		sizes[n] = int(b.oneofKindPayload.SizeBytes())
 		if b.oneofKindPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n] = b.f3.SizeBytes()
+		sizes[n] = int(b.f3.SizeBytes())
 		if b.f3.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0xc != 0 {
 		dst = b.oneofKindPayload.AppendTo(dst)
 	}
@@ -1000,7 +1000,7 @@ func (b *FilePartBuilder) Build() protorecord.Built[FilePartView] {
 		return protorecord.Built[FilePartView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FilePartView](b)
+	return protorecord.BuildPayload[FilePartView](b)
 }
 
 // FileSummaryBuilder constructs message bonanza.model.filesystem.FileSummary.
@@ -1009,7 +1009,7 @@ type FileSummaryBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileSummaryBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileSummaryBuilder)(nil)
 
 // SetStats sets field stats. Providing an unset value clears the field.
 func (b *FileSummaryBuilder) SetStats(value protorecord.Built[FileContentsStatsView]) *FileSummaryBuilder {
@@ -1041,18 +1041,18 @@ func (b *FileSummaryBuilder) GetSparse() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileSummaryBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeBool((b.state&0x8 != 0))
+		payloadsSize += uint64(protorecord.SizeBool((b.state&0x8 != 0)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -1061,13 +1061,13 @@ func (b *FileSummaryBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *FileSummaryBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -1079,7 +1079,7 @@ func (b *FileSummaryBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -1099,17 +1099,17 @@ func (b *FileSummaryBuilder) Build() protorecord.Built[FileSummaryView] {
 		return protorecord.Built[FileSummaryView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileSummaryView](b)
+	return protorecord.BuildPayload[FileSummaryView](b)
 }
 
 // MaybeInlineFileContentsBuilder constructs message bonanza.model.filesystem.MaybeInlineFileContents.
 type MaybeInlineFileContentsBuilder struct {
 	oneofLevelBytes   []byte
-	oneofLevelPayload protorecord.BuiltPayload
+	oneofLevelPayload protorecord.Built[[]byte]
 	state             uint8
 }
 
-var _ protorecord.MessageBuilder = (*MaybeInlineFileContentsBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*MaybeInlineFileContentsBuilder)(nil)
 
 // SetContentsInline sets field contents_inline.
 func (b *MaybeInlineFileContentsBuilder) SetContentsInline(value []byte) *MaybeInlineFileContentsBuilder {
@@ -1123,7 +1123,7 @@ func (b *MaybeInlineFileContentsBuilder) SetContentsInline(value []byte) *MaybeI
 func (b *MaybeInlineFileContentsBuilder) SetContentsExternal(value protorecord.Built[btree.NodeView[FilePartView, FileSummaryView]]) *MaybeInlineFileContentsBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
+		b.oneofLevelPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -1155,17 +1155,17 @@ func (b *MaybeInlineFileContentsBuilder) WhichLevel() case_MaybeInlineFileConten
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *MaybeInlineFileContentsBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *MaybeInlineFileContentsBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.state&0x4 != 0 {
 		mask |= 0x4
-		payloadsSize += len(b.oneofLevelBytes)
+		payloadsSize += uint64(len(b.oneofLevelBytes))
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofLevelPayload.SizeBytes())
 		flags |= b.oneofLevelPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1175,7 +1175,7 @@ func (b *MaybeInlineFileContentsBuilder) ComputeSize() (int, protorecord.Payload
 func (b *MaybeInlineFileContentsBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if b.state&0x4 != 0 {
 		mask |= 0x4
@@ -1184,16 +1184,16 @@ func (b *MaybeInlineFileContentsBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.state&0x8 != 0 {
 		mask |= 0x8
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
+		sizes[n] = int(b.oneofLevelPayload.SizeBytes())
 		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.oneofLevelBytes...)
 	}
@@ -1213,42 +1213,36 @@ func (b *MaybeInlineFileContentsBuilder) Build() protorecord.Built[MaybeInlineFi
 		return protorecord.Built[MaybeInlineFileContentsView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[MaybeInlineFileContentsView](b)
+	return protorecord.BuildPayload[MaybeInlineFileContentsView](b)
 }
 
 // DirectoryAccessParametersBuilder constructs message bonanza.model.filesystem.DirectoryAccessParameters.
 type DirectoryAccessParametersBuilder struct {
-	f1    []protorecord.Built[encoding.BinaryEncoderView]
+	f1    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryAccessParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryAccessParametersBuilder)(nil)
 
-// AddEncoders appends an element to repeated field encoders.
-func (b *DirectoryAccessParametersBuilder) AddEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *DirectoryAccessParametersBuilder {
+// SetEncoders sets repeated field encoders. Providing an
+// unset value clears the field.
+func (b *DirectoryAccessParametersBuilder) SetEncoders(value protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]) *DirectoryAccessParametersBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
-	return b
-}
-
-// SetEncoders replaces the elements of repeated field encoders.
-func (b *DirectoryAccessParametersBuilder) SetEncoders(values []protorecord.Built[encoding.BinaryEncoderView]) *DirectoryAccessParametersBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
+	b.f1 = value
 	return b
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryAccessParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryAccessParametersBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		elementsSize, _ := b.f1.FieldSize()
+		payloadsSize += uint64(elementsSize)
+		flags |= b.f1.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -1257,19 +1251,20 @@ func (b *DirectoryAccessParametersBuilder) ComputeSize() (int, protorecord.Paylo
 func (b *DirectoryAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		size, layout := b.f1.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendTo(dst)
 	}
 	return dst
 }
@@ -1284,7 +1279,7 @@ func (b *DirectoryAccessParametersBuilder) Build() protorecord.Built[DirectoryAc
 		return protorecord.Built[DirectoryAccessParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryAccessParametersView](b)
+	return protorecord.BuildPayload[DirectoryAccessParametersView](b)
 }
 
 // DirectoryCreationParametersBuilder constructs message bonanza.model.filesystem.DirectoryCreationParameters.
@@ -1294,7 +1289,7 @@ type DirectoryCreationParametersBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*DirectoryCreationParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*DirectoryCreationParametersBuilder)(nil)
 
 // SetAccess sets field access. Providing an unset value clears the field.
 func (b *DirectoryCreationParametersBuilder) SetAccess(value protorecord.Built[DirectoryAccessParametersView]) *DirectoryCreationParametersBuilder {
@@ -1322,18 +1317,18 @@ func (b *DirectoryCreationParametersBuilder) HasDirectoriesParameters() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *DirectoryCreationParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *DirectoryCreationParametersBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1343,28 +1338,28 @@ func (b *DirectoryCreationParametersBuilder) ComputeSize() (int, protorecord.Pay
 func (b *DirectoryCreationParametersBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -1384,63 +1379,51 @@ func (b *DirectoryCreationParametersBuilder) Build() protorecord.Built[Directory
 		return protorecord.Built[DirectoryCreationParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[DirectoryCreationParametersView](b)
+	return protorecord.BuildPayload[DirectoryCreationParametersView](b)
 }
 
 // FileAccessParametersBuilder constructs message bonanza.model.filesystem.FileAccessParameters.
 type FileAccessParametersBuilder struct {
-	f1    []protorecord.Built[encoding.BinaryEncoderView]
-	f2    []protorecord.Built[encoding.BinaryEncoderView]
+	f1    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
+	f2    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileAccessParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileAccessParametersBuilder)(nil)
 
-// AddChunkEncoders appends an element to repeated field chunk_encoders.
-func (b *FileAccessParametersBuilder) AddChunkEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *FileAccessParametersBuilder {
+// SetChunkEncoders sets repeated field chunk_encoders. Providing an
+// unset value clears the field.
+func (b *FileAccessParametersBuilder) SetChunkEncoders(value protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]) *FileAccessParametersBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = append(b.f1, value)
+	b.f1 = value
 	return b
 }
 
-// SetChunkEncoders replaces the elements of repeated field chunk_encoders.
-func (b *FileAccessParametersBuilder) SetChunkEncoders(values []protorecord.Built[encoding.BinaryEncoderView]) *FileAccessParametersBuilder {
+// SetFileContentsListEncoders sets repeated field file_contents_list_encoders. Providing an
+// unset value clears the field.
+func (b *FileAccessParametersBuilder) SetFileContentsListEncoders(value protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]) *FileAccessParametersBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = values
-	return b
-}
-
-// AddFileContentsListEncoders appends an element to repeated field file_contents_list_encoders.
-func (b *FileAccessParametersBuilder) AddFileContentsListEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *FileAccessParametersBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = append(b.f2, value)
-	return b
-}
-
-// SetFileContentsListEncoders replaces the elements of repeated field file_contents_list_encoders.
-func (b *FileAccessParametersBuilder) SetFileContentsListEncoders(values []protorecord.Built[encoding.BinaryEncoderView]) *FileAccessParametersBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = values
+	b.f2 = value
 	return b
 }
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileAccessParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileAccessParametersBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f1)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		elementsSize, _ := b.f1.FieldSize()
+		payloadsSize += uint64(elementsSize)
+		flags |= b.f1.Flags()
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f2)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		elementsSize, _ := b.f2.FieldSize()
+		payloadsSize += uint64(elementsSize)
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -1449,27 +1432,29 @@ func (b *FileAccessParametersBuilder) ComputeSize() (int, protorecord.PayloadFla
 func (b *FileAccessParametersBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
-	if len(b.f1) > 0 {
+	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f1)
+		size, layout := b.f1.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
-	if len(b.f2) > 0 {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f2)
+		size, layout := b.f2.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f1)
+		dst = b.f1.AppendTo(dst)
 	}
 	if mask&0x8 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f2)
+		dst = b.f2.AppendTo(dst)
 	}
 	return dst
 }
@@ -1484,7 +1469,7 @@ func (b *FileAccessParametersBuilder) Build() protorecord.Built[FileAccessParame
 		return protorecord.Built[FileAccessParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileAccessParametersView](b)
+	return protorecord.BuildPayload[FileAccessParametersView](b)
 }
 
 // FileCreationParametersBuilder constructs message bonanza.model.filesystem.FileCreationParameters.
@@ -1496,7 +1481,7 @@ type FileCreationParametersBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*FileCreationParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FileCreationParametersBuilder)(nil)
 
 // SetAccess sets field access. Providing an unset value clears the field.
 func (b *FileCreationParametersBuilder) SetAccess(value protorecord.Built[FileAccessParametersView]) *FileCreationParametersBuilder {
@@ -1548,27 +1533,27 @@ func (b *FileCreationParametersBuilder) HasFileContentsListParameters() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FileCreationParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FileCreationParametersBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	if !(len(b.f3) == 0) {
 		mask |= 0x10
-		payloadsSize += len(b.f3)
+		payloadsSize += uint64(len(b.f3))
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		payloadsSize += b.f4.SizeBytes()
+		payloadsSize += uint64(b.f4.SizeBytes())
 		flags |= b.f4.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -1578,21 +1563,21 @@ func (b *FileCreationParametersBuilder) ComputeSize() (int, protorecord.PayloadF
 func (b *FileCreationParametersBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var layouts [4]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
@@ -1603,16 +1588,16 @@ func (b *FileCreationParametersBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n] = b.f4.SizeBytes()
+		sizes[n] = int(b.f4.SizeBytes())
 		if b.f4.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -1638,7 +1623,7 @@ func (b *FileCreationParametersBuilder) Build() protorecord.Built[FileCreationPa
 		return protorecord.Built[FileCreationParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FileCreationParametersView](b)
+	return protorecord.BuildPayload[FileCreationParametersView](b)
 }
 
 // DirectoryEntryBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.filesystem.DirectoryLeaf,bonanza.model.filesystem.DirectorySummary>.

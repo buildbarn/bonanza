@@ -18,7 +18,7 @@ import (
 // equal could otherwise yield keys that differ.
 //
 // The zero value corresponds to an empty message.
-type Key[TView ViewConstructor[TView]] struct {
+type Key[TView ValidatedViewConstructor[TView]] struct {
 	data string
 }
 
@@ -31,7 +31,7 @@ var (
 // NewKey converts a message that has been built to a key. This fails
 // if the message contains links, or fields that are unknown to the
 // schema.
-func NewKey[TView ViewConstructor[TView]](m Built[TView]) (Key[TView], error) {
+func NewKey[TView ValidatedViewConstructor[TView]](m Built[TView]) (Key[TView], error) {
 	switch {
 	case !m.IsSet():
 		return Key[TView]{}, errKeyMessageNotSet
@@ -40,7 +40,32 @@ func NewKey[TView ViewConstructor[TView]](m Built[TView]) (Key[TView], error) {
 	case m.flags&PayloadContainsLinksOrUnknownFields != 0:
 		return Key[TView]{}, errKeyHasUnknownFields
 	}
-	return Key[TView]{data: string(Marshal(m))}, nil
+	// The marshaled data isn't referenced by anything else, so it
+	// can be converted to a string without copying it.
+	data, err := Marshal(m)
+	if err != nil {
+		return Key[TView]{}, err
+	}
+	return Key[TView]{data: unsafe.String(unsafe.SliceData(data), len(data))}, nil
+}
+
+// NewKeyFromView converts a message backed by a view to a key. It is
+// equivalent to embedding the message using NewEmbedded() and calling
+// NewKey(), but only copies the data of the message once.
+func NewKeyFromView[TView interface {
+	ValidatedViewConstructor[TView]
+	Embeddable
+}](view TView) (Key[TView], error) {
+	data := view.Raw()
+	switch {
+	case data == nil:
+		return Key[TView]{}, errKeyMessageNotSet
+	case view.ContainsLinks():
+		return Key[TView]{}, errKeyContainsLinks
+	case view.HasUnknownFields():
+		return Key[TView]{}, errKeyHasUnknownFields
+	}
+	return Key[TView]{data: string(data)}, nil
 }
 
 // raw returns the marshaled form of the message, without copying it.
@@ -53,20 +78,20 @@ func (k Key[TView]) raw() []byte {
 // by the key, so it does not need to be copied.
 func (k Key[TView]) View() TView {
 	var view TView
-	return view.FromValidatedMessage(NewValidatedMessage(k.raw()))
+	return view.FromValidatedRegion(newValidatedRegion(k.raw()))
 }
 
 // Built returns the message in built form, so that it can be stored in
 // fields of messages under construction.
 func (k Key[TView]) Built() Built[TView] {
-	return NewBuilt[TView](keyBuilder(k.data))
+	return BuildPayload[TView](keyBuilder(k.data))
 }
 
-// keyBuilder is a MessageBuilder for a message held by a key.
+// keyBuilder is a PayloadBuilder for a message held by a key.
 type keyBuilder string
 
-func (b keyBuilder) ComputeSize() (int, PayloadFlags) {
-	return len(b), 0
+func (b keyBuilder) ComputeSize() (uint32, PayloadFlags) {
+	return uint32(len(b)), 0
 }
 
 func (b keyBuilder) AppendTo(dst []byte) []byte {

@@ -21,7 +21,7 @@ var ErrMissingDependency = errors.New("missing dependency")
 // Computer of values belonging to keys. Keys are always provided in the
 // form of a typed, encoded payload. Values are opaque to the evaluation
 // framework. They are yielded by the computer in the form of a
-// protorecord.MessageBuilder. They are unmarshaled using an Unmarshaler that is
+// protorecord.PayloadBuilder. They are unmarshaled using an Unmarshaler that is
 // provided by the caller of Environment.GetValue(), or by
 // ComputeObject(), which is provided the format of the key to
 // determine the type of the value.
@@ -33,7 +33,7 @@ var ErrMissingDependency = errors.New("missing dependency")
 // exists. Objects are not written to the cache, and can't depend on
 // anything other than the value.
 type Computer[TReference any, TMetadata model_core.ReferenceMetadata] interface {
-	ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata], error)
+	ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[protorecord.Message], TMetadata], error)
 	ComputeObject(keyFormat model_format.Format, value model_core.TopLevelMessage[[]byte, TReference]) (any, error)
 	IsLookup(keyFormat model_format.Format) bool
 }

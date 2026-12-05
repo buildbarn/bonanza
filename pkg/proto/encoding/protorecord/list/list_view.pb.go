@@ -9,15 +9,15 @@ import (
 )
 
 // ListView is a read-only view of message bonanza.encoding.protorecord.list.List.
-type ListView[T messagetype.MessageView[T]] struct {
+type ListView[T messagetype.TemplateArgument[T]] struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (ListView[T]) FromValidatedMessage(m protorecord.Message) ListView[T] {
-	return ListView[T]{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (ListView[T]) FromValidatedRegion(r protorecord.Region) ListView[T] {
+	return ListView[T]{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of the instance of message bonanza.encoding.protorecord.list.List,
@@ -25,46 +25,45 @@ func (ListView[T]) FromValidatedMessage(m protorecord.Message) ListView[T] {
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ListView[T]) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.list").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("List").AddArguments((*new(T)).Type()).Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.list").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("List").SetArguments(protorecord.BuildRepeatedMessage((*new(T)).Type())).Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.list.List,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.list.List
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v ListView[T]) Parse(b []byte, maximumDepth, linkTableSize int) (ListView[T], error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v ListView[T]) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (ListView[T], error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return ListView[T]{}, err
 	}
-	return ListView[T]{Message: protorecord.NewValidatedMessage(b)}, nil
+	return ListView[T]{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.encoding.protorecord.list.List.
-func (ListView[T]) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (ListView[T]) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[T](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[T](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.list.List", "elements", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -73,31 +72,30 @@ func (ListView[T]) validate(b []byte, maximumDepth, linkTableSize int) error {
 }
 
 // GetElements returns the value of field elements.
-func (v ListView[T]) GetElements() protorecord.Repeated[T] {
-	return protorecord.NewRepeatedFromValidatedField[T](v.Raw(), 1)
+func (v ListView[T]) GetElements() protorecord.RepeatedMessage[T] {
+	return protorecord.NewRepeatedMessageFromValidatedField[T](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ListView[T]) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v ListView[T]) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ListView[T]) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return protorecord.ViewFromValidatedMessage[T](protorecord.NewValidatedMessage(element)).HasUnknownFields()
+			return protorecord.ViewFromValidatedRegion[T](element.Region()).HasUnknownFields()
 		}
 		return false
 	})

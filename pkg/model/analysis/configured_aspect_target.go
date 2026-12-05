@@ -29,32 +29,35 @@ import (
 // aspects that are applied to the rule target and the aspects that
 // propagate along these edges as computed by AspectChain.
 func getPropagatedAspectsByEdge[TReference any](
-	aspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 	propagatingAspects model_analysis_pb.AspectChain_Value_PropagatingAspectsView,
-) (func(name string) model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference], error) {
-	getAspects := func(aspectIndices []uint32) (model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference], error) {
+) (func(name string) model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference], error) {
+	getAspects := func(aspectIndices []uint32) (model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference], error) {
 		propagatedAspects := make([]model_starlark_pb.AppliedAspectView, 0, len(aspectIndices))
 		for _, aspectIndex := range aspectIndices {
-			if aspectIndex >= uint32(aspects.Message.Len()) {
-				return model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference]{}, fmt.Errorf("aspect index %d is out of range", aspectIndex)
+			if aspectIndex >= uint32(len(aspects.Message)) {
+				return model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference]{}, fmt.Errorf("aspect index %d is out of range", aspectIndex)
 			}
-			propagatedAspects = append(propagatedAspects, aspects.Message.At(int(aspectIndex)))
+			propagatedAspects = append(propagatedAspects, aspects.Message[int(aspectIndex)])
 		}
-		return model_core.Nested(aspects, protorecord.NewRepeatedFromSlice(propagatedAspects)), nil
+		return model_core.Nested(aspects, propagatedAspects), nil
 	}
 
-	allAspectIndices := propagatingAspects.GetAllAspectIndices()
+	allAspectIndices := propagatingAspects.GetAllAspectIndices().ToSlice()
 	allAspects, err := getAspects(allAspectIndices)
 	if err != nil {
 		return nil, err
 	}
 	edges := propagatingAspects.GetEdges()
-	edgeAspects := make(map[string]model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference], edges.Len())
+	edgeAspects := make(map[string]model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference], edges.Len())
 	for edge := range edges.Values() {
 		// Aspects need to be applied in the order in which
 		// they are listed, so merge the indices of aspects that
 		// propagate along all edges and along this specific edge.
-		aspectIndices := append(slices.Clone(allAspectIndices), edge.GetAspectIndices()...)
+		aspectIndices := slices.Clone(allAspectIndices)
+		for aspectIndex := range edge.GetAspectIndices().Values() {
+			aspectIndices = append(aspectIndices, aspectIndex)
+		}
 		slices.Sort(aspectIndices)
 		aspectsForEdge, err := getAspects(slices.Compact(aspectIndices))
 		if err != nil {
@@ -62,7 +65,7 @@ func getPropagatedAspectsByEdge[TReference any](
 		}
 		edgeAspects[edge.GetName()] = aspectsForEdge
 	}
-	return func(name string) model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference] {
+	return func(name string) model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference] {
 		if aspectsForEdge, ok := edgeAspects[name]; ok {
 			return aspectsForEdge
 		}
@@ -80,8 +83,8 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	targetLabel label.CanonicalLabel,
 	ruleTarget model_core.Message[model_starlark_pb.RuleTargetView, TReference],
 ) (PatchedConfiguredTargetValue[TMetadata], error) {
-	aspects := model_core.Nested(key, key.Message.GetVariant().GetAspects())
-	lastAspect := aspects.Message.At(aspects.Message.Len() - 1)
+	aspects := model_core.Nested(key, key.Message.GetVariant().GetAspects().ToSlice())
+	lastAspect := aspects.Message[len(aspects.Message)-1]
 	aspectIdentifier, err := label.NewCanonicalStarlarkIdentifier(lastAspect.GetIdentifier())
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("invalid aspect identifier: %w", err)
@@ -99,12 +102,12 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	actionEncoders, gotActionEncoders := e.GetActionEncodersObject(&model_analysis_pb.ActionEncoders_KeyBuilder{})
 	directoryCreationParameters, gotDirectoryCreationParameters := e.GetDirectoryCreationParametersObject(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
 	fileCreationParameters, gotFileCreationParameters := e.GetFileCreationParametersObject(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
-	aspectIdentifiers := make([]string, 0, aspects.Message.Len())
-	for aspect := range aspects.Message.Values() {
+	aspectIdentifiers := make([]string, 0, len(aspects.Message))
+	for _, aspect := range aspects.Message {
 		aspectIdentifiers = append(aspectIdentifiers, aspect.GetIdentifier())
 	}
 	aspectChain := e.GetAspectChainValue((&model_analysis_pb.AspectChain_KeyBuilder{}).
-		SetAspectIdentifiers(aspectIdentifiers))
+		SetAspectIdentifiers(protorecord.BuildRepeatedString(aspectIdentifiers...)))
 	configurationReference := model_core.Nested(key, key.Message.GetVariant().GetConfigurationReference())
 	patchedConfigurationReference := model_core.Patch(e, configurationReference)
 	configuredAspect := e.GetConfiguredAspectValue(
@@ -143,7 +146,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 
 	// The aspect is only applied to targets of rules that advertise
 	// the providers that the aspect requires.
-	if !model_starlark.ProviderSetsSatisfiedBy(aspectDefinition.Message.GetRequiredProviders(), ruleDefinition.Message.GetProvides()) {
+	if !model_starlark.ProviderSetsSatisfiedBy(aspectDefinition.Message.GetRequiredProviders(), ruleDefinition.Message.GetProvides().ToSlice()) {
 		return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.ConfiguredTarget_ValueBuilder{}), nil
 	}
 
@@ -158,15 +161,15 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	// aspect requires.
 	targetProviderSources := []providerInstanceSource[TReference]{}
 	missingDependencies := false
-	for i, prefixLength := range append([]uint32{0}, aspectChain.Message.GetVisibleAspectIndices()...) {
+	for i, prefixLength := range append([]uint32{0}, aspectChain.Message.GetVisibleAspectIndices().ToSlice()...) {
 		if i > 0 {
 			prefixLength++
 		}
-		if prefixLength >= uint32(aspects.Message.Len()) {
+		if prefixLength >= uint32(len(aspects.Message)) {
 			return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("visible aspect index %d is out of range", prefixLength-1)
 		}
 		prefixConfiguredTarget := e.GetConfiguredTargetValue(
-			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
+			model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.ConfiguredTarget_KeyBuilder {
 				return (&model_analysis_pb.ConfiguredTarget_KeyBuilder{}).
 					SetLabel(targetLabel.String()).
 					SetVariant(newTargetVariantBuilderWithAspectsPrefix(
@@ -182,7 +185,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		}
 		description := fmt.Sprintf("target %#v", targetLabel.String())
 		if prefixLength > 0 {
-			description = fmt.Sprintf("aspect %#v", aspects.Message.At(int(prefixLength-1)).GetIdentifier())
+			description = fmt.Sprintf("aspect %#v", aspects.Message[int(prefixLength-1)].GetIdentifier())
 		}
 		targetProviderSources = append(targetProviderSources, providerInstanceSource[TReference]{
 			description:       description,
@@ -193,7 +196,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	// Configure the attrs of the rule target, applying aspects to
 	// the targets referenced by label attrs if they propagate along
 	// them. These are provided to the aspect through ctx.rule.
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
 	}
@@ -254,8 +257,8 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	for execGroup := range configuredAspect.Message.GetExecGroups().Values() {
 		aspectExecGroupStates = append(aspectExecGroupStates, targetContextExecGroupState{
 			platformPkixPublicKey: execGroup.GetPlatformPkixPublicKey(),
-			toolchainIdentifiers:  execGroup.GetToolchainIdentifiers(),
-			toolchainInfos:        make([]eval.Value, len(execGroup.GetToolchainIdentifiers())),
+			toolchainIdentifiers:  execGroup.GetToolchainIdentifiers().ToSlice(),
+			toolchainInfos:        make([]eval.Value, execGroup.GetToolchainIdentifiers().Len()),
 		})
 	}
 	a.prefetchToolchains(aspectExecGroupStates)
@@ -293,7 +296,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 	// function of the aspect.
 	targetProviders := targetProviderSources[0].providerInstances
 	if len(targetProviderSources) > 1 {
-		mergedTargetProviders, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (protorecord.Built[protorecord.Repeated[model_starlark_pb.StructView]], error) {
+		mergedTargetProviders, err := model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.StructView]], error) {
 			instances, err := mergeProviderInstances(
 				ctx,
 				e,
@@ -302,12 +305,12 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 				targetProviderSources,
 				patcher,
 			)
-			return protorecord.BuildList(instances), err
+			return protorecord.BuildRepeatedMessage(instances...), err
 		})
 		if err != nil {
 			return PatchedConfiguredTargetValue[TMetadata]{}, err
 		}
-		targetProviders = model_core.Unpatch(e, mergedTargetProviders).Decay()
+		targetProviders = model_core.UnpatchList(e, mergedTargetProviders).Decay()
 	}
 	target := model_starlark.NewTargetReference(
 		targetLabel.AsResolved(),
@@ -381,7 +384,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		ac.actions.Discard()
 	}()
 
-	registerSubruleInvoker(thread, ac.targetContext, aspectDefinition.Message.GetSubruleIdentifiers(), subrules, ruleImplementationWrappers)
+	registerSubruleInvoker(thread, ac.targetContext, aspectDefinition.Message.GetSubruleIdentifiers().ToSlice(), subrules, ruleImplementationWrappers)
 	identifierGenerator, err := c.getReferenceEqualIdentifierGenerator(key)
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
@@ -415,7 +418,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		return PatchedConfiguredTargetValue[TMetadata]{}, fmt.Errorf("failed to unpack aspect implementation function return value: %w", err)
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredTarget_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ConfiguredTarget_ValueBuilder, error) {
 		defaultInfoProviderIdentifierStr := defaultInfoProviderIdentifier.String()
 		providersSeen := make(map[string]struct{}, len(providerInstances))
 		encodedProviderInstances := make([]encodedProviderInstance, 0, len(providerInstances))
@@ -442,7 +445,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 				value:      v.Merge(patcher).Build(),
 			})
 		}
-		if err := checkProvides(providersSeen, aspectDefinition.Message.GetProvides()); err != nil {
+		if err := checkProvides(providersSeen, aspectDefinition.Message.GetProvides().ToSlice()); err != nil {
 			return nil, err
 		}
 		slices.SortFunc(encodedProviderInstances, func(a, b encodedProviderInstance) int {
@@ -450,9 +453,11 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		})
 
 		value := model_core.NewPatchedMessage(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, patcher)
+		providerInstances := make([]protorecord.Built[model_starlark_pb.StructView], 0, len(encodedProviderInstances))
 		for _, providerInstance := range encodedProviderInstances {
-			value.Message.AddProviderInstances(providerInstance.value)
+			providerInstances = append(providerInstances, providerInstance.value)
 		}
+		value.Message.SetProviderInstances(protorecord.BuildRepeatedMessage(providerInstances...))
 		if err := c.encodeTargetOutputsAndActions(ctx, e, analysisEncoders, aspectOutputRegistrar, ac.targetContext, value); err != nil {
 			return nil, err
 		}
@@ -508,10 +513,10 @@ func getAspectIDs[TReference object.BasicReference, TMetadata model_core.Referen
 	thread *eval.Thread,
 	analysisReaders *Readers[TReference],
 	valueReaders *model_starlark.ValueReaders[TReference],
-	aspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 ) (eval.Value, error) {
-	aspectIDs := make([]eval.Value, 0, aspects.Message.Len())
-	for aspect := range aspects.Message.Values() {
+	aspectIDs := make([]eval.Value, 0, len(aspects.Message))
+	for _, aspect := range aspects.Message {
 		parameterValues, err := getAspectParameters(ctx, analysisReaders, valueReaders, model_core.Nested(aspects, aspect.GetParameters()))
 		if err != nil {
 			return nil, fmt.Errorf("aspect %#v: %w", aspect.GetIdentifier(), err)
@@ -558,7 +563,7 @@ func configureAspectAttrs[TReference object.BasicReference, TMetadata model_core
 	starlarkValueEncoders *StarlarkValueEncoders[TReference],
 	aspectDefinition model_core.Message[model_starlark_pb.Aspect_DefinitionView, TReference],
 	parameters model_core.Message[model_core_pb.DecodableReferenceView, TReference],
-	configuredLabelAttrs model_core.Message[protorecord.Repeated[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference],
+	configuredLabelAttrs model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.IndexedConfiguredLabelAttrView], TReference],
 	files *labelAttrFiles[TReference, TMetadata],
 ) (map[string]any, error) {
 	parameterValues, err := getAspectParameters(ctx, &analysisEncoders.Readers, &starlarkValueEncoders.Readers, parameters)
@@ -614,8 +619,8 @@ func configureAspectAttrs[TReference object.BasicReference, TMetadata model_core
 		e,
 		thread,
 		starlarkValueEncoders,
-		model_core.Nested(aspectDefinition, protorecord.NewRepeatedFromSlice(labelAttrs)),
-		model_core.Nested(configuredLabelAttrs, protorecord.NewRepeatedFromSlice(labelAttrConfigurations)),
+		model_core.Nested(aspectDefinition, slices.Values(labelAttrs)),
+		model_core.Nested(configuredLabelAttrs, slices.Values(labelAttrConfigurations)),
 		files,
 	)
 	if err != nil {
@@ -721,10 +726,10 @@ func (aspectContext[TReference, TMetadata]) AttrNames(*eval.Thread) ([]string, e
 // returned as None.
 func getRuleToolchainTargets[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e configuredTargetReferenceCreatorEnvironment[TReference, TMetadata],
-	aspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 	toolchainPropagatingAspects model_analysis_pb.AspectChain_Value_PropagatingAspectsView,
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
-	namedExecGroups protorecord.Repeated[model_starlark_pb.NamedExecGroupView],
+	namedExecGroups protorecord.RepeatedMessage[model_starlark_pb.NamedExecGroupView],
 	execGroups []targetContextExecGroupState,
 	missingDependencies *bool,
 ) ([][]eval.Value, error) {
@@ -756,7 +761,7 @@ func getRuleToolchainTargets[TReference object.BasicReference, TMetadata model_c
 			}
 
 			targetProviders := e.GetTargetProvidersValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.TargetProviders_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.TargetProviders_KeyBuilder {
 					return (&model_analysis_pb.TargetProviders_KeyBuilder{}).
 						SetLabel(toolchainIdentifier).
 						SetVariant(newTargetVariant(
@@ -790,7 +795,7 @@ func getRuleToolchainTargets[TReference object.BasicReference, TMetadata model_c
 // access to the toolchains of all exec groups of the rule target to
 // which an aspect is applied.
 type aspectRuleExecGroups[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	namedExecGroups  protorecord.Repeated[model_starlark_pb.NamedExecGroupView]
+	namedExecGroups  protorecord.RepeatedMessage[model_starlark_pb.NamedExecGroupView]
 	toolchainTargets [][]eval.Value
 }
 
@@ -839,7 +844,7 @@ func (eg *aspectRuleExecGroups[TReference, TMetadata]) getToolchains(execGroupIn
 // This allows the aspect to access the providers of the aspects that
 // propagate to the toolchains.
 type aspectRuleToolchains[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
-	toolchains       protorecord.Repeated[model_starlark_pb.ToolchainTypeView]
+	toolchains       protorecord.RepeatedMessage[model_starlark_pb.ToolchainTypeView]
 	toolchainTargets []eval.Value
 }
 

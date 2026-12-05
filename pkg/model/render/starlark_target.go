@@ -41,7 +41,7 @@ func starlarkTargetCall(callee Doc, name string, arguments []starlarkTargetArgum
 	)
 }
 
-func (sr *StarlarkRenderer) renderSelectGroupViews(groups model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], object.LocalReference], operator string) Doc {
+func (sr *StarlarkRenderer) renderSelectGroupViews(groups model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], object.LocalReference], operator string) Doc {
 	docs := make([]Doc, 0, groups.Message.Len())
 	for group := range groups.Message.Values() {
 		docs = append(docs, sr.renderSelectGroup(model_core.Nested(groups, group)))
@@ -54,7 +54,7 @@ func (sr *StarlarkRenderer) renderSelectGroupViews(groups model_core.Message[pro
 // select() expression. This is used to omit attributes like
 // target_compatible_with, which are always set, but are empty in the
 // common case.
-func isEmptyListAttrValue(groups protorecord.Repeated[model_starlark_pb.Select_GroupView]) bool {
+func isEmptyListAttrValue(groups protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView]) bool {
 	for group := range groups.Values() {
 		if !group.GetConditions().IsEmpty() {
 			return false
@@ -75,7 +75,7 @@ func isEmptyListAttrValue(groups protorecord.Repeated[model_starlark_pb.Select_G
 // a single int that is not wrapped in a select() expression, having a
 // given value. This is used to omit attributes like shard_count, which
 // are always set, but have a default value in the common case.
-func isIntAttrValue(groups protorecord.Repeated[model_starlark_pb.Select_GroupView], expected int64) bool {
+func isIntAttrValue(groups protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], expected int64) bool {
 	if groups.Len() != 1 || !groups.At(0).GetConditions().IsEmpty() {
 		return false
 	}
@@ -115,16 +115,16 @@ func (sr *StarlarkRenderer) renderRuleTargetArguments(ruleTarget model_core.Mess
 	}
 
 	// Attributes that are common to all rules.
-	if l := ruleTarget.Message.GetExecCompatibleWith(); len(l) > 0 {
+	if l := ruleTarget.Message.GetExecCompatibleWith(); l.Len() > 0 {
 		arguments = append(arguments, starlarkTargetArgument{
 			name:  "exec_compatible_with",
-			value: starlarkStringList(l),
+			value: starlarkStringList(l.ToSlice()),
 		})
 	}
-	if l := ruleTarget.Message.GetTags(); len(l) > 0 {
+	if l := ruleTarget.Message.GetTags(); l.Len() > 0 {
 		arguments = append(arguments, starlarkTargetArgument{
 			name:  "tags",
-			value: starlarkStringList(l),
+			value: starlarkStringList(l.ToSlice()),
 		})
 	}
 	if l := ruleTarget.Message.GetTargetCompatibleWith(); !isEmptyListAttrValue(l) {
@@ -243,10 +243,10 @@ func (sr *StarlarkRenderer) TargetView(targetLabel label.CanonicalLabel, definit
 		return starlarkTargetCall(starlarkCallee(callee, ""), name, arguments)
 	case model_starlark_pb.Target_Definition_PackageGroup_case:
 		var arguments []starlarkTargetArgument
-		if l := definition.Message.GetPackageGroup().GetIncludePackageGroups(); len(l) > 0 {
+		if l := definition.Message.GetPackageGroup().GetIncludePackageGroups(); l.Len() > 0 {
 			arguments = append(arguments, starlarkTargetArgument{
 				name:  "includes",
-				value: starlarkStringList(l),
+				value: starlarkStringList(l.ToSlice()),
 			})
 		}
 		return starlarkTargetCall(starlarkCallee("package_group", ""), name, arguments)

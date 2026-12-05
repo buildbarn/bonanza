@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -88,9 +89,19 @@ func parseModuleDotBazel[TReference object.BasicReference](ctx context.Context, 
 		return err
 	}
 
+	return parseModuleDotBazelData(string(moduleFileContents), moduleInstance, handler)
+}
+
+// parseModuleDotBazelData parses the contents of a MODULE.bazel file,
+// forwarding all declarations to the provided handler. As every module
+// other than "bazel_tools" implicitly depends on "bazel_tools", a call
+// to bazel_dep() for it is reported to the handler as well. This
+// ensures that @bazel_tools//... works, and that dependencies of
+// "bazel_tools" take part in version selection.
+func parseModuleDotBazelData(moduleFileContents string, moduleInstance label.ModuleInstance, handler dotbazel.RootHandler) error {
 	if err := dotbazel.ParseModule(
-		string(moduleFileContents),
-		moduleTarget,
+		moduleFileContents,
+		moduleInstance.GetBareCanonicalRepo().GetRootPackage().AppendTargetName(dotbazel.ModuleTargetName),
 		nil,
 		handler,
 	); err != nil {
@@ -98,9 +109,6 @@ func parseModuleDotBazel[TReference object.BasicReference](ctx context.Context, 
 	}
 
 	if moduleInstance.GetModule() != bazelToolsModule {
-		// Every module implicitly depends on "bazel_tools". Add
-		// it here, so that @bazel_tools//... works and
-		// bazel_tools+/MODULE.bazel also gets processed.
 		bazelToolsRepo := bazelToolsModule.ToApparentRepo()
 		if err := handler.BazelDep(
 			bazelToolsModule,
@@ -111,7 +119,6 @@ func parseModuleDotBazel[TReference object.BasicReference](ctx context.Context, 
 			return err
 		}
 	}
-
 	return nil
 }
 
@@ -300,7 +307,7 @@ func (baseComputer[TReference, TMetadata]) ComputeModuleDotBazelContentsValue(ct
 				(&model_analysis_pb.HttpFileContents_KeyBuilder{}).
 					SetFetchOptions((&model_analysis_pb.HttpFetchOptionsBuilder{}).
 						SetTarget((&model_fetch_pb.TargetBuilder{}).
-							AddUrls(moduleFileURL).Build()).Build()),
+							SetUrls(protorecord.BuildRepeatedString(moduleFileURL)).Build()).Build()),
 			)
 			if !fileContentsValue.IsSet() {
 				return PatchedModuleDotBazelContentsValue[TMetadata]{}, evaluation.ErrMissingDependency

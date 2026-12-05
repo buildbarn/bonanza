@@ -44,15 +44,9 @@ message MessageRecord {
   // Values of custom options set on the message.
   repeated OptionRecord options = 4;
 
-  // Whether the message has option bonanza.encoding.protorecord.link set,
-  // meaning that it is stored as a 4-byte index, as opposed to a
-  // record.
+  // Whether the message is a link, meaning that it is stored as a
+  // 4-byte index, as opposed to a record.
   bool is_link = 5;
-
-  // Whether the message has option bonanza.encoding.protorecord.link_set set,
-  // meaning that it is stored as zero or more 4-byte indices, as
-  // opposed to a record.
-  bool is_link_set = 6;
 
   // If the message is a template, the number of its type parameters.
   // Type parameters are referred to by their index, in the order in
@@ -61,7 +55,7 @@ message MessageRecord {
   // used directly. Registries expand instances of templates on demand,
   // yielding descriptors in which type parameters have been replaced
   // by type arguments.
-  uint32 type_parameter_count = 7;
+  uint32 type_parameter_count = 6;
 }
 
 // Descriptor of a field of a message.
@@ -76,16 +70,12 @@ message FieldRecord {
     SINT64 = 5;
     UINT32 = 6;
     UINT64 = 7;
-    FIXED32 = 8;
-    SFIXED32 = 9;
-    FIXED64 = 10;
-    SFIXED64 = 11;
-    FLOAT = 12;
-    DOUBLE = 13;
-    STRING = 14;
-    BYTES = 15;
-    ENUM = 16;
-    MESSAGE = 17;
+    FLOAT = 8;
+    DOUBLE = 9;
+    STRING = 10;
+    BYTES = 11;
+    ENUM = 12;
+    MESSAGE = 13;
   }
 
   // The name of the field, as it is used when the message is

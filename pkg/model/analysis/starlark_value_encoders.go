@@ -10,6 +10,7 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -21,11 +22,12 @@ func (baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersValue(ctx
 	if !buildSpecification.IsSet() {
 		return PatchedStarlarkValueEncodersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := (&model_analysis_pb.StarlarkValueEncoders_ValueBuilder{}).SetFileAccessParameters(
-		model_core.EmbedViewWithoutReferences(buildSpecification.Message.GetFileCreationParameters().GetAccess()),
+		model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetFileCreationParameters().GetAccess())).Merge(patcher),
 	)
-	addViewsWithoutReferences(buildSpecification.Message.GetStarlarkValueEncoders(), value.AddStarlarkValueEncoders)
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	value.SetStarlarkValueEncoders(model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetStarlarkValueEncoders())).Merge(patcher))
+	return model_core.NewPatchedMessage(value, patcher), nil
 }
 
 // StarlarkValueEncoders contains the encoder that needs to be used to
@@ -72,14 +74,14 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 		c.parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			encodedObjectParser,
-			model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.Dict_EntryNodeView](),
+			model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_starlark_pb.Dict_EntryNodeView]](),
 		),
 	)
 	listReader := model_parser.LookupParsedObjectReader(
 		c.parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			encodedObjectParser,
-			model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.ValueListView](),
+			model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_starlark_pb.ValueListView]](),
 		),
 	)
 	return &StarlarkValueEncoders[TReference]{
@@ -96,7 +98,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.CompiledProgram_FunctionNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_starlark_pb.CompiledProgram_FunctionNodeView]](),
 				),
 			),
 			ListView: listReader,
@@ -105,7 +107,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeStarlarkValueEncodersObject
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.PackageGroup_PackageNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_starlark_pb.PackageGroup_PackageNodeView]](),
 				),
 			),
 			PackageGroupSubpackages: model_parser.LookupParsedObjectReader(

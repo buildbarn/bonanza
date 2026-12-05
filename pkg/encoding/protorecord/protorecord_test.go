@@ -3,15 +3,16 @@ package protorecord_test
 import (
 	"encoding/binary"
 	"math/rand/v2"
-	"slices"
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/codegen"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
+	testlinks_pb "bonanza.build/pkg/proto/encoding/protorecord/testlinks"
 	testmessages_pb "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 
 	"google.golang.org/protobuf/proto"
@@ -85,92 +86,19 @@ func TestMarshalRecord(t *testing.T) {
 	}
 }
 
-// appendLinkIndices appends the indices of all links contained in a
-// message, in the order in which they are marshaled.
-func appendLinkIndices(indices []uint32, m protoreflect.Message) []uint32 {
-	// Regular messages cannot hold the indices of links. Links are
-	// marshaled as having index zero, and sets of links as being
-	// empty.
-	switch descriptor := m.Descriptor(); {
-	case codegen.IsLink(descriptor):
-		return append(indices, 0)
-	case codegen.IsLinkSet(descriptor):
-		return indices
-	}
-	fields := m.Descriptor().Fields()
-	for i := 0; i < fields.Len(); i++ {
-		field := fields.Get(i)
-		if !m.Has(field) {
-			continue
-		}
-		switch {
-		case field.Message() != nil && field.IsList():
-			list := m.Get(field).List()
-			for j := 0; j < list.Len(); j++ {
-				indices = appendLinkIndices(indices, list.Get(j).Message())
-			}
-		case field.Message() != nil:
-			indices = appendLinkIndices(indices, m.Get(field).Message())
-		}
-	}
-	return indices
-}
-
-func TestLinkSlots(t *testing.T) {
-	// The link slots reported by views of messages should point to
-	// the indices of all links contained in them.
-	messageTypes := getTestedMessageTypes(t)
-
-	r := rand.New(rand.NewPCG(7, 8))
-	sawLinks := false
-	for _, mt := range messageTypes {
-		conversions, ok := protorecordtest.GetConversions(mt)
-		if !ok {
-			continue
-		}
-		parse := conversions.LinkSlots
-		for i := 0; i < 20; i++ {
-			m := mt.New()
-			protorecordtest.FillRandom(r, m, 3)
-			data := protorecordtest.MarshalRegular(t, m.Interface())
-
-			expectedIndices := appendLinkIndices(nil, m)
-			slots, err := parse(data)
-			require.NoError(t, err)
-			var actualIndices []uint32
-			for _, slot := range slots {
-				require.Equal(t, slot.Index, binary.LittleEndian.Uint32(data[slot.Offset:]))
-				actualIndices = append(actualIndices, slot.Index)
-			}
-			// Slots are reported in the order in which
-			// fields are stored, which may differ from the
-			// order in which they are declared. For example,
-			// members of oneofs are stored last by the
-			// Protobuf wire format.
-			slices.Sort(expectedIndices)
-			slices.Sort(actualIndices)
-			require.Equal(t, expectedIndices, actualIndices, mt.Descriptor().FullName())
-			if len(slots) > 0 {
-				sawLinks = true
-			}
-		}
-	}
-	require.True(t, sawLinks)
-}
-
 func TestLinksInUnknownFields(t *testing.T) {
 	// Message types that don't declare any links may still contain
 	// them in fields that are unknown to the schema (e.g., because
 	// the message was written using a newer version of the schema).
 	// Field "scalars" of Nested holds a Scalars message containing
 	// a link with index 5 in unknown field 60.
-	scalars := appendTestRecord(nil, map[protorecord.Number]testField{
-		60: {payload: binary.LittleEndian.AppendUint32(nil, 5), kind: protorecord.LinkKindSingle},
+	scalars := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
+		60: {payload: binary.LittleEndian.AppendUint32(nil, 5), layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 	})
-	flagged := appendTestRecord(nil, map[protorecord.Number]testField{
-		1: {payload: scalars, kind: protorecord.LinkKindSingle},
+	flagged := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
+		1: {payload: scalars, layout: protorecord.FieldLayoutLinkOrMessageWithLinks},
 	})
-	unflagged := appendTestRecord(nil, map[protorecord.Number]testField{
+	unflagged := appendTestRecord(nil, map[protorecord.FieldNumber]testField{
 		1: {payload: scalars},
 	})
 
@@ -209,29 +137,30 @@ func TestLinksInUnknownFields(t *testing.T) {
 
 func TestOneofSharedPayload(t *testing.T) {
 	// Builders store the values of all message-typed members of a
-	// oneof in a single field. Setting one member to an unset value
-	// should only clear the oneof if that member is set.
+	// oneof in a single field, while links are stored separately.
+	// Setting one member to an unset value should only clear the
+	// oneof if that member is set.
 	scalars := (&testmessages_pb.ScalarsBuilder{}).SetInt32(42).Build()
-	b := (&testmessages_pb.NestedBuilder{}).SetChoiceScalars(scalars)
-	b.SetChoiceLink(protorecord.Built[testmessages_pb.LinkView]{})
+	b := (&testlinks_pb.LinksBuilder{}).SetChoiceScalars(scalars)
+	b.SetChoiceLink(nil)
 	require.True(t, b.HasChoiceScalars())
 	require.False(t, b.HasChoiceLink())
-	view, err := protorecord.Parse[testmessages_pb.NestedView](protorecord.Marshal(b), 0)
+	view, err := protorecord.Parse[testlinks_pb.LinksView](util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b))), 0)
 	require.NoError(t, err)
-	require.Equal(t, testmessages_pb.Nested_ChoiceScalars_case, view.WhichChoice())
+	require.Equal(t, testlinks_pb.Links_ChoiceScalars_case, view.WhichChoice())
 	require.Equal(t, int32(42), view.GetChoiceScalars().GetInt32())
 
 	// Setting the member that is set to an unset value clears it.
 	b.SetChoiceScalars(protorecord.Built[testmessages_pb.ScalarsView]{})
 	require.False(t, b.HasChoiceScalars())
-	require.Empty(t, protorecord.Marshal(b))
+	require.Empty(t, util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b))))
 
 	// Setting a scalar member replaces a message-typed member.
 	b.SetChoiceScalars(scalars).SetText("hello")
 	require.False(t, b.HasChoiceScalars())
-	view, err = protorecord.Parse[testmessages_pb.NestedView](protorecord.Marshal(b), 0)
+	view, err = protorecord.Parse[testlinks_pb.LinksView](util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b))), 0)
 	require.NoError(t, err)
-	require.Equal(t, testmessages_pb.Nested_Text_case, view.WhichChoice())
+	require.Equal(t, testlinks_pb.Links_Text_case, view.WhichChoice())
 	require.Equal(t, "hello", view.GetText())
 }
 
@@ -243,48 +172,52 @@ func TestParseMaximumDepth(t *testing.T) {
 	t.Run("Singular", func(t *testing.T) {
 		// The maximum depth is the number of levels of nested
 		// messages permitted below the message being parsed.
-		data := protorecord.Marshal(nested().SetChild(nested().SetChild(nested().Build()).Build()))
-		_, err := (testmessages_pb.NestedView{}).Parse(data, 2, protorecord.UnknownLinkTableSize)
+		data := util.Must(protorecord.Marshal(nested().SetChild(nested().SetChild(nested().Build()).Build()).Build()))
+		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testmessages_pb.NestedView{}).Parse(data, 1, protorecord.UnknownLinkTableSize)
+		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
 	})
 
 	t.Run("List", func(t *testing.T) {
 		// Elements of lists are nested at the same level as
 		// singular fields.
-		data := protorecord.Marshal(nested().
-			AddChildren(nested().SetChild(nested().Build()).Build()).
-			AddChildren(nested().Build()))
-		_, err := (testmessages_pb.NestedView{}).Parse(data, 2, protorecord.UnknownLinkTableSize)
+		data := util.Must(protorecord.Marshal(nested().SetChildren(protorecord.BuildRepeatedMessage(
+			nested().SetChild(nested().Build()).Build(),
+			nested().Build(),
+		)).Build()))
+		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testmessages_pb.NestedView{}).Parse(data, 1, protorecord.UnknownLinkTableSize)
+		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
 	})
 
 	t.Run("ScalarsOnly", func(t *testing.T) {
 		// Messages that only contain scalar fields don't have
 		// any levels of nested messages.
-		data := protorecord.Marshal(nested().SetText("hello"))
-		_, err := (testmessages_pb.NestedView{}).Parse(data, 0, protorecord.UnknownLinkTableSize)
+		data := util.Must(protorecord.Marshal(nested().SetText("hello").Build()))
+		_, err := (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), 0, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testmessages_pb.NestedView{}).Parse(data, -1, protorecord.UnknownLinkTableSize)
+		_, err = (testmessages_pb.NestedView{}).Parse(mustNewRegion(data), -1, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
 	})
 
 	t.Run("UnknownFields", func(t *testing.T) {
 		// Unknown fields containing links are known to hold
 		// messages, meaning they are subject to the same limit.
-		// Links count as a level, as is the case for known
-		// fields.
-		data := protorecord.Marshal(nested().SetChild(nested().SetChild(nested().
-			SetLink((&testmessages_pb.LinkBuilder{}).SetIndex(0).Build()).
-			Build()).Build()))
-		_, err := (testmessages_pb.NestedView{}).Parse(data, 3, protorecord.UnknownLinkTableSize)
+		// Links don't count as a level, as is the case for
+		// known fields.
+		links := func() *testlinks_pb.LinksBuilder {
+			return &testlinks_pb.LinksBuilder{}
+		}
+		data := util.Must(protorecord.Marshal(links().SetChild(links().SetChild(links().
+			SetLink(new(testlinks_pb.Link(0))).
+			Build()).Build()).Build()))
+		_, err := (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 2, protorecord.UnknownLinkTableSize)
 		require.NoError(t, err)
-		_, err = (testmessages_pb.NestedView{}).Parse(data, 2, protorecord.UnknownLinkTableSize)
+		_, err = (testlinks_pb.LinksView{}).Parse(mustNewRegion(data), 1, protorecord.UnknownLinkTableSize)
 		require.ErrorContains(t, err, "message exceeds maximum nesting depth")
-		require.NoError(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 3, protorecord.UnknownLinkTableSize))
-		require.ErrorContains(t, protorecord.ValidateLinksOfKind(data, protorecord.LinkKindSingle, 2, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")
+		require.NoError(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 2, protorecord.UnknownLinkTableSize))
+		require.ErrorContains(t, protorecord.ValidateLinksOfLayout(mustNewRegion(data), protorecord.FieldLayoutLinkOrMessageWithLinks, 1, protorecord.UnknownLinkTableSize), "message exceeds maximum nesting depth")
 	})
 }

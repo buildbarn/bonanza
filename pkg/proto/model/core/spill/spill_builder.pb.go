@@ -12,8 +12,8 @@ import (
 )
 
 // SpillableBuilder constructs message bonanza.model.core.spill.Spillable.
-type SpillableBuilder[TOuter messagetype.MessageView[TOuter], TInner messagetype.MessageView[TInner]] struct {
-	oneofLocationPayload protorecord.BuiltPayload
+type SpillableBuilder[TOuter messagetype.TemplateArgument[TOuter], TInner messagetype.TemplateArgument[TInner]] struct {
+	oneofLocationPayload protorecord.Built[[]byte]
 	state                uint8
 }
 
@@ -21,7 +21,7 @@ type SpillableBuilder[TOuter messagetype.MessageView[TOuter], TInner messagetype
 func (b *SpillableBuilder[TOuter, TInner]) SetInline(value protorecord.Built[TInner]) *SpillableBuilder[TOuter, TInner] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLocationPayload = value.BuiltPayload
+		b.oneofLocationPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -33,7 +33,7 @@ func (b *SpillableBuilder[TOuter, TInner]) SetInline(value protorecord.Built[TIn
 func (b *SpillableBuilder[TOuter, TInner]) SetSpilled(value protorecord.Built[core.DecodableReferenceView]) *SpillableBuilder[TOuter, TInner] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLocationPayload = value.BuiltPayload
+		b.oneofLocationPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -61,13 +61,13 @@ func (b *SpillableBuilder[TOuter, TInner]) WhichLocation() case_Spillable_Locati
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *SpillableBuilder[TOuter, TInner]) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *SpillableBuilder[TOuter, TInner]) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofLocationPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofLocationPayload.SizeBytes())
 		flags |= b.oneofLocationPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -77,20 +77,20 @@ func (b *SpillableBuilder[TOuter, TInner]) ComputeSize() (int, protorecord.Paylo
 func (b *SpillableBuilder[TOuter, TInner]) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofLocationPayload.SizeBytes()
+		sizes[n] = int(b.oneofLocationPayload.SizeBytes())
 		if b.oneofLocationPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0xc != 0 {
 		dst = b.oneofLocationPayload.AppendTo(dst)
 	}
@@ -107,8 +107,8 @@ func (b *SpillableBuilder[TOuter, TInner]) Build() protorecord.Built[SpillableVi
 		return protorecord.Built[SpillableView[TOuter, TInner]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[SpillableView[TOuter, TInner]](b)
+	return protorecord.BuildPayload[SpillableView[TOuter, TInner]](b)
 }
 
 // SpillableListBuilder is an alias of bonanza.model.core.spill.Spillable<TOuter,bonanza.encoding.protorecord.list.List<TElement>>.
-type SpillableListBuilder[TOuter messagetype.MessageView[TOuter], TElement messagetype.MessageView[TElement]] = SpillableBuilder[TOuter, list.ListView[TElement]]
+type SpillableListBuilder[TOuter messagetype.TemplateArgument[TOuter], TElement messagetype.TemplateArgument[TElement]] = SpillableBuilder[TOuter, list.ListView[TElement]]

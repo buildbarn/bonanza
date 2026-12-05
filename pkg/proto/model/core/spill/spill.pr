@@ -4,7 +4,7 @@ package bonanza.model.core.spill;
 
 import "bonanza.build/pkg/proto/encoding/protorecord/list/list.pr";
 import "bonanza.build/pkg/proto/encoding/protorecord/protorecord.proto";
-import "bonanza.build/pkg/proto/model/core/core.proto";
+import "bonanza.build/pkg/proto/model/core/core.pr";
 
 // A field whose value is either stored inline, or in a separate object
 // containing a message of the same type as the one containing the

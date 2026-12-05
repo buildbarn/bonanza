@@ -125,13 +125,12 @@ func (f *protoFrontend) newEnum(enum *protogen.Enum, file *schema.File, parent *
 
 func (f *protoFrontend) newMessage(message *protogen.Message, file *schema.File, parent *schema.Message) *schema.Message {
 	schemaMessage := &schema.Message{
-		File:      file,
-		Parent:    parent,
-		FullName:  string(message.Desc.FullName()),
-		GoIdent:   message.GoIdent,
-		APILevel:  message.APILevel,
-		IsLink:    IsLink(message.Desc),
-		IsLinkSet: IsLinkSet(message.Desc),
+		File:     file,
+		Parent:   parent,
+		FullName: string(message.Desc.FullName()),
+		GoIdent:  message.GoIdent,
+		APILevel: message.APILevel,
+		Desc:     message.Desc,
 
 		NotDirectlyEmbeddable: IsNotDirectlyEmbeddable(message.Desc),
 	}

@@ -21,6 +21,7 @@ import (
 	model_format "bonanza.build/pkg/model/format"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_tag "bonanza.build/pkg/model/tag"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_evaluation_cache_pb "bonanza.build/pkg/proto/model/evaluation/cache"
@@ -166,7 +167,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 
 	objectManager := buffered.NewObjectManager(objectPool)
 	objectExporter := buffered.ObjectExporter
-	resultMessage := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferenceMessagePatcher[buffered.ReferenceMetadata]) *model_evaluation_pb.ResultBuilder {
+	resultMessage := model_core.MustBuildPatchedMessage(func(resultPatcher *model_core.ReferencePatcher[buffered.ReferenceMetadata]) *model_evaluation_pb.ResultBuilder {
 		result := &model_evaluation_pb.ResultBuilder{}
 		setFailure := func(s *status.Status) {
 			result.SetFailure((&model_evaluation_pb.Result_FailureBuilder{}).
@@ -215,13 +216,14 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[buffered.Reference](deterministicActionEncoder),
-				model_parser.NewProtoListObjectParser[buffered.Reference, model_evaluation_pb.EvaluationsView](),
+				model_parser.NewProtoObjectParser[buffered.Reference, list_pb.ListView[model_evaluation_pb.EvaluationsView]](),
 			),
 		)
-		overrides, err := model_parser.MaybeDereference(
+		overrides, err := model_parser.DereferenceList(
 			ctx,
 			evaluationsReader,
 			model_core.Nested(actionMessage, actionMessage.Message.GetOverridesReference()),
+			/* requireNonEmpty = */ false,
 		)
 		if err != nil {
 			setFailure(status.Convert(err))
@@ -263,15 +265,13 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 
 		commonTagKeyData := (&model_tag_pb.CommonKeyDataBuilder{}).
 			SetSignaturePublicKey(cacheTagSignaturePKIXPublicKey).
-			SetReferenceFormat(referenceFormat.ToProto())
-		for encoder := range action.Encoders.Values() {
-			commonTagKeyData.AddObjectEncoders(protorecord.EmbedVerbatim(encoder))
-		}
+			SetReferenceFormat(referenceFormat.ToProto()).
+			SetObjectEncoders(protorecord.NewEmbedded(action.Encoders, func(int) *int { panic("binary encoder configurations cannot contain links") }))
 		actionTagKeyData := (&model_evaluation_cache_pb.ActionTagKeyDataBuilder{}).
 			SetCommonTagKeyData(commonTagKeyData.Build()).
 			SetKeyReferencesWithOverridesHash(keyReferencesWithOverridesHasher.Sum(nil)).
-			SetChunkingParameters(model_core.EmbedViewWithoutReferences(actionMessage.Message.GetChunkingParameters()))
-		actionTagKeyReference, err := object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, protorecord.Marshal(actionTagKeyData))
+			SetChunkingParameters(protorecord.NewEmbedded(actionMessage.Message.GetChunkingParameters(), func(int) *int { panic("action tag key data cannot contain references") }))
+		actionTagKeyReference, err := object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, util.Must(protorecord.Marshal(actionTagKeyData.Build())))
 		if err != nil {
 			setFailure(status.Convert(err))
 			return result
@@ -282,7 +282,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[buffered.Reference](deterministicActionEncoder),
-				model_parser.NewProtoListObjectParser[buffered.Reference, model_evaluation_pb.KeysView](),
+				model_parser.NewProtoObjectParser[buffered.Reference, list_pb.ListView[model_evaluation_pb.KeysView]](),
 			),
 		)
 		graphletReader := model_parser.LookupParsedObjectReader(
@@ -527,7 +527,11 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 		}
 		if len(outcomes.Message) > 0 {
 			createdEvaluations, err := model_core.MarshalAndEncodeDeterministic(
-				outcomes.ToMarshaler(model_format.MessageListMarshaler[evaluationsNode]{}),
+				model_core.NewPatchedMessage[protorecord.PayloadBuilder](
+					(&list_pb.ListBuilder[model_evaluation_pb.EvaluationsView]{}).
+						SetElements(btree.BuildAll(outcomes.Message)),
+					outcomes.Patcher,
+				),
 				referenceFormat,
 				deterministicActionEncoder,
 			)
@@ -544,7 +548,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 		}
 
 		if errComputeAndUpload != nil {
-			failure := &model_evaluation_pb.Result_FailureBuilder{}
+			var stackTraceKeys []protorecord.Built[model_core_pb.AnyView]
 			for {
 				var nestedErr NestedError[buffered.Reference, buffered.ReferenceMetadata]
 				if !errors.As(errComputeAndUpload, &nestedErr) {
@@ -556,12 +560,14 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 					setFailure(status.Convert(err))
 					return result
 				}
-				failure.AddStackTraceKeys(model_core.EmbedTopLevelAny(resultPatcher, objectManager, key).Build())
+				stackTraceKeys = append(stackTraceKeys, model_core.EmbedTopLevelAny(resultPatcher, objectManager, key).Build())
 
 				errComputeAndUpload = nestedErr.Err
 			}
 
-			result.SetFailure(failure.SetStatus(wellknown.NewStatusBuilderFromProto(status.Convert(errComputeAndUpload).Proto()).Build()).Build())
+			result.SetFailure((&model_evaluation_pb.Result_FailureBuilder{}).
+				SetStackTraceKeys(protorecord.BuildRepeatedMessage(stackTraceKeys...)).
+				SetStatus(wellknown.NewStatusBuilderFromProto(status.Convert(errComputeAndUpload).Proto()).Build()).Build())
 			return result
 		}
 		return result

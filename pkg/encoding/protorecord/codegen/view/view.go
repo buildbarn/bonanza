@@ -163,13 +163,38 @@ func (gen *generator) fieldViewType(field *schema.Field) string {
 	return gen.packages.GeneratedType(gen.g, field.Type(), "View")
 }
 
+// repeatedType returns the type through which views provide access to
+// the value of a repeated field, and the name of the function that
+// creates it.
+func (gen *generator) repeatedType(field *schema.Field) (string, string, error) {
+	typeName, _, generic, err := codegen.RepeatedTypeName(field)
+	if err != nil {
+		return "", "", err
+	}
+	typeArguments := ""
+	if generic {
+		if codegen.IsLinkField(field) {
+			typeArguments = "[" + gen.packages.LinkType(gen.g, field.Message) + "]"
+		} else if field.Kind == protoreflect.MessageKind {
+			typeArguments = "[" + gen.fieldViewType(field) + "]"
+		} else {
+			s, err := gen.fieldRecordScalar(field)
+			if err != nil {
+				return "", "", err
+			}
+			typeArguments = "[" + s.goType + "]"
+		}
+	}
+	return gen.pv(typeName) + typeArguments, gen.pv("New"+typeName+"FromValidatedField") + typeArguments, nil
+}
+
 // newFieldView returns an expression that creates a view of a validated
 // message stored in a field whose kind is MessageKind. Views whose type
 // is a type parameter can't be created using a composite literal.
 func (gen *generator) newFieldView(field *schema.Field, message string) string {
 	viewType := gen.fieldViewType(field)
 	if field.TypeParameter != nil {
-		return gen.pv("ViewFromValidatedMessage") + "[" + viewType + "](" + message + ")"
+		return gen.pv("ViewFromValidatedRegion") + "[" + viewType + "](" + message + ".Region())"
 	}
 	return viewType + "{Message: " + message + "}"
 }
@@ -206,6 +231,10 @@ func (gen *generator) reusesOneofCases(message *schema.Message) bool {
 
 func (gen *generator) generateMessage(message *schema.Message) error {
 	g := gen.g
+	if message.IsLink {
+		gen.generateLink(message)
+		return nil
+	}
 	// Templates and messages nested in them are lowered to generic
 	// types. viewName is the name of the type, while viewType is the
 	// type instantiated with its own type parameters, as used by
@@ -226,11 +255,11 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	g.P("}")
 	g.P()
 
-	g.P("// FromValidatedMessage creates a view of a message that has already")
-	g.P("// been validated. It is provided, so that generic code can create")
-	g.P("// views of a given type.")
-	g.P("func (", viewType, ") FromValidatedMessage(m ", gen.pv("Message"), ") ", viewType, " {")
-	g.P("return ", viewType, "{Message: m}")
+	g.P("// FromValidatedRegion creates a view of a message contained in a")
+	g.P("// region of a buffer that has already been validated. It is")
+	g.P("// provided, so that generic code can create views of a given type.")
+	g.P("func (", viewType, ") FromValidatedRegion(r ", gen.pv("Region"), ") ", viewType, " {")
+	g.P("return ", viewType, "{Message: r.ValidatedMessage()}")
 	g.P("}")
 	g.P()
 
@@ -252,13 +281,19 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 		// without those.
 		messageBuilder := g.QualifiedGoIdent(messagetypePackage.Ident("Type_MessageBuilder"))
 		var messages strings.Builder
+		messages.WriteString(".SetMessages(" + gen.pv("BuildRepeatedMessage") + "(")
 		for _, m := range chain {
-			messages.WriteString(".AddMessages((&" + messageBuilder + "{}).SetName(" + strconv.Quote(m.FullName[strings.LastIndexByte(m.FullName, '.')+1:]) + ")")
-			for _, parameter := range m.TypeParameters {
-				messages.WriteString(".AddArguments((*new(" + parameter.Name + ")).Type())")
+			messages.WriteString("(&" + messageBuilder + "{}).SetName(" + strconv.Quote(m.FullName[strings.LastIndexByte(m.FullName, '.')+1:]) + ")")
+			if len(m.TypeParameters) > 0 {
+				messages.WriteString(".SetArguments(" + gen.pv("BuildRepeatedMessage") + "(")
+				for _, parameter := range m.TypeParameters {
+					messages.WriteString("(*new(" + parameter.Name + ")).Type(), ")
+				}
+				messages.WriteString("))")
 			}
-			messages.WriteString(".Build())")
+			messages.WriteString(".Build(), ")
 		}
+		messages.WriteString("))")
 		if isGeneric {
 			g.P("// Type returns the type of the instance of message ", fullName, ",")
 			g.P("// which depends on the types of the type arguments. It is provided,")
@@ -288,7 +323,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 		caseName := oneofCaseTypeName(message, oneof)
 		if !gen.reusesOneofCases(message) {
 			g.P("// ", caseName, " indicates which member of oneof ", oneof.FullName, " is set.")
-			g.P("type ", caseName, " ", gen.pv("Number"))
+			g.P("type ", caseName, " ", gen.pv("FieldNumber"))
 			g.P()
 			g.P("const ", oneofNotSetCaseName(message, oneof), " ", caseName, " = 0")
 			for _, field := range oneof.Fields {
@@ -321,7 +356,6 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	}
 
 	// Accessors.
-	gen.generateLinkAccessors(message, viewType)
 	for _, field := range message.Fields {
 		if err := gen.generateRecordAccessor(viewType, field); err != nil {
 			return err
@@ -339,6 +373,19 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 		}
 	}
 	return nil
+}
+
+// generateLink emits the type of a link. Links don't have views, as
+// their contents are not messages. Fields whose values are links
+// provide access to their indices directly.
+func (gen *generator) generateLink(message *schema.Message) {
+	g := gen.g
+	name := gen.packages.GeneratedIdent(message, "", "").GoName
+	g.P("// ", name, " is the index of link ", message.FullName, ", referring to")
+	g.P("// an entry in the table that links refer to, such as the outgoing")
+	g.P("// references of the object containing the message.")
+	g.P("type ", name, " int")
+	g.P()
 }
 
 // convertValue returns an expression that converts the value of a
@@ -385,12 +432,10 @@ func (gen *generator) generateToProto(message *schema.Message, viewName string) 
 				g.P("for element := range ", getter, ".Values() {")
 				g.P("m.", field.GoName, " = append(m.", field.GoName, ", element.ToProto())")
 				g.P("}")
-			case protoreflect.StringKind, protoreflect.BytesKind:
-				g.P("for _, element := range ", getter, " {")
+			default:
+				g.P("for element := range ", getter, ".Values() {")
 				g.P("m.", field.GoName, " = append(m.", field.GoName, ", ", gen.convertValue(field, "element"), ")")
 				g.P("}")
-			default:
-				g.P("m.", field.GoName, " = ", getter)
 			}
 		case codegen.HasExplicitPresence(field):
 			g.P("if v.Has", field.GoName, "() {")
@@ -446,17 +491,13 @@ func (gen *generator) generateToProtoUsingAccessors(message *schema.Message) {
 				g.P("}")
 				g.P(setter, "(values)")
 				g.P("}")
-			case field.Kind == protoreflect.StringKind || field.Kind == protoreflect.BytesKind:
-				g.P("if elements := ", getter, "; len(elements) > 0 {")
-				g.P("values := make([]", gen.nativeType(field), ", 0, len(elements))")
-				g.P("for _, element := range elements {")
+			default:
+				g.P("if elements := ", getter, "; !elements.IsEmpty() {")
+				g.P("values := make([]", gen.nativeType(field), ", 0, elements.Len())")
+				g.P("for element := range elements.Values() {")
 				g.P("values = append(values, ", gen.convertValue(field, "element"), ")")
 				g.P("}")
 				g.P(setter, "(values)")
-				g.P("}")
-			default:
-				g.P("if elements := ", getter, "; len(elements) > 0 {")
-				g.P(setter, "(elements)")
 				g.P("}")
 			}
 		case codegen.HasExplicitPresence(field):

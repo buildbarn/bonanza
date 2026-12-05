@@ -15,7 +15,7 @@ type AnyBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*AnyBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*AnyBuilder)(nil)
 
 // SetTypeUrl sets field type_url.
 func (b *AnyBuilder) SetTypeUrl(value string) *AnyBuilder {
@@ -43,17 +43,17 @@ func (b *AnyBuilder) GetValue() []byte {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *AnyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *AnyBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if !(len(b.f2) == 0) {
 		mask |= 0x8
-		payloadsSize += len(b.f2)
+		payloadsSize += uint64(len(b.f2))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -62,7 +62,7 @@ func (b *AnyBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *AnyBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -77,7 +77,7 @@ func (b *AnyBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -97,7 +97,7 @@ func (b *AnyBuilder) Build() protorecord.Built[AnyView] {
 		return protorecord.Built[AnyView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[AnyView](b)
+	return protorecord.BuildPayload[AnyView](b)
 }
 
 // NewAnyBuilderFromProto converts a regular message to a builder. If

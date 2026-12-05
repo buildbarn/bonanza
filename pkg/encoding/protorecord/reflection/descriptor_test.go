@@ -66,10 +66,10 @@ var kindsFromProtoreflect = map[protoreflect.Kind]reflection.Kind{
 	protoreflect.Sint64Kind:   reflection.Sint64Kind,
 	protoreflect.Uint32Kind:   reflection.Uint32Kind,
 	protoreflect.Uint64Kind:   reflection.Uint64Kind,
-	protoreflect.Fixed32Kind:  reflection.Fixed32Kind,
-	protoreflect.Sfixed32Kind: reflection.Sfixed32Kind,
-	protoreflect.Fixed64Kind:  reflection.Fixed64Kind,
-	protoreflect.Sfixed64Kind: reflection.Sfixed64Kind,
+	protoreflect.Fixed32Kind:  reflection.Uint32Kind,
+	protoreflect.Sfixed32Kind: reflection.Int32Kind,
+	protoreflect.Fixed64Kind:  reflection.Uint64Kind,
+	protoreflect.Sfixed64Kind: reflection.Int64Kind,
 	protoreflect.FloatKind:    reflection.FloatKind,
 	protoreflect.DoubleKind:   reflection.DoubleKind,
 	protoreflect.StringKind:   reflection.StringKind,
@@ -104,14 +104,14 @@ func requireEqualMessageDescriptors(t *testing.T, expected protoreflect.MessageD
 		expectedField := fields.Get(i)
 		actualField := actualFields[i]
 		require.Equal(t, expectedField.JSONName(), actualField.JSONName())
-		require.Equal(t, protorecord.Number(expectedField.Number()), actualField.Number())
+		require.Equal(t, protorecord.FieldNumber(expectedField.Number()), actualField.Number())
 		require.Equal(t, kindsFromProtoreflect[expectedField.Kind()], actualField.Kind(), expectedField.FullName())
 		require.Equal(t, expectedField.Cardinality() == protoreflect.Repeated, actualField.IsList(), expectedField.FullName())
 		require.Equal(t, actual, actualField.ContainingMessage())
 		byName, ok := actual.FieldByJSONName(expectedField.JSONName())
 		require.True(t, ok)
 		require.Equal(t, actualField, byName)
-		byNumber, ok := actual.FieldByNumber(protorecord.Number(expectedField.Number()))
+		byNumber, ok := actual.FieldByNumber(protorecord.FieldNumber(expectedField.Number()))
 		require.True(t, ok)
 		require.Equal(t, actualField, byNumber)
 		if message := expectedField.Message(); message != nil {

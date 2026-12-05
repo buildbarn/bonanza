@@ -13,54 +13,51 @@ type ParametersView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (ParametersView) FromValidatedMessage(m protorecord.Message) ParametersView {
-	return ParametersView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (ParametersView) FromValidatedRegion(r protorecord.Region) ParametersView {
+	return ParametersView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.model.chunking.Parameters. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ParametersView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.chunking").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Parameters").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.chunking").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Parameters").Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.model.chunking.Parameters,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.model.chunking.Parameters
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v ParametersView) Parse(b []byte, maximumDepth, linkTableSize int) (ParametersView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v ParametersView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (ParametersView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return ParametersView{}, err
 	}
-	return ParametersView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return ParametersView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.model.chunking.Parameters.
-func (ParametersView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (ParametersView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.chunking.Parameters", "minimum_size_bytes", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -68,10 +65,8 @@ func (ParametersView) validate(b []byte, maximumDepth, linkTableSize int) error 
 				return protorecord.FieldError("bonanza.model.chunking.Parameters", "minimum_size_bytes", err)
 			}
 		case 2:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.model.chunking.Parameters", "horizon_size_bytes", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -81,7 +76,7 @@ func (ParametersView) validate(b []byte, maximumDepth, linkTableSize int) error 
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -91,32 +86,31 @@ func (ParametersView) validate(b []byte, maximumDepth, linkTableSize int) error 
 
 // GetMinimumSizeBytes returns the value of field minimum_size_bytes.
 func (v ParametersView) GetMinimumSizeBytes() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // GetHorizonSizeBytes returns the value of field horizon_size_bytes.
 func (v ParametersView) GetHorizonSizeBytes() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ParametersView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v ParametersView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ParametersView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0xc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
 }

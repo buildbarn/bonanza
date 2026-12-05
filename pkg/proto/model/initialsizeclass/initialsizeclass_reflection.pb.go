@@ -12,20 +12,20 @@ import (
 const rawInitialsizeclassFileDescriptor = "" +
 	"\x16\x1c\a\x06\x00\xc4\x00\xbc\x01\x86\x02" +
 	"\f\xc2\x00bonanza.model.initialsizeclass.PreviousExecution\x04\x1a8" +
-	"\\\x18\x1c failed\x01\x11\x03" +
-	"\\ $(timedOut\x02\x11\x02" +
-	"\\$(,succeeded\x03\x11\x02" +
+	"\\\x18\x1c failed\x01\r\x03" +
+	"\\ $(timedOut\x02\r\x02" +
+	"\\$(,succeeded\x03\r\x02" +
 	"\f\xc2\x00bonanza.model.initialsizeclass.PerSizeClassStats\x042p" +
-	"<HLPpreviousExecutions\x01\x11\x01" +
-	"\x1chlinitialPageRankProbability\x02\r" +
+	"<HLPpreviousExecutions\x01\r\x01" +
+	"\x1chlinitialPageRankProbability\x02\t" +
 	"\x1c$(sizeClass\x03\x06" +
 	"\f\xd6\x00bonanza.model.initialsizeclass.PreviousExecutionStats\x02*" +
-	"\xbc\x01,048sizeClasses\x01\x11\x01\x01" +
-	"\\<@DlastSeenFailure\x02\x11\x04" +
+	"\xbc\x01,048sizeClasses\x01\r\x01\x01" +
+	"\\<@DlastSeenFailure\x02\r\x04" +
 	"\f\xa6\x00bonanza.model.initialsizeclass.TagKeyData\x04:n" +
-	"\\X\\`commonKeyDataReference\x01\x11\x01" +
-	"\x1cTXplatformPkixPublicKey\x02\x0f" +
-	"\x1cDHstableFingerprint\x03\x0fbonanza.model.initialsizeclass"
+	"\\X\\`commonKeyDataReference\x01\r\x01" +
+	"\x1cTXplatformPkixPublicKey\x02\v" +
+	"\x1cDHstableFingerprint\x03\vbonanza.model.initialsizeclass"
 
 // InitialsizeclassFileDescriptor contains the schema of bonanza.build/pkg/proto/model/initialsizeclass/initialsizeclass.pr.
 var InitialsizeclassFileDescriptor = reflection.NewFileDescriptor(rawInitialsizeclassFileDescriptor, core.CoreFileDescriptor, wellknown.DurationFileDescriptor, wellknown.EmptyFileDescriptor, wellknown.TimestampFileDescriptor)

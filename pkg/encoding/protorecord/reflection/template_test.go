@@ -66,12 +66,12 @@ func TestTemplateExpansion(t *testing.T) {
 		require.Equal(t, parent, lookedUpParent)
 		require.Equal(t, tree, fieldByJSONName(t, parent, "children").Message())
 		require.Equal(t, testmessagesPackage+".Annotation", fieldByJSONName(t, parent, "summary").Message().FullName())
-		require.Equal(t, testmessagesPackage+".Link", fieldByJSONName(t, parent, "link").Message().FullName())
+		require.Equal(t, "bonanza.encoding.protorecord.testlinks.Link", fieldByJSONName(t, parent, "link").Message().FullName())
 
 		// The types of instances should be identical to the ones
 		// returned by the generated views.
-		require.Equal(t, protorecord.Marshal(testtemplates_pb.ScalarsTreeView{}.Type()), tree.MarshaledType())
-		require.Equal(t, protorecord.Marshal(testtemplates_pb.ScalarsTree_ParentView{}.Type()), parent.MarshaledType())
+		require.Equal(t, util.Must(protorecord.Marshal(testtemplates_pb.ScalarsTreeView{}.Type())), tree.MarshaledType())
+		require.Equal(t, util.Must(protorecord.Marshal(testtemplates_pb.ScalarsTree_ParentView{}.Type())), parent.MarshaledType())
 	})
 
 	t.Run("FieldOfPlainMessage", func(t *testing.T) {
@@ -98,16 +98,14 @@ func TestTemplateExpansion(t *testing.T) {
 		// Instances can be used to access messages dynamically.
 		tree, ok := registry.FindMessageByName(scalarsTreeName)
 		require.True(t, ok)
-		data := protorecord.Marshal(
-			(&testtemplates_pb.ScalarsTreeBuilder{}).
-				SetParent(
-					(&testtemplates_pb.ScalarsTree_ParentBuilder{}).
-						AddChildren((&testtemplates_pb.ScalarsTreeBuilder{}).SetLeaf((&testmessages_pb.ScalarsBuilder{}).SetString_("hello").Build()).Build()).
-						SetSummary((&testmessages_pb.AnnotationBuilder{}).SetText("summary").Build()).
-						Build(),
-				).
-				Build(),
-		)
+		data := util.Must(protorecord.Marshal((&testtemplates_pb.ScalarsTreeBuilder{}).
+			SetParent(
+				(&testtemplates_pb.ScalarsTree_ParentBuilder{}).
+					SetChildren(protorecord.BuildRepeatedMessage((&testtemplates_pb.ScalarsTreeBuilder{}).SetLeaf((&testmessages_pb.ScalarsBuilder{}).SetString_("hello").Build()).Build())).
+					SetSummary((&testmessages_pb.AnnotationBuilder{}).SetText("summary").Build()).
+					Build(),
+			).
+			Build()))
 		m, err := reflection.ParseDynamicMessage(tree, data, 0)
 		require.NoError(t, err)
 		parent := m.Get(fieldByJSONName(t, tree, "parent")).Message()
@@ -137,10 +135,10 @@ func TestTemplateOptionExpansion(t *testing.T) {
 	// bonanza.model.format.Format, whose proto field refers to the
 	// type parameter. The type parameter is referred to by index,
 	// which is zero, meaning its payload is empty.
-	typeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(3), []int{0}, []protorecord.LinkKind{protorecord.LinkKindNone}, func(dst []byte, _ int) []byte {
+	typeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(3), []int{0}, []protorecord.FieldLayout{protorecord.FieldLayoutValueWithoutLinks}, func(dst []byte, _ int) []byte {
 		return dst
 	})
-	formatWithTypeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(2), []int{len(typeParameter)}, []protorecord.LinkKind{protorecord.LinkKindNone}, func(dst []byte, _ int) []byte {
+	formatWithTypeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(2), []int{len(typeParameter)}, []protorecord.FieldLayout{protorecord.FieldLayoutValueWithoutLinks}, func(dst []byte, _ int) []byte {
 		return append(dst, typeParameter...)
 	})
 	data, _, err := codegen.MarshalFileDescriptor(&codegen.FileDescriptorData{
@@ -177,5 +175,5 @@ func TestTemplateOptionExpansion(t *testing.T) {
 	// should be replaced by the type of the type argument.
 	format, ok := reflection.NewOption[model_format_pb.FormatView]("example.format").GetFromField(value)
 	require.True(t, ok)
-	require.Equal(t, protorecord.Marshal(testmessages_pb.ScalarsView{}.Type()), format.GetProto().Raw())
+	require.Equal(t, util.Must(protorecord.Marshal(testmessages_pb.ScalarsView{}.Type())), format.GetProto().Raw())
 }

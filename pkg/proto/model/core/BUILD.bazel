@@ -1,37 +1,24 @@
-load("@protobuf//bazel:proto_library.bzl", "proto_library")
-load("@rules_go//go:def.bzl", "go_library")
-load("@rules_go//proto:def.bzl", "go_proto_library")
+load("//tools/pr:defs.bzl", "go_pr_library", "pr_library")
 
-proto_library(
-    name = "core_proto",
-    srcs = ["core.proto"],
+pr_library(
+    name = "core_pr",
+    src = "core.pr",
     import_prefix = "bonanza.build",
+    importpath = "bonanza.build/pkg/proto/model/core",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/encoding/protorecord:protorecord_proto",
         "//pkg/proto/model/format:format_proto",
-        "@protobuf//:descriptor_proto",
     ],
 )
 
-go_proto_library(
-    name = "core_go_proto",
-    compilers = [
-        "//cmd/protoc-gen-go-view:go_view_only",
-        "//cmd/protoc-gen-go-builder:go_builder_only",
-    ],
+go_pr_library(
+    name = "core",
     importpath = "bonanza.build/pkg/proto/model/core",
-    proto = ":core_proto",
+    pr = ":core_pr",
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/encoding/protorecord",
         "//pkg/proto/model/format",
     ],
-)
-
-go_library(
-    name = "core",
-    embed = [":core_go_proto"],
-    importpath = "bonanza.build/pkg/proto/model/core",
-    visibility = ["//visibility:public"],
 )

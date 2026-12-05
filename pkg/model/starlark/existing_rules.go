@@ -10,6 +10,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
 	"bonanza.build/pkg/starlark/syntax"
@@ -19,8 +20,9 @@ import (
 
 // ExistingRulesResolverKey is the key under which an instance of
 // ExistingRulesResolver is stored in the thread local variables of a
-// Starlark thread that is expanding a finalizer. It is used by
-// native.existing_rule() and native.existing_rules().
+// Starlark thread that is expanding a finalizer or evaluating a module
+// extension. It is used by native.existing_rule() and
+// native.existing_rules().
 const ExistingRulesResolverKey = "existing_rules_resolver"
 
 // ExistingRulesResolver is used by native.existing_rule() and
@@ -43,7 +45,7 @@ type ExistingRulesResolver[TReference any] interface {
 	// GetTestSuiteTestReader returns a reader for objects containing
 	// the tests of test_suite() targets, which are needed to report
 	// the value of their "tests" attribute.
-	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
+	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
 func getExistingRulesResolver[TReference any](thread *eval.Thread) (ExistingRulesResolver[TReference], error) {
@@ -122,7 +124,7 @@ type existingRuleBuilder[TReference object.BasicReference, TMetadata model_core.
 	thread              *eval.Thread
 	currentPackage      pg_label.CanonicalPackage
 	options             *ValueDecodingOptions[TReference]
-	testSuiteTestReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
+	testSuiteTestReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]]
 	attrs               [][2]eval.Value
 }
 
@@ -142,7 +144,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) setValue(name string, value
 	return b.set(name, convertedValue)
 }
 
-func (b *existingRuleBuilder[TReference, TMetadata]) setValueParts(name string, valueParts model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) error {
+func (b *existingRuleBuilder[TReference, TMetadata]) setValueParts(name string, valueParts model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) error {
 	value, err := b.decodeValueParts(valueParts, concatenationOperator)
 	if err != nil {
 		return fmt.Errorf("attr %#v: %w", name, err)
@@ -153,7 +155,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) setValueParts(name string, 
 // decodeValueParts decodes the value of an attribute that may be
 // configurable. Values that don't depend on any conditions are
 // returned as is. All other values are returned as select() objects.
-func (b *existingRuleBuilder[TReference, TMetadata]) decodeValueParts(valueParts model_core.Message[protorecord.Repeated[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) (eval.Value, error) {
+func (b *existingRuleBuilder[TReference, TMetadata]) decodeValueParts(valueParts model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.Select_GroupView], TReference], concatenationOperator syntax.Token) (eval.Value, error) {
 	if groups := valueParts.Message; groups.Len() == 1 && groups.At(0).GetConditions().IsEmpty() {
 		if groups.At(0).WhichNoMatch() == model_starlark_pb.Select_Group_NoMatchValue_case {
 			return DecodeValue[TReference, TMetadata](b.thread, model_core.Nested(valueParts, groups.At(0).GetNoMatchValue()), nil)
@@ -296,7 +298,7 @@ func newExistingRule[TReference object.BasicReference, TMetadata model_core.Refe
 		}
 		if err := b.setValueParts(
 			"actual",
-			model_core.Nested(definition, protorecord.NewRepeatedFromSlice([]model_starlark_pb.Select_GroupView{definition.Message.GetAlias().GetActual()})),
+			model_core.Nested(definition, protorecord.NewRepeatedMessageFromSingle(definition.Message.GetAlias().GetActual())),
 			0,
 		); err != nil {
 			return nil, err
@@ -433,7 +435,7 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 	if err := b.set("deprecation", deprecation); err != nil {
 		return err
 	}
-	execCompatibleWith, err := b.labelStringsToTuple(ruleTarget.Message.GetExecCompatibleWith())
+	execCompatibleWith, err := b.labelStringsToTuple(ruleTarget.Message.GetExecCompatibleWith().ToSlice())
 	if err != nil {
 		return fmt.Errorf("attr \"exec_compatible_with\": %w", err)
 	}
@@ -441,8 +443,8 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addRuleTargetAttrs(ruleTarg
 		return err
 	}
 	ruleTags := ruleTarget.Message.GetTags()
-	tags := make([]eval.Value, 0, len(ruleTags))
-	for _, tag := range ruleTags {
+	tags := make([]eval.Value, 0, ruleTags.Len())
+	for tag := range ruleTags.Values() {
 		tags = append(tags, eval.String(tag))
 	}
 	if err := b.set("tags", eval.NewTuple(tags)); err != nil {
@@ -526,14 +528,14 @@ func (b *existingRuleBuilder[TReference, TMetadata]) addTestSuiteAttrs(testSuite
 	// Test suites store their tags in a decomposed form.
 	// Reconstruct them.
 	var tags []eval.Value
-	for _, tag := range testSuite.Message.GetPositiveTags() {
+	for tag := range testSuite.Message.GetPositiveTags().Values() {
 		tags = append(tags, eval.String(tag))
 	}
-	for _, tag := range testSuite.Message.GetNegativeTags() {
+	for tag := range testSuite.Message.GetNegativeTags().Values() {
 		tags = append(tags, eval.String("-"+tag))
 	}
-	if sizes := testSuite.Message.GetSizes(); len(sizes) < len(testSizeNames) {
-		for _, size := range sizes {
+	if sizes := testSuite.Message.GetSizes(); sizes.Len() < len(testSizeNames) {
+		for size := range sizes.Values() {
 			tags = append(tags, eval.String(testSizeNames[size]))
 		}
 	}

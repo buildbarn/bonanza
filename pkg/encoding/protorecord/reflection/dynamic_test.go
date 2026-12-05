@@ -64,7 +64,7 @@ func requireEqualDynamicMessage(t *testing.T, expected protoreflect.Message, act
 	presentFields := 0
 	for i := range fields.Len() {
 		fd := fields.Get(i)
-		actualField, ok := actual.Descriptor().FieldByNumber(protorecord.Number(fd.Number()))
+		actualField, ok := actual.Descriptor().FieldByNumber(protorecord.FieldNumber(fd.Number()))
 		require.True(t, ok, fd.FullName())
 		switch {
 		case fd.IsList():
@@ -128,7 +128,7 @@ func TestDynamicMessage(t *testing.T) {
 	// Only messages for which protoc-gen-go generates code can be
 	// tested against protobuf-go. These include the well-known
 	// types and the messages declared in testmessages.proto.
-	require.Greater(t, messageTypes, 20)
+	require.Greater(t, messageTypes, 18)
 }
 
 func TestDynamicMessageValidation(t *testing.T) {

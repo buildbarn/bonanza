@@ -9,6 +9,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/dag"
@@ -34,7 +35,7 @@ type CapturedDirectory interface {
 // all the transitively created instances of ObjectContentsWalker that
 // are returned by NewCapturedDirectoryWalker().
 type capturedDirectoryWalkerOptions struct {
-	entriesParser  model_parser.MessageObjectParser[object.LocalReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]]
+	entriesParser  model_parser.MessageObjectParser[object.LocalReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]
 	fileParameters *FileCreationParameters
 	rootDirectory  CapturedDirectory
 }
@@ -133,7 +134,7 @@ func NewCapturedDirectoryWalker(directoryParameters *DirectoryAccessParameters, 
 				model_parser.NewEncodedObjectParser[object.LocalReference](
 					directoryParameters.GetEncoder(),
 				),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_filesystem_pb.DirectoryEntryView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 			),
 			fileParameters: fileParameters,
 			rootDirectory:  rootDirectory,
@@ -143,12 +144,12 @@ func NewCapturedDirectoryWalker(directoryParameters *DirectoryAccessParameters, 
 	}
 }
 
-func (o *capturedDirectoryWalkerOptions) parseEntries(object *model_core.CreatedObjectTree, decodingParameters []byte, pathTrace *path.Trace) (protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], error) {
+func (o *capturedDirectoryWalkerOptions) parseEntries(object *model_core.CreatedObjectTree, decodingParameters []byte, pathTrace *path.Trace) (protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], error) {
 	entries, err := o.entriesParser.ParseObject(model_core.NewRawMessage(object.Contents), decodingParameters)
 	if err != nil {
-		return protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]{}, util.StatusWrapf(err, "Failed to decode entries of directory %#v", pathTrace.GetUNIXString())
+		return protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView]{}, util.StatusWrapf(err, "Failed to decode entries of directory %#v", pathTrace.GetUNIXString())
 	}
-	return entries.Message, nil
+	return entries.Message.GetElements(), nil
 }
 
 func (w *capturedDirectoryWalker) GetContents(ctx context.Context) (*object.Contents, []dag.ObjectContentsWalker, error) {
@@ -170,7 +171,7 @@ func (capturedDirectoryWalker) Discard() {}
 // first section of the directory's B-tree. As all objects are
 // available in memory, parts of the B-tree stored in other objects can
 // be parsed directly.
-func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string) ([]string, error) {
+func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_core.CreatedObjectTree, entries protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string) ([]string, error) {
 	for entry := range entries.Values() {
 		switch leaf := entry.GetLeaf(); {
 		case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
@@ -206,7 +207,7 @@ func (o *capturedDirectoryWalkerOptions) collectDirectoryNames(object *model_cor
 
 // gatherWalkersForDirectory creates ObjectContentsWalkers for all
 // objects referenced by the top level of a directory's B-tree.
-func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, walkers []dag.ObjectContentsWalker) error {
+func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model_core.CreatedObjectTree, entries protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, walkers []dag.ObjectContentsWalker) error {
 	names, err := o.collectDirectoryNames(object, entries, pathTrace, nil)
 	if err != nil {
 		return err
@@ -219,7 +220,7 @@ func (o *capturedDirectoryWalkerOptions) gatherWalkersForDirectory(object *model
 // B-tree. As directory_contents elements do not contain the names of
 // the subdirectories, these need to be provided separately. They are
 // needed to be able to reopen files.
-func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_core.CreatedObjectTree, entries protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string, walkers []dag.ObjectContentsWalker) error {
+func (o *capturedDirectoryWalkerOptions) gatherWalkersForEntries(object *model_core.CreatedObjectTree, entries protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], pathTrace *path.Trace, names []string, walkers []dag.ObjectContentsWalker) error {
 	for entry := range entries.Values() {
 		switch leaf := entry.GetLeaf(); {
 		case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
@@ -360,17 +361,17 @@ func (w *recomputingConcatenatedFileWalker) GetContents(ctx context.Context) (*o
 		r.Close()
 		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v no longer has any contents", w.pathTrace.GetUNIXString())
 	}
-	contents := protorecord.ToView(fileContents.Message)
+	topLevelContents, objects := model_core.SortAndSetReferences(fileContents)
+	contents := topLevelContents.Message
 	if contents.WhichLevel() != model_core_btree_pb.Node_Parent_case {
 		r.Close()
 		fileContents.Discard()
 		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v no longer has a contents list", w.pathTrace.GetUNIXString())
 	}
 
-	references, objects := fileContents.Patcher.SortAndSetReferences()
-	if references[0] != w.reference {
+	if reference := topLevelContents.OutgoingReferences.GetOutgoingReference(0); reference != w.reference {
 		r.Close()
-		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v has reference %s, while %s was expected", w.pathTrace.GetUNIXString(), references[0], w.reference)
+		return nil, nil, status.Errorf(codes.InvalidArgument, "File %#v has reference %s, while %s was expected", w.pathTrace.GetUNIXString(), reference, w.reference)
 	}
 
 	options := newComputedConcatenatedFileObjectOptions(w.options.fileParameters, w.pathTrace, r)
@@ -419,7 +420,7 @@ func (recomputingConcatenatedFileWalker) Discard() {}
 // recomputed.
 type computedConcatenatedFileObjectOptions struct {
 	fileParameters         *FileCreationParameters
-	fileContentsListParser model_parser.MessageObjectParser[object.LocalReference, protorecord.Repeated[model_filesystem_pb.FileContentsView]]
+	fileContentsListParser model_parser.MessageObjectParser[object.LocalReference, list_pb.ListView[model_filesystem_pb.FileContentsView]]
 	pathTrace              *path.Trace
 	referenceCount         atomic.Uint64
 	file                   filesystem.FileReader
@@ -432,7 +433,7 @@ func newComputedConcatenatedFileObjectOptions(fileParameters *FileCreationParame
 			model_parser.NewEncodedObjectParser[object.LocalReference](
 				fileParameters.GetFileContentsListEncoder(),
 			),
-			model_parser.NewProtoListObjectParser[object.LocalReference, model_filesystem_pb.FileContentsView](),
+			model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_filesystem_pb.FileContentsView]](),
 		),
 		pathTrace: pathTrace,
 		file:      file,
@@ -455,7 +456,7 @@ func (w *computedConcatenatedFileWalker) GetContents(ctx context.Context) (*obje
 	}
 	walkers := make([]dag.ObjectContentsWalker, w.object.GetDegree())
 	offsetBytes := w.offsetBytes
-	for part := range fileContentsList.Message.Values() {
+	for part := range fileContentsList.Message.GetElements().Values() {
 		switch leaf := part.GetLeaf(); {
 		case part.WhichLevel() == model_core_btree_pb.Node_Parent_case:
 			reference := part.GetParent().GetReference()

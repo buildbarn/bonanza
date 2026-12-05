@@ -217,7 +217,7 @@ func NewPackageGroupFromVisibility[TMetadata model_core.ReferenceMetadata](ctx c
 
 	sort.Strings(includePackageGroups)
 	return model_core.NewPatchedMessage(
-		(&model_starlark_pb.PackageGroupBuilder{}).SetTree(treeBuilder.Message.Build()).SetIncludePackageGroups(slices.Compact(includePackageGroups)),
+		(&model_starlark_pb.PackageGroupBuilder{}).SetTree(treeBuilder.Message.Build()).SetIncludePackageGroups(protorecord.BuildRepeatedString(slices.Compact(includePackageGroups)...)),
 		treeBuilder.Patcher,
 	), nil
 }
@@ -316,7 +316,7 @@ func AddPackageToPackageGroup[TReference object.BasicReference, TMetadata model_
 	return model_core.NewPatchedMessage(
 		(&model_starlark_pb.PackageGroupBuilder{}).
 			SetTree(treeBuilder.Message.Build()).
-			SetIncludePackageGroups(packageGroup.Message.GetIncludePackageGroups()).Build(),
+			SetIncludePackageGroups(model_core.Patch(objectManager, model_core.Nested(packageGroup, packageGroup.Message.GetIncludePackageGroups())).Merge(treeBuilder.Patcher)).Build(),
 		treeBuilder.Patcher,
 	), nil
 }

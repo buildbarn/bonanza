@@ -9,7 +9,7 @@ pr_library(
     deps = [
         "//pkg/proto/encoding/protorecord:protorecord_proto",
         "//pkg/proto/encoding/protorecord/list:list_pr",
-        "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core:core_pr",
     ],
 )
 

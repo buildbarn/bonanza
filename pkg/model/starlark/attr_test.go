@@ -149,7 +149,7 @@ func TestAttrAllowEmpty(t *testing.T) {
 				decodedAttr, err := model_starlark.DecodeValue[object.LocalReference, model_core.CreatedObjectTree](
 					thread,
 					model_core.NewSimpleMessage[object.LocalReference](model_core.MustBuildView[model_starlark_pb.ValueView]((&model_starlark_pb.ValueBuilder{}).
-						SetAttr(protorecord.EmbedVerbatim(encodedAttr)))),
+						SetAttr(protorecordtest.EmbedWithSameLinks(encodedAttr)))),
 					nil,
 				)
 				require.NoError(t, err)
@@ -199,12 +199,10 @@ func TestAttrValues(t *testing.T) {
 	for name, expectedType := range map[string]*model_starlark_pb.AttrBuilder{
 		"INT": (&model_starlark_pb.AttrBuilder{}).
 			SetInt((&model_starlark_pb.Attr_IntTypeBuilder{}).
-				AddValues(1).
-				AddValues(2).Build()),
+				SetValues(protorecord.BuildRepeatedInt[int32](1, 2)).Build()),
 		"STRING": (&model_starlark_pb.AttrBuilder{}).
 			SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).
-				AddValues("a").
-				AddValues("b").Build()),
+				SetValues(protorecord.BuildRepeatedString("a", "b")).Build()),
 	} {
 		encodedValue, err := encodeValueView(globals[name].(model_starlark.EncodableValue[object.LocalReference, model_core.CreatedObjectTree]).EncodeValue(newTestThread(t), nil, nil, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.CreatedObjectTree]{}))
 		require.NoError(t, err)
@@ -229,7 +227,7 @@ func TestAttrValues(t *testing.T) {
 }
 
 func TestAttrProviders(t *testing.T) {
-	encodeProviders := func(t *testing.T, providers string) protorecord.Repeated[model_starlark_pb.ProviderSetView] {
+	encodeProviders := func(t *testing.T, providers string) protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView] {
 		globals, err := execBzlFile(
 			newTestThread(t),
 			util.Must(label.NewCanonicalLabel("@@rules+//:defs.bzl")),
@@ -243,7 +241,7 @@ func TestAttrProviders(t *testing.T) {
 	}
 	newProviderSet := func(providerIdentifiers ...string) *model_starlark_pb.ProviderSetBuilder {
 		return (&model_starlark_pb.ProviderSetBuilder{}).
-			SetProviderIdentifiers(providerIdentifiers)
+			SetProviderIdentifiers(protorecord.BuildRepeatedString(providerIdentifiers...))
 	}
 
 	t.Run("Default", func(t *testing.T) {
@@ -433,10 +431,9 @@ func TestVisitAttrValueLabels(t *testing.T) {
 	t.Run("List", func(t *testing.T) {
 		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels((&model_starlark_pb.ValueBuilder{}).
 			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-				AddElements((&model_starlark_pb.ValueListBuilder{}).
-					SetLeaf(labelValue("@@a+//:b").Build()).Build()).
-				AddElements((&model_starlark_pb.ValueListBuilder{}).
-					SetLeaf(labelValue("@@a+//:c").Build()).Build()).Build())))
+				SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
+					SetLeaf(labelValue("@@a+//:b").Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
+					SetLeaf(labelValue("@@a+//:c").Build()).Build())).Build())))
 	})
 
 	t.Run("Dict", func(t *testing.T) {
@@ -445,14 +442,13 @@ func TestVisitAttrValueLabels(t *testing.T) {
 		// attr.string_keyed_label_dict()).
 		require.Equal(t, []string{"@@a+//:b", "@@a+//:c"}, visitLabels((&model_starlark_pb.ValueBuilder{}).
 			SetDict((&model_starlark_pb.DictBuilder{}).
-				AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+				SetEntries(protorecord.BuildRepeatedMessage((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 					SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 						SetKey(labelValue("@@a+//:b").Build()).
-						SetValue(strValue("x").Build()).Build()).Build()).
-				AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+						SetValue(strValue("x").Build()).Build()).Build(), (&model_starlark_pb.Dict_EntryNodeBuilder{}).
 					SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 						SetKey(strValue("y").Build()).
-						SetValue(labelValue("@@a+//:c").Build()).Build()).Build()).Build())))
+						SetValue(labelValue("@@a+//:c").Build()).Build()).Build())).Build())))
 	})
 
 	t.Run("InvalidLabel", func(t *testing.T) {

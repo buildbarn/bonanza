@@ -12,12 +12,12 @@ import (
 // CommonKeyDataBuilder constructs message bonanza.model.tag.CommonKeyData.
 type CommonKeyDataBuilder struct {
 	f1    []byte
-	f3    []protorecord.Built[encoding.BinaryEncoderView]
+	f3    protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]
 	f2    object.ReferenceFormat_Value
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*CommonKeyDataBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*CommonKeyDataBuilder)(nil)
 
 // SetSignaturePublicKey sets field signature_public_key.
 func (b *CommonKeyDataBuilder) SetSignaturePublicKey(value []byte) *CommonKeyDataBuilder {
@@ -33,17 +33,11 @@ func (b *CommonKeyDataBuilder) SetReferenceFormat(value object.ReferenceFormat_V
 	return b
 }
 
-// AddObjectEncoders appends an element to repeated field object_encoders.
-func (b *CommonKeyDataBuilder) AddObjectEncoders(value protorecord.Built[encoding.BinaryEncoderView]) *CommonKeyDataBuilder {
+// SetObjectEncoders sets repeated field object_encoders. Providing an
+// unset value clears the field.
+func (b *CommonKeyDataBuilder) SetObjectEncoders(value protorecord.Built[protorecord.RepeatedMessage[encoding.BinaryEncoderView]]) *CommonKeyDataBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = append(b.f3, value)
-	return b
-}
-
-// SetObjectEncoders replaces the elements of repeated field object_encoders.
-func (b *CommonKeyDataBuilder) SetObjectEncoders(values []protorecord.Built[encoding.BinaryEncoderView]) *CommonKeyDataBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f3 = values
+	b.f3 = value
 	return b
 }
 
@@ -59,23 +53,23 @@ func (b *CommonKeyDataBuilder) GetReferenceFormat() object.ReferenceFormat_Value
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *CommonKeyDataBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *CommonKeyDataBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeInt(int64(b.f2))
+		payloadsSize += uint64(protorecord.SizeInt(int64(b.f2)))
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		elementsSize, _, elementsFlags := protorecord.RepeatedMessageFieldSize(b.f3)
-		payloadsSize += elementsSize
-		flags |= elementsFlags
+		elementsSize, _ := b.f3.FieldSize()
+		payloadsSize += uint64(elementsSize)
+		flags |= b.f3.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -84,7 +78,7 @@ func (b *CommonKeyDataBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *CommonKeyDataBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [3]int
-	var kinds [3]protorecord.LinkKind
+	var layouts [3]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -96,15 +90,16 @@ func (b *CommonKeyDataBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = protorecord.SizeInt(int64(b.f2))
 		n++
 	}
-	if len(b.f3) > 0 {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n], kinds[n], _ = protorecord.RepeatedMessageFieldSize(b.f3)
+		size, layout := b.f3.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -112,7 +107,7 @@ func (b *CommonKeyDataBuilder) AppendTo(dst []byte) []byte {
 		dst = protorecord.AppendInt(dst, int64(b.f2))
 	}
 	if mask&0x10 != 0 {
-		dst = protorecord.AppendRepeatedMessageField(dst, b.f3)
+		dst = b.f3.AppendTo(dst)
 	}
 	return dst
 }
@@ -127,5 +122,5 @@ func (b *CommonKeyDataBuilder) Build() protorecord.Built[CommonKeyDataView] {
 		return protorecord.Built[CommonKeyDataView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[CommonKeyDataView](b)
+	return protorecord.BuildPayload[CommonKeyDataView](b)
 }

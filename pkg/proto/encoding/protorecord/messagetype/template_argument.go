@@ -6,12 +6,13 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 )
 
-// MessageView is the constraint for type parameters of the views and
-// builders generated for templates. It extends protorecord.MessageView
-// with Type(), so that the views of instances of templates can describe
-// their type, which depends on the types of their type arguments.
-type MessageView[TView any] interface {
-	protorecord.MessageView[TView]
+// TemplateArgument is the constraint for type parameters of the views
+// and builders generated for templates. It extends
+// protorecord.TemplateArgument with Type(), so that the views of
+// instances of templates can describe their type, which depends on the
+// types of their type arguments.
+type TemplateArgument[TView any] interface {
+	protorecord.TemplateArgument[TView]
 	Type() protorecord.Built[TypeView]
 }
 
@@ -21,7 +22,7 @@ type MessageView[TView any] interface {
 func NewType(packageName string, messages ...protorecord.Built[Type_MessageView]) protorecord.Built[TypeView] {
 	return (&TypeBuilder{}).
 		SetPackage(packageName).
-		SetMessages(messages).
+		SetMessages(protorecord.BuildRepeatedMessage(messages...)).
 		Build()
 }
 
@@ -31,7 +32,7 @@ func NewType(packageName string, messages ...protorecord.Built[Type_MessageView]
 func NewMessage(name string, arguments ...protorecord.Built[TypeView]) protorecord.Built[Type_MessageView] {
 	return (&Type_MessageBuilder{}).
 		SetName(name).
-		SetArguments(arguments).
+		SetArguments(protorecord.BuildRepeatedMessage(arguments...)).
 		Build()
 }
 

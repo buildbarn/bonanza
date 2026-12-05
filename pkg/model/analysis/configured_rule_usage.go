@@ -39,7 +39,7 @@ func isPublicAttrExplicitlySet(publicAttrValue model_starlark_pb.RuleTarget_Publ
 // getExplicitPublicAttrIndices returns the indices of the public attrs
 // of a rule target that are explicitly set. This is used to construct
 // the key of ConfiguredRuleUsage.
-func getExplicitPublicAttrIndices(publicAttrValues protorecord.Repeated[model_starlark_pb.RuleTarget_PublicAttrValueView]) []uint32 {
+func getExplicitPublicAttrIndices(publicAttrValues protorecord.RepeatedMessage[model_starlark_pb.RuleTarget_PublicAttrValueView]) []uint32 {
 	var indices []uint32
 	for i, publicAttrValue := range publicAttrValues.All() {
 		if isPublicAttrExplicitlySet(publicAttrValue) {
@@ -97,7 +97,7 @@ func configuredRuleUsageResolvesDefaultValue(namedAttr model_starlark_pb.NamedAt
 // omitted from the key, allowing more targets to share the same value.
 func getConfiguredRuleUsageExplicitPublicAttrIndices(
 	ruleDefinition model_starlark_pb.Rule_DefinitionView,
-	publicAttrValues protorecord.Repeated[model_starlark_pb.RuleTarget_PublicAttrValueView],
+	publicAttrValues protorecord.RepeatedMessage[model_starlark_pb.RuleTarget_PublicAttrValueView],
 ) (indices []uint32, needed bool) {
 	hasUserDefinedTransitions := false
 	for namedAttr := range ruleDefinition.GetAttrs().Values() {
@@ -271,7 +271,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleUsageValue(ct
 		return PatchedConfiguredRuleUsageValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	transitionAttr, err := newRuleUsageTransitionAttr[TReference, TMetadata](ruleDefinition, key.Message.GetExplicitPublicAttrIndices(), starlarkValueEncoders)
+	transitionAttr, err := newRuleUsageTransitionAttr[TReference, TMetadata](ruleDefinition, key.Message.GetExplicitPublicAttrIndices().ToSlice(), starlarkValueEncoders)
 	if err != nil {
 		return PatchedConfiguredRuleUsageValue[TMetadata]{}, err
 	}
@@ -300,7 +300,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleUsageValue(ct
 	// provided by ConfiguredRule, because they depend on which public
 	// attrs are explicitly set.
 	ruleLabelAttrs := newIndexedConfiguredLabelAttrCursor(model_core.Nested(configuredRule, configuredRule.Message.GetLabelAttrs()))
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRuleUsage_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRuleUsage_ValueBuilder, error) {
 		missingDependencies := false
 		var labelAttrs []*model_analysis_pb.IndexedConfiguredLabelAttrBuilder
 		for attrIndex, namedAttr := range ruleDefinition.Message.GetAttrs().All() {
@@ -387,9 +387,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleUsageValue(ct
 		}
 
 		value := &model_analysis_pb.ConfiguredRuleUsage_ValueBuilder{}
-		for _, attr := range labelAttrs {
-			value.AddLabelAttrs(attr.Build())
-		}
+		value.SetLabelAttrs(protorecord.BuildAll(labelAttrs))
 		return value, nil
 	})
 }

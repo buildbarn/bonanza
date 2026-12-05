@@ -27,8 +27,7 @@ func TestFileContentsIterator(t *testing.T) {
 				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
 						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-							SetReference((&model_core_pb.ReferenceBuilder{}).
-								SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).Build()).Build())),
+							SetReference(new(model_core_pb.Reference(0))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(21).Build()).Build())),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("d10d524d6144f4b0b0ffed862d43c19181b133bb149a560b2f86e3dc10f155b0", 21, 0, 0, 0),
 						},
@@ -55,8 +54,7 @@ func TestFileContentsIterator(t *testing.T) {
 				model_filesystem.NewFileContentsEntry(
 					model_core.NewMessage(
 						model_core.MustBuildView[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-							SetReference((&model_core_pb.ReferenceBuilder{}).
-								SetIndex(0).Build()).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(593838).Build()).Build()).Build())),
+							SetReference(new(model_core_pb.Reference(0))).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(593838).Build()).Build()).Build())),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("d10d524d6144f4b0b0ffed862d43c19181b133bb149a560b2f86e3dc10f155b0", 200, 2, 4, 250),
 						},
@@ -75,18 +73,14 @@ func TestFileContentsIterator(t *testing.T) {
 			util.Must(
 				model_filesystem.NewFileContentsList(
 					model_core.NewMessage(
-						model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-							SetReference((&model_core_pb.ReferenceBuilder{}).
-								SetIndex(0).Build()).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(200322).Build()).Build()).Build()),
+						model_core.MustBuildRepeatedMessage[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
+							SetReference(new(model_core_pb.Reference(0))).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(200322).Build()).Build()).Build()),
 							(&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(3).Build()).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(129020).Build()).Build()).Build()),
+								SetReference(new(model_core_pb.Reference(3))).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(129020).Build()).Build()).Build()),
 							(&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(2).Build()).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(128107).Build()).Build()).Build()),
+								SetReference(new(model_core_pb.Reference(2))).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(128107).Build()).Build()).Build()),
 							(&model_filesystem_pb.FileContentsBuilder{}).SetParent((&model_filesystem_pb.FileContents_ParentBuilder{}).SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(1).Build()).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(136389).Build()).Build()).Build()),
+								SetReference(new(model_core_pb.Reference(1))).Build()).SetSummary((&model_filesystem_pb.FileSummaryBuilder{}).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(136389).Build()).Build()).Build()),
 						),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("519306c1f517f34986b2ec1e74fd425bc39ac3742f68904d849079ae39b64bac", 200, 1, 4, 0),
@@ -108,18 +102,14 @@ func TestFileContentsIterator(t *testing.T) {
 			util.Must(
 				model_filesystem.NewFileContentsList(
 					model_core.NewMessage(
-						model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-							SetReference((&model_core_pb.ReferenceBuilder{}).
-								SetIndex(1).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(31037).Build()).Build()),
+						model_core.MustBuildRepeatedMessage[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+							SetReference(new(model_core_pb.Reference(1))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(31037).Build()).Build()),
 							(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(2).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(33244).Build()).Build()),
+								SetReference(new(model_core_pb.Reference(2))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(33244).Build()).Build()),
 							(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(30762).Build()).Build()),
+								SetReference(new(model_core_pb.Reference(0))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(30762).Build()).Build()),
 							(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(3).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(33977).Build()).Build()),
+								SetReference(new(model_core_pb.Reference(3))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(33977).Build()).Build()),
 						),
 						object.OutgoingReferencesList[object.LocalReference]{
 							object.MustNewSHA256V1LocalReference("05ad148274f34ec28b730098f55dce0edccdec8b03afa9b0e3c45a7f894290b1", 30762, 0, 0, 0),
@@ -156,18 +146,14 @@ func TestFileContentsIterator(t *testing.T) {
 				util.Must(
 					model_filesystem.NewFileContentsList(
 						model_core.NewMessage(
-							model_core.MustBuildRepeated[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-								SetReference((&model_core_pb.ReferenceBuilder{}).
-									SetIndex(3).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(31841).Build()).Build()),
+							model_core.MustBuildRepeatedMessage[model_filesystem_pb.FileContentsView]((&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
+								SetReference(new(model_core_pb.Reference(3))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(31841).Build()).Build()),
 								(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-									SetReference((&model_core_pb.ReferenceBuilder{}).
-										SetIndex(2).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(28542).Build()).Build()),
+									SetReference(new(model_core_pb.Reference(2))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(28542).Build()).Build()),
 								(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-									SetReference((&model_core_pb.ReferenceBuilder{}).
-										SetIndex(1).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(22708).Build()).Build()),
+									SetReference(new(model_core_pb.Reference(1))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(22708).Build()).Build()),
 								(&model_filesystem_pb.FileContentsBuilder{}).SetLeaf((&model_filesystem_pb.FilePartBuilder{}).SetChunkReference((&model_core_pb.DecodableReferenceBuilder{}).
-									SetReference((&model_core_pb.ReferenceBuilder{}).
-										SetIndex(0).Build()).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(36492).Build()).Build()),
+									SetReference(new(model_core_pb.Reference(0))).Build()).SetStats((&model_filesystem_pb.FileContentsStatsBuilder{}).SetTotalSizeBytes(36492).Build()).Build()),
 							),
 							object.OutgoingReferencesList[object.LocalReference]{
 								object.MustNewSHA256V1LocalReference("2bb05077513a3162196a872c334fd6d0ae1ce25b21ae17a57cb2be7a7bbab012", 31841, 0, 0, 0),

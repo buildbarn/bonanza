@@ -1,7 +1,6 @@
 package format_test
 
 import (
-	"strings"
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -9,6 +8,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/reflection"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	"bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	"bonanza.build/pkg/proto/encoding/protorecord/testtemplates"
@@ -30,7 +30,7 @@ func TestProto(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data := protorecord.Marshal(model_format.Builder[*wellknown.StringValueBuilder]{}.NewMarshaler((&wellknown.StringValueBuilder{}).SetValue("a")))
+		data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](model_format.Builder[*wellknown.StringValueBuilder]{}.NewMarshaler((&wellknown.StringValueBuilder{}).SetValue("a")))))
 		// Field 1 is stored in bit 2 of the presence mask.
 		require.Equal(t, []byte{0x04, 0x61}, data)
 
@@ -56,14 +56,14 @@ func TestDynamic(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		original := protorecord.Marshal((&wellknown.StringValueBuilder{}).SetValue("a"))
+		original := util.Must(protorecord.Marshal((&wellknown.StringValueBuilder{}).SetValue("a").Build()))
 		m, err := f.Unmarshal(original, 0)
 		require.NoError(t, err)
 		field, ok := m.Descriptor().FieldByJSONName("value")
 		require.True(t, ok)
 		require.Equal(t, "a", m.Get(field).String())
 
-		data := protorecord.Marshal(f.NewMarshaler(m))
+		data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](f.NewMarshaler(m))))
 		require.Equal(t, original, data)
 	})
 
@@ -79,82 +79,45 @@ func TestDynamic(t *testing.T) {
 }
 
 func TestProtoList(t *testing.T) {
-	f := model_format.NewProtoList[wellknown.StringValueView]()
-	m := model_format.MessageListMarshaler[protorecord.MessageBuilder]{}
+	// Lists of messages are stored as instances of
+	// bonanza.encoding.protorecord.list.List<T>.
+	f := model_format.NewProto[list_pb.ListView[wellknown.StringValueView]]()
+
+	buildList := func(values ...string) []byte {
+		elements := make([]protorecord.Built[wellknown.StringValueView], 0, len(values))
+		for _, value := range values {
+			elements = append(elements, (&wellknown.StringValueBuilder{}).SetValue(value).Build())
+		}
+		return util.Must(protorecord.Marshal((&list_pb.ListBuilder[wellknown.StringValueView]{}).
+			SetElements(protorecord.BuildRepeatedMessage(elements...)).
+			Build()))
+	}
 
 	t.Run("ToProto", func(t *testing.T) {
-		require.Equal(t, model_format.NewProtoListFormat(wellknown.StringValueView{}.Type()), f.Format())
+		require.Equal(t, model_format.NewProtoFormat(list_pb.ListView[wellknown.StringValueView]{}.Type()), f.Format())
 	})
 
 	t.Run("Empty", func(t *testing.T) {
-		data := protorecord.Marshal(m.NewMarshaler(nil))
+		data := buildList()
 		require.Empty(t, data)
 
-		elements, err := f.Unmarshal(nil, 0)
+		list, err := f.Unmarshal(data, 0)
 		require.NoError(t, err)
-		require.True(t, elements.IsEmpty())
+		require.True(t, list.GetElements().IsEmpty())
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		// Lists are stored in the list layout: k = n - 1, the
-		// offsets at which the second and third element start,
-		// followed by the payloads.
-		data := protorecord.Marshal(m.NewMarshaler([]protorecord.MessageBuilder{
-			(&wellknown.StringValueBuilder{}).SetValue("a"),
-			(&wellknown.StringValueBuilder{}).SetValue("bc"),
-			&wellknown.StringValueBuilder{},
-		}))
-		require.Equal(t, []byte{
-			0x04, 0x04, 0x0a,
-			0x04, 0x61,
-			0x04, 0x62, 0x63,
-		}, data)
-
-		views, err := f.Unmarshal(data, 0)
+		list, err := f.Unmarshal(buildList("a", "bc", ""), 0)
 		require.NoError(t, err)
+		views := list.GetElements()
 		require.Equal(t, 3, views.Len())
 		require.Equal(t, "a", views.At(0).GetValue())
 		require.Equal(t, "bc", views.At(1).GetValue())
 		require.Equal(t, "", views.At(2).GetValue())
 	})
 
-	t.Run("SingleAllocation", func(t *testing.T) {
-		// Marshaling should allocate a single buffer of the
-		// right size, as opposed to growing it for every
-		// message. Make the list large enough that the integers
-		// in its header span multiple bytes.
-		elements := make([]*wellknown.StringValueBuilder, 0, 100)
-		for i := range 100 {
-			elements = append(elements, (&wellknown.StringValueBuilder{}).SetValue(strings.Repeat("x", 2*i)))
-		}
-		marshaler := model_format.MessageListMarshaler[*wellknown.StringValueBuilder]{}.NewMarshaler(elements)
-		data := protorecord.Marshal(marshaler)
-		require.Equal(t, len(data), cap(data))
-
-		views, err := f.Unmarshal(data, 0)
-		require.NoError(t, err)
-		require.Equal(t, 100, views.Len())
-		for i, view := range views.All() {
-			require.Equal(t, elements[i].GetValue(), view.GetValue())
-		}
-	})
-
-	t.Run("TooManySizes", func(t *testing.T) {
-		// The header announces more sizes than fit in the list.
-		_, err := f.Unmarshal([]byte{0x06, 0x00, 0x00}, 0)
-		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "list header contains 3 sizes, which exceeds the size of the list"), err)
-	})
-
-	t.Run("ElementOutOfBounds", func(t *testing.T) {
-		_, err := f.Unmarshal([]byte{
-			0x02, 0x0a,
-			0x04, 0x61, 0x61,
-		}, 0)
-		testutil.RequireEqualStatus(t, status.Error(codes.InvalidArgument, "element 1 starts at offset 5, which exceeds the size of the payloads of 3 bytes"), err)
-	})
-
-	t.Run("InvalidElement", func(t *testing.T) {
-		_, err := f.Unmarshal([]byte{0x00, 0x04, 0xff}, 0)
+	t.Run("InvalidMessage", func(t *testing.T) {
+		_, err := f.Unmarshal([]byte{0xff}, 0)
 		require.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
 }
@@ -165,7 +128,7 @@ func TestRaw(t *testing.T) {
 	})
 
 	t.Run("RoundTrip", func(t *testing.T) {
-		data := protorecord.Marshal(model_format.Raw{}.NewMarshaler([]byte("Hello")))
+		data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](model_format.Raw{}.NewMarshaler([]byte("Hello")))))
 		require.Equal(t, []byte("Hello"), data)
 
 		value, err := model_format.Raw{}.Unmarshal(data, 0)
@@ -182,7 +145,16 @@ func TestType(t *testing.T) {
 	}{
 		{"Raw", model_format.Raw{}.Format(), (&model_format_pb.FormatBuilder{}).SetRaw((&wellknown.EmptyBuilder{}).Build())},
 		{"Proto", model_format.NewProto[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProto(model_format.NewType("google.protobuf", "StringValue"))},
-		{"ProtoList", model_format.NewProtoList[wellknown.StringValueView]().Format(), (&model_format_pb.FormatBuilder{}).SetProtoList(model_format.NewType("google.protobuf", "StringValue"))},
+		{
+			"ProtoInstanceList",
+			model_format.NewProto[list_pb.ListView[wellknown.StringValueView]]().Format(),
+			(&model_format_pb.FormatBuilder{}).SetProto(
+				messagetype_pb.NewType(
+					"bonanza.encoding.protorecord.list",
+					messagetype_pb.NewMessage("List", model_format.NewType("google.protobuf", "StringValue")),
+				),
+			),
+		},
 		{
 			"ProtoInstance",
 			model_format.NewProto[testtemplates.PairView[wellknown.StringValueView, wellknown.EmptyView]]().Format(),
@@ -207,7 +179,7 @@ func TestType(t *testing.T) {
 			// Conversions to and from messages should
 			// preserve the type.
 			protorecordtest.RequireEqual(t, tc.builder, tc.t.Built())
-			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](protorecord.Marshal(tc.t.Built()), protorecord.UnknownLinkTableSize))))
+			require.Equal(t, tc.t, model_format.NewFormatFromView(util.Must(protorecord.Parse[model_format_pb.FormatView](util.Must(protorecord.Marshal(tc.t.Built())), protorecord.UnknownLinkTableSize))))
 		})
 	}
 
@@ -242,11 +214,11 @@ func TestType(t *testing.T) {
 		// schema cannot be compared reliably, and are therefore
 		// rejected. Field 4 of Scalars is unknown to Type.
 		unknownType := util.Must(protorecord.Parse[messagetype_pb.TypeView](
-			protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetInt64(5).Build()),
+			util.Must(protorecord.Marshal((&testmessages.ScalarsBuilder{}).SetInt64(5).Build())),
 			0,
 		))
 		formatWithUnknownFields := util.Must(protorecord.Parse[model_format_pb.FormatView](
-			protorecord.Marshal((&model_format_pb.FormatBuilder{}).SetProto(protorecord.EmbedVerbatim(unknownType)).Build()),
+			util.Must(protorecord.Marshal((&model_format_pb.FormatBuilder{}).SetProto(protorecordtest.EmbedWithSameLinks(unknownType)).Build())),
 			0,
 		))
 		require.Equal(t, model_format.Format{}, model_format.NewFormatFromView(formatWithUnknownFields))
@@ -282,16 +254,4 @@ func TestEraseUnmarshaler(t *testing.T) {
 		// Erased unmarshalers should remain usable as keys.
 		require.True(t, u == model_format.EraseUnmarshaler(model_format.NewProto[wellknown.StringValueView]()))
 	})
-}
-
-func BenchmarkMessageListMarshal(b *testing.B) {
-	elements := make([]*wellknown.StringValueBuilder, 0, 1000)
-	for i := range 1000 {
-		elements = append(elements, (&wellknown.StringValueBuilder{}).SetValue(strings.Repeat("x", i%200)))
-	}
-	marshaler := model_format.MessageListMarshaler[*wellknown.StringValueBuilder]{}.NewMarshaler(elements)
-	b.ReportAllocs()
-	for b.Loop() {
-		protorecord.Marshal(marshaler)
-	}
 }

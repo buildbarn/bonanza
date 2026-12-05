@@ -14,6 +14,7 @@ import (
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 	"bonanza.build/pkg/storage/object"
@@ -30,24 +31,24 @@ var allPackagesPattern = util.Must(glob.NewNFAFromPatterns([]string{"**"}, nil))
 func getPackageDirectory[TReference object.BasicReference](
 	ctx context.Context,
 	e RepoValueGetter[TReference],
-	directoryEntriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]],
+	directoryEntriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]],
 	canonicalPackageStr string,
-) (model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], error) {
+) (model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], error) {
 	canonicalPackage, err := label.NewCanonicalPackage(canonicalPackageStr)
 	if err != nil {
-		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, errors.New("invalid base package")
+		return model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{}, errors.New("invalid base package")
 	}
 
 	repoValue := e.GetRepoValue((&model_analysis_pb.Repo_KeyBuilder{}).
 		SetCanonicalRepo(canonicalPackage.GetCanonicalRepo().String()))
 	if !repoValue.IsSet() {
-		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, evaluation.ErrMissingDependency
+		return model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{}, evaluation.ErrMissingDependency
 	}
 
 	// Obtain the root directory of the repo.
 	baseDirectory, err := model_filesystem.DirectoryDereference(ctx, directoryEntriesReader, model_core.Nested(repoValue, repoValue.Message.GetRootDirectoryReference()))
 	if err != nil {
-		return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
+		return model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
 	}
 
 	// Traverse into the directory belonging to the package path.
@@ -57,15 +58,15 @@ func getPackageDirectory[TReference object.BasicReference](
 	) {
 		name, ok := path.NewComponent(component)
 		if !ok {
-			return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, errors.New("invalid base package")
+			return model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{}, errors.New("invalid base package")
 		}
 		baseDirectory, err = model_filesystem.DirectoryLookupChild(ctx, directoryEntriesReader, baseDirectory, name)
 		if err != nil {
-			return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
+			return model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{}, err
 		}
 		if !baseDirectory.IsSet() {
 			// Base package does not exist.
-			return model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{}, nil
+			return model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{}, nil
 		}
 	}
 	return baseDirectory, nil
@@ -108,7 +109,7 @@ func (*baseComputer[TReference, TMetadata]) ComputePackagesAtAndBelowValue(ctx c
 
 	return model_core.NewSimplePatchedMessage[TMetadata]((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
 		SetPackageAtBasePackage(packageAtBasePackage).
-		SetPackagesBelowBasePackage(checker.packagesBelowBasePackage)), nil
+		SetPackagesBelowBasePackage(protorecord.BuildRepeatedString(checker.packagesBelowBasePackage...))), nil
 }
 
 // PackagesAtAndBelowEnvironmentForTesting is used to generate mocks
@@ -125,7 +126,7 @@ type packageExistenceChecker[TReference any] struct {
 // packages. Only packages whose relative path is matched are returned,
 // and directories are only traversed if they may contain matching
 // packages.
-func (pec *packageExistenceChecker[TReference]) findPackagesBelow(d model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference], dTrace *path.Trace, dMatcher *glob.Matcher) error {
+func (pec *packageExistenceChecker[TReference]) findPackagesBelow(d model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference], dTrace *path.Trace, dMatcher *glob.Matcher) error {
 	var childMatcher glob.Matcher
 
 	var errIter error
@@ -176,7 +177,7 @@ MatchDirectories:
 // directoryPackage returns true if the provided directory is the root
 // directory of a package. A directory is a root directory of a package
 // if it contains a BUILD.bazel or BUILD file.
-func directoryIsPackage[TReference any](ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_filesystem_pb.DirectoryEntryView]], d model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]) (bool, error) {
+func directoryIsPackage[TReference any](ctx context.Context, entriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]], d model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]) (bool, error) {
 	// TODO: Should we also consider symlinks having such names?
 	for _, filename := range dotbazel.BuildComponents {
 		node, _, err := model_filesystem.DirectoryLookupNode(ctx, entriesReader, d, filename)

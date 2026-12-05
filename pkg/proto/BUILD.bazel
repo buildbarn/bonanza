@@ -19,7 +19,6 @@ complete_proto_api(
         "//pkg/proto/encryptedaction:encryptedaction_proto",
         "//pkg/proto/model/chunking:chunking_proto",
         "//pkg/proto/model/evaluation/description:description_proto",
-        "//pkg/proto/model/executewithstorage:executewithstorage_proto",
         "//pkg/proto/remoteexecution:remoteexecution_proto",
         "//pkg/proto/remoteworker:remoteworker_proto",
         "//pkg/proto/storage/dag:dag_proto",

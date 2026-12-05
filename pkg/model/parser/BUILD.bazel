@@ -27,6 +27,8 @@ go_library(
         "//pkg/model/encoding",
         "//pkg/model/format",
         "//pkg/proto/configuration/model/parser",
+        "//pkg/proto/encoding/protorecord/list",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/model/core",
         "//pkg/storage/object",
         "@com_github_buildbarn_bb_storage//pkg/eviction",

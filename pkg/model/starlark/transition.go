@@ -201,7 +201,7 @@ func (td *storedUserDefinedTransitionDefinition[TReference, TMetadata]) encodeUs
 			newUserDefinedTransitionReference(*td.identifier).Build(),
 		)
 	}
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		model_core.EmbedView(patcher, td.definition, model_core.NewExistingObjectMetadataCreator(td.definition.OutgoingReferences, options.ObjectCapturer)),
 		patcher,
@@ -291,8 +291,8 @@ func (td *userDefinedTransitionDefinition[TReference, TMetadata]) encodeUserDefi
 		(&model_starlark_pb.Transition_UserDefinedBuilder{}).SetDefinition(
 			(&model_starlark_pb.Transition_UserDefined_DefinitionBuilder{}).
 				SetImplementation(implementation.Message).
-				SetInputs(td.inputs).
-				SetOutputs(td.outputs).
+				SetInputs(protorecord.BuildRepeatedString(td.inputs...)).
+				SetOutputs(protorecord.BuildRepeatedString(td.outputs...)).
 				SetCanonicalPackage(td.canonicalPackage.String()).Build(),
 		),
 		implementation.Patcher,

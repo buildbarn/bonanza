@@ -15,6 +15,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
@@ -369,8 +370,8 @@ func (s *Struct[TReference, TMetadata]) EncodeStructFields(thread *eval.Thread, 
 
 	// TODO: Should the keys and values be stored in a Spillable
 	// field, in case the keys push us over the limit?
-	structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(s.keys)
-	AddListElements(values.Message, structFields.AddValues)
+	structFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(protorecord.BuildRepeatedString(s.keys...)).
+		SetValues(BuildListElements(values.Message))
 	return model_core.NewPatchedMessage(structFields, values.Patcher), nil
 }
 
@@ -432,7 +433,7 @@ func (s *Struct[TReference, TMetadata]) GetProviderIdentifier() (pg_label.Canoni
 // previously and is backed by storage.
 func GetStructFieldValue[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]],
 	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
 	key string,
 ) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
@@ -443,8 +444,8 @@ func GetStructFieldValue[TReference any](
 	// Look up the index of the provided key.
 	keys := structFields.Message.GetKeys()
 	keyIndex, ok := sort.Find(
-		len(keys),
-		func(i int) int { return strings.Compare(key, keys[i]) },
+		keys.Len(),
+		func(i int) int { return strings.Compare(key, keys.At(i)) },
 	)
 	if !ok {
 		return model_core.Message[model_starlark_pb.ValueView, TReference]{}, errors.New("struct field not found")
@@ -457,7 +458,7 @@ func GetStructFieldValue[TReference any](
 		reader,
 		model_core.Nested(structFields, structFields.Message.GetValues()),
 		uint64(keyIndex),
-		uint64(len(keys)),
+		uint64(keys.Len()),
 	)
 }
 
@@ -465,8 +466,8 @@ func GetStructFieldValue[TReference any](
 // getStructFieldValueAtIndex(), except that it operates on views.
 func getStructFieldValueViewAtIndex[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
-	list model_core.Message[protorecord.Repeated[model_starlark_pb.ValueListView], TReference],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]],
+	list model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.ValueListView], TReference],
 	valueIndex uint64,
 	leafCount uint64,
 ) (model_core.Message[model_starlark_pb.ValueView, TReference], error) {
@@ -490,7 +491,12 @@ GetValueAtIndex:
 				parent := element.GetParent()
 				if count := parent.GetSummary().GetCount(); valueIndex < count {
 					var err error
-					list, err = model_parser.Dereference(ctx, reader, model_core.Nested(list, parent.GetReference()))
+					list, err = model_parser.DereferenceList(
+						ctx,
+						reader,
+						model_core.Nested(list, parent.GetReference()),
+						/* requireNonEmpty = */ true,
+					)
 					if err != nil {
 						return model_core.Message[model_starlark_pb.ValueView, TReference]{}, err
 					}
@@ -514,7 +520,7 @@ GetValueAtIndex:
 // struct that has been encoded and is backed by storage.
 func AllStructFields[TReference any](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.ValueListView]],
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.ValueListView]],
 	structFields model_core.Message[model_starlark_pb.Struct_FieldsView, TReference],
 	errOut *error,
 ) iter.Seq2[string, model_core.Message[model_starlark_pb.ValueView, TReference]] {
@@ -526,13 +532,14 @@ func AllStructFields[TReference any](
 	leaves := btree.AllLeaves(ctx, reader, model_core.Nested(structFields, structFields.Message.GetValues()), errOut)
 	keys := structFields.Message.GetKeys()
 	return func(yield func(string, model_core.Message[model_starlark_pb.ValueView, TReference]) bool) {
+		keyIndex := 0
 		leaves(func(value model_core.Message[model_starlark_pb.ValueView, TReference]) bool {
-			if len(keys) == 0 {
+			if keyIndex >= keys.Len() {
 				*errOut = errors.New("struct has fewer keys than values")
 				return false
 			}
-			key := keys[0]
-			keys = keys[1:]
+			key := keys.At(keyIndex)
+			keyIndex++
 			return yield(key, value)
 		})
 	}

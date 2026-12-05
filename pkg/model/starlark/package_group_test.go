@@ -162,10 +162,7 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 				newPackage("toplevel1+", true, newSubpackages(false)),
 				newPackage("toplevel2+", true, newSubpackages(true)),
 			)).
-			AddIncludePackageGroups("@@packagegroups+//:group1").
-			AddIncludePackageGroups("@@packagegroups+//:group2").
-			AddIncludePackageGroups("@@packagegroups+//:group3").
-			AddIncludePackageGroups("@@packagegroups+//:group4"), packageGroup.Message)
+			SetIncludePackageGroups(protorecord.BuildRepeatedString("@@packagegroups+//:group1", "@@packagegroups+//:group2", "@@packagegroups+//:group3", "@@packagegroups+//:group4")), packageGroup.Message)
 	})
 }
 
@@ -175,10 +172,11 @@ func TestNewPackageGroupFromVisibility(t *testing.T) {
 func newSubpackages(includeSubpackages bool, packages ...protorecord.Built[model_starlark_pb.PackageGroup_PackageView]) protorecord.Built[model_starlark_pb.PackageGroup_SubpackagesView] {
 	subpackages := (&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).SetIncludeSubpackages(includeSubpackages)
 	if len(packages) > 0 {
-		overrides := &list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageNodeView]{}
+		nodes := make([]protorecord.Built[model_starlark_pb.PackageGroup_PackageNodeView], 0, len(packages))
 		for _, p := range packages {
-			overrides.AddElements((&model_starlark_pb.PackageGroup_PackageNodeBuilder{}).SetLeaf(p).Build())
+			nodes = append(nodes, (&model_starlark_pb.PackageGroup_PackageNodeBuilder{}).SetLeaf(p).Build())
 		}
+		overrides := (&list_pb.ListBuilder[model_starlark_pb.PackageGroup_PackageNodeView]{}).SetElements(protorecord.BuildRepeatedMessage(nodes...))
 		subpackages.SetOverrides(
 			(&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
 				SetInline(overrides.Build()).
@@ -292,9 +290,8 @@ func TestAddPackageToPackageGroup(t *testing.T) {
 				SetTree((&model_starlark_pb.PackageGroup_SubpackagesBuilder{}).
 					SetOverrides((&model_core_spill_pb.SpillableListBuilder[model_starlark_pb.PackageGroup_SubpackagesView, model_starlark_pb.PackageGroup_PackageNodeView]{}).
 						SetSpilled((&model_core_pb.DecodableReferenceBuilder{}).
-							SetReference((&model_core_pb.ReferenceBuilder{}).
-								SetIndex(0).Build()).Build()).Build()).Build()).
-				AddIncludePackageGroups("@@a+//:group")),
+							SetReference(new(model_core_pb.Reference(0))).Build()).Build()).Build()).
+				SetIncludePackageGroups(protorecord.BuildRepeatedString("@@a+//:group"))),
 			object.OutgoingReferencesList[object.LocalReference]{
 				object.MustNewSHA256V1LocalReference("629db2c2c2a8ae9445ffed22cbf2f3b5a89d7062a7eb4cbdf369217b10e99838", 1337, 0, 0, 0),
 			},

@@ -107,13 +107,15 @@ func main() {
 			if err != nil {
 				return util.StatusWrap(err, "Failed to create tag signature public key")
 			}
+			objectEncoders := make([]protorecord.Built[model_encoding_pb.BinaryEncoderView], 0, len(storeConfiguration.GetObjectEncoders()))
+			for _, encoder := range storeConfiguration.GetObjectEncoders() {
+				objectEncoders = append(objectEncoders, model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
+			}
 			previousExecutionStatsCommonKeyData := (&model_tag_pb.CommonKeyDataBuilder{}).
 				SetSignaturePublicKey(tagSignaturePublicKey).
-				SetReferenceFormat(referenceFormat.ToProto())
-			for _, encoder := range storeConfiguration.GetObjectEncoders() {
-				previousExecutionStatsCommonKeyData.AddObjectEncoders(model_encoding_pb.NewBinaryEncoderBuilderFromProto(encoder).Build())
-			}
-			previousExecutionStatsCommonKeyDataReference, err = object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, protorecord.Marshal(previousExecutionStatsCommonKeyData))
+				SetReferenceFormat(referenceFormat.ToProto()).
+				SetObjectEncoders(protorecord.BuildRepeatedMessage(objectEncoders...))
+			previousExecutionStatsCommonKeyDataReference, err = object.NewLocalReferenceFromData(referenceFormat, object.OutgoingReferencesList[object.LocalReference]{}, util.Must(protorecord.Marshal(previousExecutionStatsCommonKeyData.Build())))
 			if err != nil {
 				return util.StatusWrap(err, "Failed to create common key data for PreviousExecutionStats")
 			}

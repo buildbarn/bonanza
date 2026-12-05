@@ -77,7 +77,7 @@ func newSpillTester(t *testing.T) *spillTester {
 // data. If withChild is set, it refers to an object, causing its
 // height to be greater than that of values that don't.
 func (st *spillTester) newInner(sizeBytes int, withChild bool) model_core.PatchedMessage[protorecord.Built[testmessages_pb.InnerView], model_core.NoopReferenceMetadata] {
-	patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+	patcher := model_core.NewReferencePatcher[model_core.NoopReferenceMetadata]()
 	inner := (&testmessages_pb.InnerBuilder{}).SetData(bytes.Repeat([]byte("x"), sizeBytes))
 	if withChild {
 		child := util.Must(model_core.MarshalAndEncodeDeterministic(
@@ -110,7 +110,7 @@ func (st *spillTester) build(nameSizeBytes int, a, b, c model_core.PatchedMessag
 // toView stores a message in an object, and reads it back.
 func (st *spillTester) toView(m model_core.PatchedMessage[*testmessages_pb.OuterBuilder, model_core.NoopReferenceMetadata]) model_core.Message[testmessages_pb.OuterView, object.LocalReference] {
 	createdObject := util.Must(model_core.MarshalAndEncodeDeterministic(
-		model_core.NewPatchedMessage[protorecord.MessageBuilder](m.Message, m.Patcher),
+		model_core.NewPatchedMessage[protorecord.PayloadBuilder](m.Message, m.Patcher),
 		st.options.ReferenceFormat,
 		st.options.Encoder,
 	))
@@ -281,7 +281,7 @@ func TestBuild(t *testing.T) {
 		outer := st.toView(m)
 		requireLocations(t, outer.Message, spilled, spilled, spilled)
 		require.Equal(t, 2, outer.OutgoingReferences.GetDegree())
-		require.Equal(t, outer.Message.GetB().GetSpilled().GetReference().GetIndex(), outer.Message.GetC().GetSpilled().GetReference().GetIndex())
+		require.Equal(t, util.Must(model_core.GetIndexFromReference(outer.Message.GetB().GetSpilled().GetReference())), util.Must(model_core.GetIndexFromReference(outer.Message.GetC().GetSpilled().GetReference())))
 		require.Equal(t, data(1100), st.getData(outer, testmessages_pb.OuterView.GetA))
 		require.Equal(t, data(100), st.getData(outer, testmessages_pb.OuterView.GetC))
 	})
@@ -299,7 +299,7 @@ func TestBuild(t *testing.T) {
 		outer := st.toView(m)
 		requireLocations(t, outer.Message, spilled, spilled, spilled)
 		require.Equal(t, 2, outer.OutgoingReferences.GetDegree())
-		require.Equal(t, outer.Message.GetA().GetSpilled().GetReference().GetIndex(), outer.Message.GetB().GetSpilled().GetReference().GetIndex())
+		require.Equal(t, util.Must(model_core.GetIndexFromReference(outer.Message.GetA().GetSpilled().GetReference())), util.Must(model_core.GetIndexFromReference(outer.Message.GetB().GetSpilled().GetReference())))
 		require.Equal(t, data(200), st.getData(outer, testmessages_pb.OuterView.GetB))
 		require.Equal(t, data(1100), st.getData(outer, testmessages_pb.OuterView.GetC))
 	})
@@ -313,7 +313,7 @@ func TestBuild(t *testing.T) {
 		spillObjectOfC := func(aSizeBytes int) object.LocalReference {
 			outer := st.toView(util.Must(st.build(5, st.newInner(aSizeBytes, false), st.newInner(200, false), st.newInner(1100, false))))
 			require.Equal(t, 2, outer.OutgoingReferences.GetDegree())
-			return outer.OutgoingReferences.GetOutgoingReference(int(outer.Message.GetC().GetSpilled().GetReference().GetIndex()))
+			return outer.OutgoingReferences.GetOutgoingReference(util.Must(model_core.GetIndexFromReference(outer.Message.GetC().GetSpilled().GetReference())))
 		}
 		require.Equal(t, spillObjectOfC(900), spillObjectOfC(1100))
 	})
@@ -402,11 +402,11 @@ func TestGet(t *testing.T) {
 		// they never refer to other spill objects.
 		st := newSpillTester(t)
 		spillObject := util.Must(model_core.MarshalAndEncodeDeterministic(
-			model_core.NewSimplePatchedMessage[model_core.NoopReferenceMetadata, protorecord.MessageBuilder]((&testmessages_pb.OuterBuilder{}).SetName("spill object")),
+			model_core.NewSimplePatchedMessage[model_core.NoopReferenceMetadata, protorecord.PayloadBuilder]((&testmessages_pb.OuterBuilder{}).SetName("spill object")),
 			st.options.ReferenceFormat,
 			st.options.Encoder,
 		))
-		patcher := model_core.NewReferenceMessagePatcher[model_core.NoopReferenceMetadata]()
+		patcher := model_core.NewReferencePatcher[model_core.NoopReferenceMetadata]()
 		reference := util.Must(patcher.CaptureAndAddDecodableReference(t.Context(), spillObject, st.store))
 		outer := st.toView(model_core.NewPatchedMessage(
 			(&testmessages_pb.OuterBuilder{}).SetA(

@@ -3,11 +3,11 @@ package analysis
 import (
 	"context"
 
-	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	"bonanza.build/pkg/model/evaluation"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 )
@@ -17,31 +17,32 @@ func (baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersValue(ctx cont
 	if !buildSpecification.IsSet() {
 		return PatchedAnalysisEncodersValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.AnalysisEncoders_ValueBuilder{}
-	addViewsWithoutReferences(buildSpecification.Message.GetAnalysisEncoders(), value.AddAnalysisEncoders)
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	value.SetAnalysisEncoders(model_core.Patch(e, model_core.Nested(buildSpecification, buildSpecification.Message.GetAnalysisEncoders())).Merge(patcher))
+	return model_core.NewPatchedMessage(value, patcher), nil
 }
 
 // Readers contains ObjectReaders that can be used to follow
 // references to objects that are created by analysis functions.
 type Readers[TReference any] struct {
-	Args                                   model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetActionDefinition_ArgsNodeView]]
-	ArgsAdd                                model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.Args_AddNodeView]]
+	Args                                   model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.TargetActionDefinition_ArgsNodeView]]
+	ArgsAdd                                model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.Args_AddNodeView]]
 	AspectParameters                       model_parser.MessageObjectReader[TReference, model_starlark_pb.Struct_FieldsView]
-	BuildSettingOverride                   model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.BuildSettingOverrideListView]]
-	ConfiguredTargetAction                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]]
-	ConfiguredTargetOutput                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]]
+	BuildSettingOverride                   model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.BuildSettingOverrideListView]]
+	ConfiguredTargetAction                 model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]]
+	ConfiguredTargetOutput                 model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]]
 	FilesToRunProvider                     model_parser.MessageObjectReader[TReference, model_analysis_pb.FilesToRunProviderView]
-	FilesToRunProviderList                 model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetActionDefinition_FilesToRunProviderNodeView]]
-	MacroExpansionContextEntry             model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.MacroExpansionContextListView]]
-	MacroInstanceEntry                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView]]
-	ModuleExtensionRepoMappingValueMapping model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ModuleExtensionRepoMapping_Value_RepoMappingNodeView]]
-	ModuleExtensionReposValueRepo          model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.ModuleExtensionRepos_Value_RepoNodeView]]
-	PackageValueTarget                     model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetListView]]
+	FilesToRunProviderList                 model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.TargetActionDefinition_FilesToRunProviderNodeView]]
+	MacroExpansionContextEntry             model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.MacroExpansionContextListView]]
+	MacroInstanceEntry                     model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView]]
+	ModuleExtensionRepoMappingValueMapping model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.ModuleExtensionRepoMapping_Value_RepoMappingNodeView]]
+	ModuleExtensionReposValueRepo          model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.ModuleExtensionRepos_Value_RepoNodeView]]
+	PackageValueTarget                     model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.TargetListView]]
 	RegisteredRepoPlatformValue            model_parser.MessageObjectReader[TReference, model_analysis_pb.RegisteredRepoPlatform_ValueView]
 	TargetActionDefinition                 model_parser.MessageObjectReader[TReference, model_analysis_pb.TargetActionDefinitionView]
-	TargetLabel                            model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_analysis_pb.TargetLabelListView]]
-	TestSuiteTest                          model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
+	TargetLabel                            model_parser.MessageObjectReader[TReference, list_pb.ListView[model_analysis_pb.TargetLabelListView]]
+	TestSuiteTest                          model_parser.MessageObjectReader[TReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
 // Encoders contains the encoder that needs to be used to create
@@ -68,14 +69,14 @@ func (c *baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersObject(valu
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.TargetActionDefinition_ArgsNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_analysis_pb.TargetActionDefinition_ArgsNodeView]](),
 				),
 			),
 			ArgsAdd: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.Args_AddNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_analysis_pb.Args_AddNodeView]](),
 				),
 			),
 			AspectParameters: model_parser.LookupParsedObjectReader(
@@ -89,21 +90,21 @@ func (c *baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersObject(valu
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.BuildSettingOverrideListView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_starlark_pb.BuildSettingOverrideListView]](),
 				),
 			),
 			ConfiguredTargetAction: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.ConfiguredTarget_Value_ActionNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_analysis_pb.ConfiguredTarget_Value_ActionNodeView]](),
 				),
 			),
 			ConfiguredTargetOutput: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.ConfiguredTarget_Value_OutputNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_analysis_pb.ConfiguredTarget_Value_OutputNodeView]](),
 				),
 			),
 			FilesToRunProvider: model_parser.LookupParsedObjectReader(
@@ -117,42 +118,42 @@ func (c *baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersObject(valu
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.TargetActionDefinition_FilesToRunProviderNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_analysis_pb.TargetActionDefinition_FilesToRunProviderNodeView]](),
 				),
 			),
 			MacroExpansionContextEntry: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.MacroExpansionContextListView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_starlark_pb.MacroExpansionContextListView]](),
 				),
 			),
 			MacroInstanceEntry: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView]](),
 				),
 			),
 			ModuleExtensionRepoMappingValueMapping: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.ModuleExtensionRepoMapping_Value_RepoMappingNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_analysis_pb.ModuleExtensionRepoMapping_Value_RepoMappingNodeView]](),
 				),
 			),
 			ModuleExtensionReposValueRepo: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.ModuleExtensionRepos_Value_RepoNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_analysis_pb.ModuleExtensionRepos_Value_RepoNodeView]](),
 				),
 			),
 			PackageValueTarget: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.TargetListView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_analysis_pb.TargetListView]](),
 				),
 			),
 			RegisteredRepoPlatformValue: model_parser.LookupParsedObjectReader(
@@ -173,14 +174,14 @@ func (c *baseComputer[TReference, TMetadata]) ComputeAnalysisEncodersObject(valu
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_analysis_pb.TargetLabelListView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_analysis_pb.TargetLabelListView]](),
 				),
 			),
 			TestSuiteTest: model_parser.LookupParsedObjectReader(
 				c.parsedObjectPoolIngester,
 				model_parser.NewChainedObjectParser(
 					encodedObjectParser,
-					model_parser.NewProtoListObjectParser[TReference, model_starlark_pb.TestSuite_TestNodeView](),
+					model_parser.NewProtoObjectParser[TReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]](),
 				),
 			),
 		},

@@ -214,7 +214,11 @@ func (e *depsetChildrenEncoder[TReference, TMetadata]) pushUniqueElement(element
 	defer element.Discard()
 
 	references, _ := element.Patcher.SortAndSetReferences()
-	elementReference, err := object.NewLocalReferenceFromData(e.options.ObjectChunkingParameters.GetReferenceFormat(), references, protorecord.Marshal(element.Message))
+	elementData, err := protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](element.Message))
+	if err != nil {
+		return err
+	}
+	elementReference, err := object.NewLocalReferenceFromData(e.options.ObjectChunkingParameters.GetReferenceFormat(), references, elementData)
 	if err != nil {
 		return err
 	}
@@ -370,7 +374,7 @@ func (d *Depset[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.
 	depset := (&model_starlark_pb.DepsetBuilder{}).
 		SetOrder(d.order).
 		SetIdentifier(d.referenceEqual.identifier)
-	AddListElements(elements.Message, depset.AddElements)
+	depset.SetElements(BuildListElements(elements.Message))
 	return model_core.NewPatchedMessage(depset, elements.Patcher), nil
 }
 
@@ -448,7 +452,7 @@ func (dlc *depsetToListConverter[TReference, TMetadata]) appendChildren(children
 		for encodedElement := range AllListLeafElementsSkippingDuplicateParents(
 			dlc.thread.Context(),
 			dlc.valueDecodingOptions.Readers.ListView,
-			model_core.Nested(v, protorecord.NewRepeatedFromSlice([]model_starlark_pb.ValueListView{v.Message})),
+			model_core.Nested(v, protorecord.NewRepeatedMessageFromSingle(v.Message)),
 			dlc.encodedListsSeen,
 			&errIter,
 		) {

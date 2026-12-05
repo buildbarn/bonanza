@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -49,7 +50,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 	handler := &overrideExtractingModuleDotBazelHandler[TReference, TMetadata]{
 		overrideModules:      &overrideModules,
 		valueEncodingOptions: valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
-		patcher:              model_core.NewReferenceMessagePatcher[TMetadata](),
+		patcher:              model_core.NewReferencePatcher[TMetadata](),
 	}
 	err = c.parseLocalModuleInstanceModuleDotBazel(ctx, rootModuleName.ToModuleInstance(nil), e, handler)
 	if err != nil {
@@ -58,9 +59,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 
 	// Set any overrides coming from a remote location.
 	value := &model_analysis_pb.ModulesWithRemoteOverrides_ValueBuilder{}
-	for _, overrideModule := range overrideModules {
-		value.AddModuleOverrides(overrideModule.Build())
-	}
+	value.SetModuleOverrides(protorecord.BuildAll(overrideModules))
 	return model_core.NewPatchedMessage(value, handler.patcher), nil
 }
 
@@ -72,15 +71,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModulesWithRemoteOverridesV
 type overrideExtractingModuleDotBazelHandler[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	overrideModules      *[]*model_analysis_pb.ModuleOverrideBuilder // Keep them in order for duplication checks and caching.
 	valueEncodingOptions *model_starlark.ValueEncodingOptions[TReference, TMetadata]
-	patcher              *model_core.ReferenceMessagePatcher[TMetadata]
-}
-
-func prefixToUNIXString(stripPrefix path.Parser) (string, error) {
-	p, scopeWalker := path.EmptyBuilder.Join(path.VoidScopeWalker)
-	if err := path.Resolve(stripPrefix, scopeWalker); err != nil {
-		return "", err
-	}
-	return p.GetUNIXString(), nil
+	patcher              *model_core.ReferencePatcher[TMetadata]
 }
 
 func stringersToStrings[E fmt.Stringer, T ~[]E](slice T) []string {
@@ -137,7 +128,7 @@ func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) Multipl
 			SetDefinition(
 				(&model_analysis_pb.ModuleOverride_DefinitionBuilder{}).SetMultipleVersions(
 					(&model_analysis_pb.ModuleOverride_MultipleVersionsBuilder{}).
-						SetVersions(vers).
+						SetVersions(protorecord.BuildRepeatedString(vers...)).
 						SetRegistry(registry).Build(),
 				).Build(),
 			),
@@ -189,8 +180,8 @@ func (h *overrideExtractingModuleDotBazelHandler[TReference, TMetadata]) SingleV
 					(&model_analysis_pb.ModuleOverride_SingleVersionBuilder{}).
 						SetVersion(vers).
 						SetRegistry(registry).
-						SetPatchLabels(stringersToStrings(patchOptions.Patches)).
-						SetPatchCommands(patchOptions.PatchCmds).
+						SetPatchLabels(protorecord.BuildRepeatedString(stringersToStrings(patchOptions.Patches)...)).
+						SetPatchCommands(protorecord.BuildRepeatedString(patchOptions.PatchCmds...)).
 						SetPatchStrip(int64(patchOptions.PatchStrip)).Build(),
 				).Build(),
 			),

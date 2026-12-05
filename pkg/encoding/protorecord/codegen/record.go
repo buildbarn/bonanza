@@ -2,7 +2,6 @@ package codegen
 
 import (
 	"cmp"
-	"encoding/binary"
 	"fmt"
 	"slices"
 
@@ -22,23 +21,12 @@ func MarshalRecord(m protoreflect.Message) ([]byte, error) {
 
 type recordField struct {
 	payload  []byte
-	kind     protorecord.LinkKind
+	layout   protorecord.FieldLayout
 	hasLinks bool
 }
 
 func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 	md := m.Descriptor()
-	// Regular messages cannot hold the indices of links, as
-	// messages that are links or sets of links don't declare any
-	// fields. Marshal these as a link having index zero and an
-	// empty set of links, respectively.
-	switch {
-	case IsLink(md):
-		return binary.LittleEndian.AppendUint32(nil, 0), true, nil
-	case IsLinkSet(md):
-		return nil, false, nil
-	}
-
 	fieldDescriptors := md.Fields()
 	sortedFields := make([]protoreflect.FieldDescriptor, 0, fieldDescriptors.Len())
 	for i := range fieldDescriptors.Len() {
@@ -69,7 +57,7 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 				}
 				elements = append(elements, newRecordElement(element, elementHasLinks))
 			}
-			field = joinRecordElements(elements, protorecord.LinkKindList)
+			field = joinRecordElements(elements, protorecord.FieldLayoutListOfFlaggedElements)
 		case fd.Kind() == protoreflect.MessageKind:
 			if !m.Has(fd) {
 				continue
@@ -80,10 +68,8 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 			}
 			field.payload = payload
 			field.hasLinks = hasLinks
-			if IsLinkSet(fd.Message()) {
-				field.kind = protorecord.LinkSetKind(len(payload))
-			} else if hasLinks {
-				field.kind = protorecord.LinkKindSingle
+			if hasLinks {
+				field.layout = protorecord.FieldLayoutLinkOrMessageWithLinks
 			}
 		case fd.IsList():
 			list := m.Get(fd).List()
@@ -112,7 +98,7 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 		if field.hasLinks {
 			containsLinks = true
 		}
-		mask |= protorecord.RecordFieldBit(protorecord.Number(fd.Number()))
+		mask |= protorecord.RecordFieldBit(protorecord.FieldNumber(fd.Number()))
 		fields = append(fields, field)
 	}
 	return appendRecordFields(nil, mask, fields), containsLinks, nil
@@ -120,23 +106,37 @@ func marshalRecordMessage(m protoreflect.Message) ([]byte, bool, error) {
 
 func newRecordElement(payload []byte, hasLinks bool) recordField {
 	if hasLinks {
-		return recordField{payload: payload, kind: protorecord.LinkKindSingle, hasLinks: true}
+		return recordField{payload: payload, layout: protorecord.FieldLayoutLinkOrMessageWithLinks, hasLinks: true}
 	}
 	return recordField{payload: payload}
 }
 
 // joinRecordElements creates the payload of a repeated field. A single
-// element is stored as if the field were singular. Multiple elements
-// are stored in the list layout.
-func joinRecordElements(elements []recordField, kind protorecord.LinkKind) recordField {
+// element is stored as if the field were singular. Multiple links are
+// stored in the packed layout, while other elements are stored in the
+// list layout.
+func joinRecordElements(elements []recordField, layout protorecord.FieldLayout) recordField {
 	if len(elements) == 1 {
 		return elements[0]
 	}
 	sizes := make([]int, 0, len(elements))
 	hasLinks := false
+	allLinks := true
 	for _, element := range elements {
 		sizes = append(sizes, len(element.payload))
 		hasLinks = hasLinks || element.hasLinks
+		allLinks = allLinks && element.hasLinks && len(element.payload) == protorecord.LinkSizeBytes
+	}
+	if allLinks {
+		payload := protorecord.AppendPackedHeader(nil, len(elements), protorecord.LinkSizeBytes, true)
+		for _, element := range elements {
+			payload = append(payload, element.payload...)
+		}
+		return recordField{
+			hasLinks: true,
+			payload:  payload,
+			layout:   protorecord.FieldLayoutPackedScalarsOrLinks,
+		}
 	}
 	return recordField{
 		hasLinks: hasLinks,
@@ -146,27 +146,35 @@ func joinRecordElements(elements []recordField, kind protorecord.LinkKind) recor
 			func(i int) bool { return elements[i].hasLinks },
 			func(dst []byte, i int) []byte { return append(dst, elements[i].payload...) },
 		),
-		kind: kind,
+		layout: layout,
 	}
 }
 
 func appendRecordFields(dst []byte, mask uint64, fields []recordField) []byte {
 	sizes := make([]int, 0, len(fields))
-	kinds := make([]protorecord.LinkKind, 0, len(fields))
+	layouts := make([]protorecord.FieldLayout, 0, len(fields))
 	for _, field := range fields {
 		sizes = append(sizes, len(field.payload))
-		kinds = append(kinds, field.kind)
+		layouts = append(layouts, field.layout)
 	}
-	return protorecord.AppendRecord(dst, mask, sizes, kinds, func(dst []byte, i int) []byte {
+	return protorecord.AppendRecord(dst, mask, sizes, layouts, func(dst []byte, i int) []byte {
 		return append(dst, fields[i].payload...)
 	})
 }
 
 // marshalRecordRepeatedScalar creates the payload of a repeated scalar
-// field. Strings and bytes are stored in the list layout, while other
-// types are stored in the packed layout.
+// field. Strings and bytes are stored in the list layout, booleans are
+// stored as a bitmask, while other types are stored in the packed
+// layout.
 func marshalRecordRepeatedScalar(fd protoreflect.FieldDescriptor, values []protoreflect.Value) (recordField, error) {
 	kind := fd.Kind()
+	if kind == protoreflect.BoolKind {
+		bools := make([]bool, 0, len(values))
+		for _, value := range values {
+			bools = append(bools, value.Bool())
+		}
+		return recordField{payload: protorecord.AppendBitmask(nil, bools)}, nil
+	}
 	if len(values) == 1 {
 		payload, err := appendRecordScalar(nil, kind, values[0])
 		return recordField{payload: payload}, err
@@ -180,60 +188,30 @@ func marshalRecordRepeatedScalar(fd protoreflect.FieldDescriptor, values []proto
 			}
 			elements = append(elements, recordField{payload: payload})
 		}
-		return joinRecordElements(elements, protorecord.LinkKindList), nil
+		return joinRecordElements(elements, protorecord.FieldLayoutListOfFlaggedElements), nil
 	}
 
 	// Determine the width of the values in the packed layout.
-	width, fixed := fixedScalarSizeBytes(kind)
-	if !fixed {
-		for _, value := range values {
-			width = max(width, packedScalarSizeBytes(kind, value))
-		}
+	// Values take at least one byte.
+	width := 1
+	for _, value := range values {
+		width = max(width, packedScalarSizeBytes(kind, value))
 	}
 	payload := protorecord.AppendPackedHeader(nil, len(values), width, false)
 	for _, value := range values {
 		switch kind {
-		case protoreflect.BoolKind:
-			payload = protorecord.AppendPaddedUint(payload, uint64(protorecord.SizeBool(value.Bool())), width)
-		case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Int64Kind, protoreflect.Sint64Kind:
+		case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind,
+			protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind:
 			payload = protorecord.AppendPaddedInt(payload, value.Int(), width)
 		case protoreflect.EnumKind:
 			payload = protorecord.AppendPaddedInt(payload, int64(value.Enum()), width)
-		case protoreflect.Uint32Kind, protoreflect.Uint64Kind:
+		case protoreflect.Uint32Kind, protoreflect.Fixed32Kind, protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
 			payload = protorecord.AppendPaddedUint(payload, value.Uint(), width)
 		case protoreflect.FloatKind, protoreflect.DoubleKind:
 			payload = protorecord.AppendPaddedFloat(payload, recordFloatValue(kind, value), width)
-		default:
-			payload = protorecord.AppendPaddedUint(payload, fixedScalarBits(kind, value), width)
 		}
 	}
-	return recordField{payload: payload, kind: protorecord.LinkKindPacked}, nil
-}
-
-func fixedScalarSizeBytes(kind protoreflect.Kind) (int, bool) {
-	switch kind {
-	case protoreflect.Fixed32Kind, protoreflect.Sfixed32Kind:
-		return 4, true
-	case protoreflect.Fixed64Kind, protoreflect.Sfixed64Kind:
-		return 8, true
-	default:
-		return 0, false
-	}
-}
-
-func fixedScalarBits(kind protoreflect.Kind, value protoreflect.Value) uint64 {
-	switch kind {
-	case protoreflect.Fixed32Kind:
-		return value.Uint()
-	case protoreflect.Sfixed32Kind:
-		return uint64(uint32(value.Int()))
-	case protoreflect.Fixed64Kind:
-		return value.Uint()
-	case protoreflect.Sfixed64Kind:
-		return uint64(value.Int())
-	default:
-		panic("not a fixed size kind")
-	}
+	return recordField{payload: payload, layout: protorecord.FieldLayoutPackedScalarsOrLinks}, nil
 }
 
 // recordFloatValue returns the value of a floating point field in the
@@ -248,11 +226,9 @@ func recordFloatValue(kind protoreflect.Kind, value protoreflect.Value) float64 
 
 func packedScalarSizeBytes(kind protoreflect.Kind, value protoreflect.Value) int {
 	switch kind {
-	case protoreflect.BoolKind:
-		return protorecord.SizeBool(value.Bool())
 	case protoreflect.EnumKind:
 		return protorecord.SizeInt(int64(value.Enum()))
-	case protoreflect.Uint32Kind, protoreflect.Uint64Kind:
+	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind, protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
 		return protorecord.SizeUint(value.Uint())
 	case protoreflect.FloatKind, protoreflect.DoubleKind:
 		return protorecord.SizeFloat(recordFloatValue(kind, value))
@@ -265,18 +241,15 @@ func appendRecordScalar(dst []byte, kind protoreflect.Kind, value protoreflect.V
 	switch kind {
 	case protoreflect.BoolKind:
 		return protorecord.AppendBool(dst, value.Bool()), nil
-	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Int64Kind, protoreflect.Sint64Kind:
+	case protoreflect.Int32Kind, protoreflect.Sint32Kind, protoreflect.Sfixed32Kind,
+		protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind:
 		return protorecord.AppendInt(dst, value.Int()), nil
 	case protoreflect.EnumKind:
 		return protorecord.AppendInt(dst, int64(value.Enum())), nil
-	case protoreflect.Uint32Kind, protoreflect.Uint64Kind:
+	case protoreflect.Uint32Kind, protoreflect.Fixed32Kind, protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
 		return protorecord.AppendUint(dst, value.Uint()), nil
 	case protoreflect.FloatKind, protoreflect.DoubleKind:
 		return protorecord.AppendFloat(dst, recordFloatValue(kind, value)), nil
-	case protoreflect.Fixed32Kind, protoreflect.Sfixed32Kind,
-		protoreflect.Fixed64Kind, protoreflect.Sfixed64Kind:
-		sizeBytes, _ := fixedScalarSizeBytes(kind)
-		return protorecord.AppendFixed(dst, fixedScalarBits(kind, value), sizeBytes), nil
 	case protoreflect.StringKind:
 		return append(dst, value.String()...), nil
 	case protoreflect.BytesKind:

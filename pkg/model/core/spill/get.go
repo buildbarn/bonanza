@@ -24,8 +24,8 @@ import (
 // contain messages of the same type as the one containing the field,
 // the same getter is used for both, and a single reader suffices.
 func Get[
-	TOuterView messagetype.MessageView[TOuterView],
-	TInnerView messagetype.MessageView[TInnerView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TInnerView messagetype.TemplateArgument[TInnerView],
 	TReference any,
 ](
 	ctx context.Context,
@@ -61,18 +61,18 @@ func Get[
 // the list, it returns its elements. If the field is not set, an empty
 // list of elements is returned.
 func GetList[
-	TOuterView messagetype.MessageView[TOuterView],
-	TElementView messagetype.MessageView[TElementView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
+	TElementView messagetype.TemplateArgument[TElementView],
 	TReference any,
 ](
 	ctx context.Context,
 	reader model_parser.MessageObjectReader[TReference, TOuterView],
 	outer model_core.Message[TOuterView, TReference],
 	getField func(TOuterView) model_core_spill_pb.SpillableListView[TOuterView, TElementView],
-) (model_core.Message[protorecord.Repeated[TElementView], TReference], error) {
+) (model_core.Message[protorecord.RepeatedMessage[TElementView], TReference], error) {
 	list, err := Get(ctx, reader, outer, getField)
 	if err != nil {
-		return model_core.Message[protorecord.Repeated[TElementView], TReference]{}, err
+		return model_core.Message[protorecord.RepeatedMessage[TElementView], TReference]{}, err
 	}
 	return model_core.Nested(list, list.Message.GetElements()), nil
 }

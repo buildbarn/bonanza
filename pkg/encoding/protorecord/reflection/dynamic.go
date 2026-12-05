@@ -10,22 +10,18 @@ import (
 )
 
 // messageEncoding indicates how a message is stored. Messages that are
-// links or sets of links are not stored as records, but have an
-// encoding of their own.
+// links are not stored as records, but have an encoding of their own.
 type messageEncoding int
 
 const (
 	messageEncodingRecord messageEncoding = iota
 	messageEncodingLink
-	messageEncodingLinkSet
 )
 
 func getMessageEncoding(descriptor MessageDescriptor) messageEncoding {
 	switch {
 	case descriptor.IsLink():
 		return messageEncodingLink
-	case descriptor.IsLinkSet():
-		return messageEncodingLinkSet
 	default:
 		return messageEncodingRecord
 	}
@@ -45,7 +41,7 @@ func getMessageEncoding(descriptor MessageDescriptor) messageEncoding {
 // of each oneof is set, and whether the keys of maps are sorted).
 type DynamicMessage struct {
 	descriptor MessageDescriptor
-	b          []byte
+	region     protorecord.Region
 }
 
 // ParseDynamicMessage validates a marshaled message of a given type,
@@ -53,27 +49,32 @@ type DynamicMessage struct {
 // message must have an index below linkTableSize, which is the number
 // of entries in the table that links refer to.
 func ParseDynamicMessage(descriptor MessageDescriptor, b []byte, linkTableSize int) (DynamicMessage, error) {
-	if err := validateDynamicMessage(descriptor, b, protorecord.DefaultMaximumDepth, linkTableSize); err != nil {
+	r, err := protorecord.NewRegion(b)
+	if err != nil {
 		return DynamicMessage{}, err
 	}
-	if b == nil {
-		// Ensure that IsSet() returns true for empty messages.
-		b = []byte{}
-	}
-	return DynamicMessage{descriptor: descriptor, b: b}, nil
+	return ParseDynamicMessageFromRegion(descriptor, r, linkTableSize)
 }
 
-func validateDynamicMessage(descriptor MessageDescriptor, b []byte, maximumDepth, linkTableSize int) error {
+// ParseDynamicMessageFromRegion is identical to ParseDynamicMessage(),
+// except that the message is contained in a region of a buffer. This
+// permits parsing multiple messages contained in the same object,
+// while letting them share a single buffer.
+func ParseDynamicMessageFromRegion(descriptor MessageDescriptor, r protorecord.Region, linkTableSize int) (DynamicMessage, error) {
+	if err := validateDynamicMessage(descriptor, r, protorecord.DefaultMaximumDepth, linkTableSize); err != nil {
+		return DynamicMessage{}, err
+	}
+	return DynamicMessage{descriptor: descriptor, region: r}, nil
+}
+
+func validateDynamicMessage(descriptor MessageDescriptor, region protorecord.Region, maximumDepth, linkTableSize int) error {
+	if getMessageEncoding(descriptor) == messageEncodingLink {
+		return protorecord.ValidateLinkIndex(region.Raw(), linkTableSize)
+	}
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	switch getMessageEncoding(descriptor) {
-	case messageEncodingLink:
-		return protorecord.ValidateLinkIndex(b, linkTableSize)
-	case messageEncodingLinkSet:
-		return protorecord.ValidateLinkSet(b, linkTableSize)
-	}
-	r, err := protorecord.ParseRecord(b)
+	r, err := protorecord.ParseRecord(region)
 	if err != nil {
 		return err
 	}
@@ -83,32 +84,28 @@ func validateDynamicMessage(descriptor MessageDescriptor, b []byte, maximumDepth
 			// Unknown fields can only be validated to the
 			// extent needed to locate the links contained
 			// in them.
-			if err := protorecord.ValidateLinksOfKind(field.Payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 			continue
 		}
-		if err := validateDynamicField(fd, field.Payload, field.LinkKind, maximumDepth, linkTableSize); err != nil {
+		if err := validateDynamicField(fd, field.Region, field.Layout, maximumDepth, linkTableSize); err != nil {
 			return protorecord.FieldError(descriptor.FullName(), fd.JSONName(), err)
 		}
 	}
 	return nil
 }
 
-func validateDynamicField(fd FieldDescriptor, payload []byte, kind protorecord.LinkKind, maximumDepth, linkTableSize int) error {
+func validateDynamicField(fd FieldDescriptor, payload protorecord.Region, layout protorecord.FieldLayout, maximumDepth, linkTableSize int) error {
 	switch fd.Kind() {
 	case MessageKind:
 		message := fd.Message()
-		if message.IsLinkSet() {
-			if err := protorecord.ValidateLinkSet(payload, linkTableSize); err != nil {
-				return err
-			}
-			if expectedKind := protorecord.LinkSetKind(len(payload)); kind != expectedKind {
-				return protorecord.LinkKindError(kind, expectedKind)
-			}
-			return nil
+		if getMessageEncoding(message) == messageEncodingLink {
+			// Links are stored as plain indices, which
+			// don't count as a level of nesting.
+			return protorecord.ValidateLinkField(payload, layout, linkTableSize)
 		}
-		return protorecord.ValidateFieldElements(payload, kind, func(_ int, element []byte, flagged bool) error {
+		return protorecord.ValidateFieldElements(payload, layout, func(_ int, element protorecord.Region, flagged bool) error {
 			if err := validateDynamicMessage(message, element, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
@@ -119,26 +116,27 @@ func validateDynamicField(fd FieldDescriptor, payload []byte, kind protorecord.L
 		})
 	case StringKind, BytesKind:
 		isString := fd.Kind() == StringKind
-		return protorecord.ValidateFieldElements(payload, kind, func(_ int, element []byte, flagged bool) error {
+		return protorecord.ValidateFieldElements(payload, layout, func(_ int, element protorecord.Region, flagged bool) error {
 			if flagged {
 				return protorecord.ErrLinkFlagMismatch
 			}
 			if isString {
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}
 			return nil
 		})
+	case BoolKind:
+		return protorecord.ValidateBoolField(payload.Raw(), layout)
 	default:
 		validateSingle, validatePacked, width, err := dynamicScalarValidators(fd.Kind())
 		if err != nil {
 			return err
 		}
-		return protorecord.ValidatePackedField(payload, kind, width, validateSingle, validatePacked)
+		return protorecord.ValidatePackedField(payload.Raw(), layout, width, validateSingle, validatePacked)
 	}
 }
 
 func dynamicScalarValidators(kind Kind) (validateSingle, validatePacked func([]byte) error, width protorecord.PackedWidth, err error) {
-	noValidation := func([]byte) error { return nil }
 	signed := func(bitSize int) (func([]byte) error, func([]byte) error, protorecord.PackedWidth, error) {
 		return func(b []byte) error { return protorecord.ValidateInt(b, bitSize) },
 			func(b []byte) error { return protorecord.ValidatePackedInt(b, bitSize) },
@@ -149,17 +147,12 @@ func dynamicScalarValidators(kind Kind) (validateSingle, validatePacked func([]b
 			func(b []byte) error { return protorecord.ValidatePackedUint(b, bitSize) },
 			protorecord.PackedWidthInteger, nil
 	}
-	fixed := func(sizeBytes int) (func([]byte) error, func([]byte) error, protorecord.PackedWidth, error) {
-		return func(b []byte) error { return protorecord.ValidateFixed(b, sizeBytes) }, noValidation, protorecord.PackedWidth(sizeBytes), nil
-	}
 	float := func(bitSize int) (func([]byte) error, func([]byte) error, protorecord.PackedWidth, error) {
 		return func(b []byte) error { return protorecord.ValidateFloat(b, bitSize) },
 			func(b []byte) error { return protorecord.ValidatePackedFloat(b, bitSize) },
 			protorecord.PackedWidthFloat, nil
 	}
 	switch kind {
-	case BoolKind:
-		return protorecord.ValidateBool, func(b []byte) error { return protorecord.ValidatePackedUint(b, 1) }, protorecord.PackedWidthInteger, nil
 	case Int32Kind, Sint32Kind, EnumKind:
 		return signed(32)
 	case Int64Kind, Sint64Kind:
@@ -168,10 +161,6 @@ func dynamicScalarValidators(kind Kind) (validateSingle, validatePacked func([]b
 		return unsigned(32)
 	case Uint64Kind:
 		return unsigned(64)
-	case Fixed32Kind, Sfixed32Kind:
-		return fixed(4)
-	case Fixed64Kind, Sfixed64Kind:
-		return fixed(8)
 	case FloatKind:
 		return float(32)
 	case DoubleKind:
@@ -185,31 +174,36 @@ func dynamicScalarValidators(kind Kind) (validateSingle, validatePacked func([]b
 // links. This matches the behavior of the views generated by
 // protoc-gen-go-view, in that links contained in unknown fields of
 // messages whose schema does not permit links are not accounted for.
-func dynamicMessageHasLinks(descriptor MessageDescriptor, b []byte) bool {
+func dynamicMessageHasLinks(descriptor MessageDescriptor, r protorecord.Region) bool {
 	// Messages of any type may contain links in fields that are
 	// unknown to the schema, so the contents of the message need
 	// to be inspected.
 	switch getMessageEncoding(descriptor) {
-	case messageEncodingLink, messageEncodingLinkSet:
-		return len(b) > 0
+	case messageEncodingLink:
+		return len(r.Raw()) > 0
 	default:
-		return protorecord.RecordHasLinks(b)
+		return protorecord.RecordHasLinks(r)
 	}
 }
 
 // IsSet returns whether the DynamicMessage refers to a message.
-func (m DynamicMessage) IsSet() bool { return m.b != nil }
+func (m DynamicMessage) IsSet() bool { return m.region.IsSet() }
 
 // Descriptor returns the type of the message.
 func (m DynamicMessage) Descriptor() MessageDescriptor { return m.descriptor }
 
 // Raw returns the marshaled message.
-func (m DynamicMessage) Raw() []byte { return m.b }
+func (m DynamicMessage) Raw() []byte { return m.region.Raw() }
+
+// Region returns the region of the buffer that holds the message. It
+// can be used to parse the message using a view, which performs any
+// validation that DynamicMessage does not.
+func (m DynamicMessage) Region() protorecord.Region { return m.region }
 
 // ContainsLinks returns whether the message contains links to other
 // objects.
 func (m DynamicMessage) ContainsLinks() bool {
-	return dynamicMessageHasLinks(m.descriptor, m.b)
+	return dynamicMessageHasLinks(m.descriptor, m.region)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -217,42 +211,32 @@ func (m DynamicMessage) ContainsLinks() bool {
 func (m DynamicMessage) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
 	switch getMessageEncoding(m.descriptor) {
 	case messageEncodingLink:
-		if len(m.b) == protorecord.LinkSizeBytes {
-			dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: binary.LittleEndian.Uint32(m.b)})
+		if b := m.region.Raw(); len(b) == protorecord.LinkSizeBytes {
+			dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: int(binary.LittleEndian.Uint32(b))})
 		}
 		return dst
-	case messageEncodingLinkSet:
-		return protorecord.AppendLinkSetSlots(dst, m.b, offset)
 	default:
-		return protorecord.AppendRecordLinkSlots(dst, m.b, offset)
+		return protorecord.AppendRecordLinkSlots(dst, m.region, offset)
 	}
 }
 
 // LinkIndex returns the index of a message that is a link. For messages
 // of other types, zero is returned.
 func (m DynamicMessage) LinkIndex() uint32 {
-	if getMessageEncoding(m.descriptor) != messageEncodingLink || len(m.b) != protorecord.LinkSizeBytes {
+	b := m.region.Raw()
+	if getMessageEncoding(m.descriptor) != messageEncodingLink || len(b) != protorecord.LinkSizeBytes {
 		return 0
 	}
-	return binary.LittleEndian.Uint32(m.b)
+	return binary.LittleEndian.Uint32(b)
 }
 
-// LinkIndices returns the indices of a message that is a set of links.
-// For messages of other types, nil is returned.
-func (m DynamicMessage) LinkIndices() []uint32 {
-	if getMessageEncoding(m.descriptor) != messageEncodingLinkSet {
-		return nil
-	}
-	return protorecord.GetLinkSetIndices(m.b)
-}
-
-// getField returns the payload and link kind of a field. Messages that
-// are links or sets of links don't have any fields.
-func (m DynamicMessage) getField(fd FieldDescriptor) ([]byte, protorecord.LinkKind, bool) {
+// getField returns the payload and field layout of a field. Messages that
+// are links don't have any fields.
+func (m DynamicMessage) getField(fd FieldDescriptor) (protorecord.Region, protorecord.FieldLayout, bool) {
 	if getMessageEncoding(m.descriptor) != messageEncodingRecord {
-		return nil, protorecord.LinkKindNone, false
+		return protorecord.Region{}, protorecord.FieldLayoutValueWithoutLinks, false
 	}
-	return protorecord.GetRecordFieldOfKind(m.b, fd.Number())
+	return protorecord.GetRecordFieldWithLayout(m.region, fd.Number())
 }
 
 // Has returns whether a field is present in the message.
@@ -268,7 +252,7 @@ func (m DynamicMessage) Fields() iter.Seq[FieldDescriptor] {
 		if getMessageEncoding(m.descriptor) != messageEncodingRecord {
 			return
 		}
-		for num := range protorecord.RecordFieldNumbers(m.b) {
+		for num := range protorecord.RecordFieldNumbers(m.region) {
 			if fd, ok := m.descriptor.FieldByNumber(num); ok {
 				if !yield(fd) {
 					return
@@ -294,36 +278,43 @@ func (m DynamicMessage) Get(fd FieldDescriptor) DynamicValue {
 // a list containing zero or one values is returned. Maps are returned
 // as lists of entries.
 func (m DynamicMessage) GetList(fd FieldDescriptor) DynamicList {
-	payload, kind, ok := m.getField(fd)
+	payload, layout, ok := m.getField(fd)
 	if !ok {
 		return DynamicList{field: fd}
 	}
-	switch kind {
-	case protorecord.LinkKindList:
+	switch layout {
+	case protorecord.FieldLayoutListOfFlaggedElements:
 		l := protorecord.NewValidatedList(payload)
 		return DynamicList{field: fd, list: l, count: l.Len()}
-	case protorecord.LinkKindPacked:
+	case protorecord.FieldLayoutPackedScalarsOrLinks:
 		if fd.Kind() == MessageKind {
-			// Messages are never stored in the packed
-			// layout. This is a single set of links, which
-			// may be encoded as a packed list of indices.
-			return DynamicList{field: fd, single: payload, count: 1}
+			// Fields holding two or more links store them
+			// in the packed layout.
+			l := protorecord.NewValidatedPackedLinks(payload)
+			return DynamicList{field: fd, links: l, count: l.Len()}
 		}
-		p := protorecord.NewValidatedPacked(payload)
+		p := protorecord.NewValidatedPackedList(payload)
 		return DynamicList{field: fd, packed: p, count: p.Len()}
-	default:
-		return DynamicList{field: fd, single: payload, count: 1}
 	}
+	if fd.Kind() == BoolKind {
+		// Bool fields store their values as a bitmask.
+		b := payload.Raw()
+		return DynamicList{field: fd, bitmask: b, count: protorecord.BitmaskLen(b)}
+	}
+	return DynamicList{field: fd, single: payload, count: 1}
 }
 
 // DynamicList provides access to the values of a repeated field of a
 // DynamicMessage.
 type DynamicList struct {
 	field  FieldDescriptor
-	single []byte
+	single protorecord.Region
 	list   protorecord.List
-	packed protorecord.Packed
-	count  int
+	packed protorecord.PackedList
+	links  protorecord.PackedLinks
+	// Values of bool fields, stored as a bitmask.
+	bitmask []byte
+	count   int
 }
 
 // Len returns the number of values contained in the list.
@@ -331,16 +322,23 @@ func (l DynamicList) Len() int { return l.count }
 
 // At returns the value at a given index.
 func (l DynamicList) At(index int) DynamicValue {
-	var payload []byte
 	switch {
 	case l.list.Len() > 0:
-		payload = l.list.At(index)
+		return newDynamicValue(l.field, l.list.At(index))
 	case l.packed.Len() > 0:
-		payload = l.packed.At(index)
+		// Packed lists only hold scalar values, which don't
+		// need a region.
+		return DynamicValue{field: l.field, payload: l.packed.At(index)}
+	case l.links.Len() > 0:
+		return newDynamicValue(l.field, l.links.At(index))
+	case l.bitmask != nil:
+		if index < 0 || index >= l.count {
+			panic(fmt.Sprintf("index %d out of range with length %d", index, l.count))
+		}
+		return DynamicValue{field: l.field, payload: protorecord.AppendBool(nil, protorecord.BitmaskAt(l.bitmask, index))}
 	default:
-		payload = l.single
+		return newDynamicValue(l.field, l.single)
 	}
-	return DynamicValue{field: l.field, payload: payload, present: true}
 }
 
 // All returns all values contained in the list.
@@ -352,39 +350,26 @@ func (l DynamicList) All() iter.Seq[DynamicValue] {
 // method to call to obtain the value depends on the kind of the field.
 type DynamicValue struct {
 	field   FieldDescriptor
+	region  protorecord.Region
 	payload []byte
-	present bool
+}
+
+func newDynamicValue(field FieldDescriptor, region protorecord.Region) DynamicValue {
+	return DynamicValue{field: field, region: region, payload: region.Raw()}
 }
 
 // Field returns the field to which the value belongs.
 func (v DynamicValue) Field() FieldDescriptor { return v.field }
 
 // Bool returns the value of a field of kind BoolKind.
-func (v DynamicValue) Bool() bool { return protorecord.DecodeUint(v.payload) != 0 }
+func (v DynamicValue) Bool() bool { return protorecord.DecodeLastBool(v.payload) }
 
 // Int returns the value of a field of kind Int32Kind, Sint32Kind,
-// Int64Kind, Sint64Kind, Sfixed32Kind or Sfixed64Kind.
-func (v DynamicValue) Int() int64 {
-	switch v.field.Kind() {
-	case Sfixed32Kind:
-		return int64(int32(uint32(protorecord.DecodeFixed(v.payload))))
-	case Sfixed64Kind:
-		return int64(protorecord.DecodeFixed(v.payload))
-	default:
-		return protorecord.DecodeInt(v.payload)
-	}
-}
+// Int64Kind or Sint64Kind.
+func (v DynamicValue) Int() int64 { return protorecord.DecodeInt(v.payload) }
 
-// Uint returns the value of a field of kind Uint32Kind, Uint64Kind,
-// Fixed32Kind or Fixed64Kind.
-func (v DynamicValue) Uint() uint64 {
-	switch v.field.Kind() {
-	case Fixed32Kind, Fixed64Kind:
-		return protorecord.DecodeFixed(v.payload)
-	default:
-		return protorecord.DecodeUint(v.payload)
-	}
-}
+// Uint returns the value of a field of kind Uint32Kind or Uint64Kind.
+func (v DynamicValue) Uint() uint64 { return protorecord.DecodeUint(v.payload) }
 
 // Float returns the value of a field of kind FloatKind or DoubleKind.
 func (v DynamicValue) Float() float64 {
@@ -406,22 +391,14 @@ func (v DynamicValue) Enum() int32 { return int32(protorecord.DecodeInt(v.payloa
 // Message returns the value of a field of kind MessageKind. If the
 // field is absent, the returned message is not set.
 func (v DynamicValue) Message() DynamicMessage {
-	m := DynamicMessage{descriptor: v.field.Message()}
-	if v.present {
-		// Ensure that empty messages that are present are
-		// distinguishable from absent ones.
-		m.b = v.payload
-		if m.b == nil {
-			m.b = []byte{}
-		}
-	}
-	return m
+	return DynamicMessage{descriptor: v.field.Message(), region: v.region}
 }
 
-// RawView is implemented by the views generated by protoc-gen-go-view,
-// providing access to the marshaled message.
-type RawView interface {
-	Raw() []byte
+// RegionView is implemented by the views generated by
+// protoc-gen-go-view, providing access to the region of the buffer
+// that holds the message.
+type RegionView interface {
+	Region() protorecord.Region
 }
 
 // DynamicMessageFromView provides access to a message that was
@@ -429,10 +406,10 @@ type RawView interface {
 // processed in a generic way. The descriptor of the message is looked
 // up in the registry by the full name of the message type. As views are
 // validated, the message is not validated again.
-func (r *Registry) DynamicMessageFromView(messageName string, view RawView) (DynamicMessage, error) {
+func (r *Registry) DynamicMessageFromView(messageName string, view RegionView) (DynamicMessage, error) {
 	descriptor, ok := r.FindMessageByName(messageName)
 	if !ok {
 		return DynamicMessage{}, fmt.Errorf("message type %s is not part of the registry", messageName)
 	}
-	return DynamicMessage{descriptor: descriptor, b: view.Raw()}, nil
+	return DynamicMessage{descriptor: descriptor, region: view.Region()}, nil
 }

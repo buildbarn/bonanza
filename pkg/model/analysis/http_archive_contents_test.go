@@ -11,16 +11,19 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	model_analysis "bonanza.build/pkg/model/analysis"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_evaluation_pb "bonanza.build/pkg/proto/model/evaluation"
 	model_fetch_pb "bonanza.build/pkg/proto/model/fetch"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/buildbarn/go-cdc"
 	"github.com/stretchr/testify/require"
 	"github.com/ulikunitz/xz"
@@ -94,7 +97,7 @@ func testRandomData(sizeBytes int) string {
 
 func testFetchOptions() *model_analysis_pb.HttpFetchOptionsBuilder {
 	return (&model_analysis_pb.HttpFetchOptionsBuilder{}).SetTarget(
-		(&model_fetch_pb.TargetBuilder{}).AddUrls("https://example.com/archive").Build(),
+		(&model_fetch_pb.TargetBuilder{}).SetUrls(protorecord.BuildRepeatedString("https://example.com/archive")).Build(),
 	)
 }
 
@@ -134,7 +137,7 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 		eqKey((&model_analysis_pb.HttpFileContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build())),
 	).Return(testMessageBuilderView[model_analysis_pb.HttpFileContents_ValueView](model_core.Nested(archiveContentsMessage, (&model_analysis_pb.HttpFileContents_ValueBuilder{}).
 		SetExists((&model_fetch_pb.Result_SuccessBuilder{}).
-			SetContents(protorecord.EmbedVerbatim(archiveContentsMessage.Message)).Build()))))
+			SetContents(protorecordtest.EmbedWithSameLinks(archiveContentsMessage.Message)).Build()))))
 	e.EXPECT().CaptureCreatedObject(gomock.Any(), gomock.Any()).
 		DoAndReturn(capturer.CaptureCreatedObject).AnyTimes()
 	e.EXPECT().CaptureExistingObject(gomock.Any()).
@@ -145,7 +148,7 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 	var result httpArchiveContentsResult
 	e.EXPECT().ReportHTTPArchiveContentsProgress(gomock.Any()).
 		Do(func(progress *model_analysis_pb.HttpArchiveContents_ProgressBuilder) {
-			data := protorecord.Marshal(progress)
+			data := util.Must(protorecord.Marshal(progress.Build()))
 			view, err := protorecord.Parse[model_analysis_pb.HttpArchiveContents_ProgressView](data, protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
 			result.progress = append(result.progress, view)
@@ -171,13 +174,13 @@ func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *t
 
 	directoryReader := model_parser.LookupParsedObjectReader(
 		bct.parsedObjectPoolIngester,
-		model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
+		model_parser.NewProtoObjectParser[model_core.CreatedObjectTree, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 	)
 	fileReader := bct.newFileReader()
 	contents := map[string]string{}
 
-	var walk func(prefix string, directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
-	walk = func(prefix string, directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
+	var walk func(prefix string, directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
+	walk = func(prefix string, directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
 		var errIter error
 		for node := range model_filesystem.DirectoryAllNodes(ctx, directoryReader, directory, &errIter) {
 			name := prefix + node.Message.GetName()

@@ -175,7 +175,7 @@ func (icf *objectBackedInitialContentsFetcher) FetchContents(fileReadMonitorFact
 // hierarchy, skipping parts of the hierarchy that have not been
 // modified.
 type ApplyGetRawDirectory struct {
-	RawDirectory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], object.LocalReference]
+	RawDirectory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], object.LocalReference]
 	Err          error
 }
 

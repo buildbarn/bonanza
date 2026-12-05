@@ -13,65 +13,61 @@ type AnnotationView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (AnnotationView) FromValidatedMessage(m protorecord.Message) AnnotationView {
-	return AnnotationView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (AnnotationView) FromValidatedRegion(r protorecord.Region) AnnotationView {
+	return AnnotationView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.encoding.protorecord.testmessages.Annotation. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (AnnotationView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Annotation").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Annotation").Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Annotation,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Annotation
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v AnnotationView) Parse(b []byte, maximumDepth, linkTableSize int) (AnnotationView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v AnnotationView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (AnnotationView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return AnnotationView{}, err
 	}
-	return AnnotationView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return AnnotationView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Annotation.
-func (AnnotationView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (AnnotationView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Annotation", "text", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Annotation", "text", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -81,28 +77,27 @@ func (AnnotationView) validate(b []byte, maximumDepth, linkTableSize int) error 
 
 // GetText returns the value of field text.
 func (v AnnotationView) GetText() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return protorecord.StringFromBytes(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v AnnotationView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v AnnotationView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v AnnotationView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -116,236 +111,66 @@ func (v AnnotationView) ToProto() *Annotation {
 	return m
 }
 
-// LinkView is a read-only view of message bonanza.encoding.protorecord.testmessages.Link.
-type LinkView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (LinkView) FromValidatedMessage(m protorecord.Message) LinkView {
-	return LinkView{Message: m}
-}
-
-// Type returns the type of message bonanza.encoding.protorecord.testmessages.Link. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (LinkView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Link").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Link,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The message may contain up to maximumDepth levels of nested
-// messages. All links contained in the message must have an index
-// below linkTableSize, which is the number of entries in the table
-// that links refer to.
-func (v LinkView) Parse(b []byte, maximumDepth, linkTableSize int) (LinkView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
-		return LinkView{}, err
-	}
-	return LinkView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Link.
-func (LinkView) validate(b []byte, maximumDepth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(maximumDepth); err != nil {
-		return err
-	}
-	if err := protorecord.ValidateLinkIndex(b, linkTableSize); err != nil {
-		return err
-	}
-	return nil
-}
-
-// GetIndex returns the index of the link.
-func (v LinkView) GetIndex() uint32 {
-	return uint32(protorecord.DecodeFixed(v.Raw()))
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v LinkView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	if len(v.Raw()) == 4 {
-		dst = append(dst, protorecord.LinkSlot{Offset: offset, Index: uint32(protorecord.DecodeFixed(v.Raw()))})
-	}
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v LinkView) ContainsLinks() bool {
-	return v.IsSet()
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v LinkView) HasUnknownFields() bool {
-	return false
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LinkView) ToProto() *Link {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &Link{}
-	return m
-}
-
-// LinkSetView is a read-only view of message bonanza.encoding.protorecord.testmessages.LinkSet.
-type LinkSetView struct {
-	protorecord.Message
-}
-
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (LinkSetView) FromValidatedMessage(m protorecord.Message) LinkSetView {
-	return LinkSetView{Message: m}
-}
-
-// Type returns the type of message bonanza.encoding.protorecord.testmessages.LinkSet. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (LinkSetView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("LinkSet").Build()).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.LinkSet,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
-//
-// The message may contain up to maximumDepth levels of nested
-// messages. All links contained in the message must have an index
-// below linkTableSize, which is the number of entries in the table
-// that links refer to.
-func (v LinkSetView) Parse(b []byte, maximumDepth, linkTableSize int) (LinkSetView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
-		return LinkSetView{}, err
-	}
-	return LinkSetView{Message: protorecord.NewValidatedMessage(b)}, nil
-}
-
-// validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.LinkSet.
-func (LinkSetView) validate(b []byte, maximumDepth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(maximumDepth); err != nil {
-		return err
-	}
-	if err := protorecord.ValidateLinkSet(b, linkTableSize); err != nil {
-		return err
-	}
-	return nil
-}
-
-// GetIndices returns the indices of the links contained in the set.
-func (v LinkSetView) GetIndices() []uint32 {
-	return protorecord.GetLinkSetIndices(v.Raw())
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v LinkSetView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendLinkSetSlots(dst, v.Raw(), offset)
-	return dst
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v LinkSetView) ContainsLinks() bool {
-	return len(v.Raw()) > 0
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v LinkSetView) HasUnknownFields() bool {
-	return false
-}
-
-// ToProto converts the view to a regular message, copying all data
-// out of the view. If the view is not set, nil is returned.
-func (v LinkSetView) ToProto() *LinkSet {
-	if !v.IsSet() {
-		return nil
-	}
-	m := &LinkSet{}
-	return m
-}
-
 // NotDirectlyEmbeddableView is a read-only view of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable.
 type NotDirectlyEmbeddableView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (NotDirectlyEmbeddableView) FromValidatedMessage(m protorecord.Message) NotDirectlyEmbeddableView {
-	return NotDirectlyEmbeddableView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (NotDirectlyEmbeddableView) FromValidatedRegion(r protorecord.Region) NotDirectlyEmbeddableView {
+	return NotDirectlyEmbeddableView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (NotDirectlyEmbeddableView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("NotDirectlyEmbeddable").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("NotDirectlyEmbeddable").Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v NotDirectlyEmbeddableView) Parse(b []byte, maximumDepth, linkTableSize int) (NotDirectlyEmbeddableView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v NotDirectlyEmbeddableView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (NotDirectlyEmbeddableView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return NotDirectlyEmbeddableView{}, err
 	}
-	return NotDirectlyEmbeddableView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return NotDirectlyEmbeddableView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable.
-func (NotDirectlyEmbeddableView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (NotDirectlyEmbeddableView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable", "text", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.NotDirectlyEmbeddable", "text", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -355,21 +180,21 @@ func (NotDirectlyEmbeddableView) validate(b []byte, maximumDepth, linkTableSize 
 
 // GetText returns the value of field text.
 func (v NotDirectlyEmbeddableView) GetText() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return protorecord.StringFromBytes(payload)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v NotDirectlyEmbeddableView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v NotDirectlyEmbeddableView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -388,57 +213,56 @@ type ContainsNotDirectlyEmbeddableView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (ContainsNotDirectlyEmbeddableView) FromValidatedMessage(m protorecord.Message) ContainsNotDirectlyEmbeddableView {
-	return ContainsNotDirectlyEmbeddableView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (ContainsNotDirectlyEmbeddableView) FromValidatedRegion(r protorecord.Region) ContainsNotDirectlyEmbeddableView {
+	return ContainsNotDirectlyEmbeddableView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ContainsNotDirectlyEmbeddableView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ContainsNotDirectlyEmbeddable").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("ContainsNotDirectlyEmbeddable").Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v ContainsNotDirectlyEmbeddableView) Parse(b []byte, maximumDepth, linkTableSize int) (ContainsNotDirectlyEmbeddableView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v ContainsNotDirectlyEmbeddableView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (ContainsNotDirectlyEmbeddableView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return ContainsNotDirectlyEmbeddableView{}, err
 	}
-	return ContainsNotDirectlyEmbeddableView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return ContainsNotDirectlyEmbeddableView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable.
-func (ContainsNotDirectlyEmbeddableView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (ContainsNotDirectlyEmbeddableView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[NotDirectlyEmbeddableView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[NotDirectlyEmbeddableView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ContainsNotDirectlyEmbeddable", "field", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -448,30 +272,29 @@ func (ContainsNotDirectlyEmbeddableView) validate(b []byte, maximumDepth, linkTa
 
 // GetField returns the value of field field.
 func (v ContainsNotDirectlyEmbeddableView) GetField() NotDirectlyEmbeddableView {
-	return NotDirectlyEmbeddableView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return NotDirectlyEmbeddableView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ContainsNotDirectlyEmbeddableView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v ContainsNotDirectlyEmbeddableView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ContainsNotDirectlyEmbeddableView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0x4, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return NotDirectlyEmbeddableView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return NotDirectlyEmbeddableView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -495,65 +318,56 @@ type ScalarsView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (ScalarsView) FromValidatedMessage(m protorecord.Message) ScalarsView {
-	return ScalarsView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (ScalarsView) FromValidatedRegion(r protorecord.Region) ScalarsView {
+	return ScalarsView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.encoding.protorecord.testmessages.Scalars. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ScalarsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Scalars").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Scalars").Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Scalars,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Scalars
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v ScalarsView) Parse(b []byte, maximumDepth, linkTableSize int) (ScalarsView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v ScalarsView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (ScalarsView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return ScalarsView{}, err
 	}
-	return ScalarsView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return ScalarsView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Scalars.
-func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (ScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "bool", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "bool", err)
 			}
 		case 2:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "int32", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -561,10 +375,8 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "int32", err)
 			}
 		case 3:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sint32", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -572,10 +384,8 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sint32", err)
 			}
 		case 4:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "int64", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 64)
@@ -583,10 +393,8 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "int64", err)
 			}
 		case 5:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sint64", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 64)
@@ -594,10 +402,8 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sint64", err)
 			}
 		case 6:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "uint32", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -605,10 +411,8 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "uint32", err)
 			}
 		case 7:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "uint64", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 64)
@@ -616,54 +420,44 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "uint64", err)
 			}
 		case 8:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed32", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedUint(value, 32)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed32", err)
 			}
 		case 9:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed32", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedInt(value, 32)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed32", err)
 			}
 		case 10:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed64", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 8, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 8)
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedUint(value, 64)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "fixed64", err)
 			}
 		case 11:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed64", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 8, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 8)
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedInt(value, 64)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "sfixed64", err)
 			}
 		case 12:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "float", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedFloat(value, 32)
@@ -671,10 +465,8 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "float", err)
 			}
 		case 13:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "double", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedFloat(value, 64)
@@ -682,22 +474,16 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "double", err)
 			}
 		case 14:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "string", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "string", err)
 			}
 		case 15:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "bytes", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -706,10 +492,8 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "bytes", err)
 			}
 		case 16:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Scalars", "color", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -719,7 +503,7 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -729,118 +513,117 @@ func (ScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
 
 // GetBool returns the value of field bool.
 func (v ScalarsView) GetBool() bool {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
+	return protorecord.DecodeLastBool(payload)
 }
 
 // GetInt32 returns the value of field int32.
 func (v ScalarsView) GetInt32() int32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return int32(protorecord.DecodeInt(payload))
 }
 
 // GetSint32 returns the value of field sint32.
 func (v ScalarsView) GetSint32() int32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
 	return int32(protorecord.DecodeInt(payload))
 }
 
 // GetInt64 returns the value of field int64.
 func (v ScalarsView) GetInt64() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 4)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 4)
 	return int64(protorecord.DecodeInt(payload))
 }
 
 // GetSint64 returns the value of field sint64.
 func (v ScalarsView) GetSint64() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 5)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 5)
 	return int64(protorecord.DecodeInt(payload))
 }
 
 // GetUint32 returns the value of field uint32.
 func (v ScalarsView) GetUint32() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 6)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 6)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // GetUint64 returns the value of field uint64.
 func (v ScalarsView) GetUint64() uint64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 7)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 7)
 	return uint64(protorecord.DecodeUint(payload))
 }
 
 // GetFixed32 returns the value of field fixed32.
 func (v ScalarsView) GetFixed32() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 8)
-	return uint32(protorecord.DecodeFixed(payload))
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 8)
+	return uint32(protorecord.DecodeUint(payload))
 }
 
 // GetSfixed32 returns the value of field sfixed32.
 func (v ScalarsView) GetSfixed32() int32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 9)
-	return int32(uint32(protorecord.DecodeFixed(payload)))
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 9)
+	return int32(protorecord.DecodeInt(payload))
 }
 
 // GetFixed64 returns the value of field fixed64.
 func (v ScalarsView) GetFixed64() uint64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 10)
-	return protorecord.DecodeFixed(payload)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 10)
+	return uint64(protorecord.DecodeUint(payload))
 }
 
 // GetSfixed64 returns the value of field sfixed64.
 func (v ScalarsView) GetSfixed64() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 11)
-	return int64(protorecord.DecodeFixed(payload))
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 11)
+	return int64(protorecord.DecodeInt(payload))
 }
 
 // GetFloat returns the value of field float.
 func (v ScalarsView) GetFloat() float32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 12)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 12)
 	return protorecord.NarrowFloat64(protorecord.DecodeFloat(payload))
 }
 
 // GetDouble returns the value of field double.
 func (v ScalarsView) GetDouble() float64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 13)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 13)
 	return protorecord.DecodeFloat(payload)
 }
 
 // GetString_ returns the value of field string.
 func (v ScalarsView) GetString_() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 14)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 14)
 	return protorecord.StringFromBytes(payload)
 }
 
 // GetBytes returns the value of field bytes.
 func (v ScalarsView) GetBytes() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 15)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 15)
 	return payload
 }
 
 // GetColor returns the value of field color.
 func (v ScalarsView) GetColor() Color {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 16)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 16)
 	return Color(protorecord.DecodeInt(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ScalarsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v ScalarsView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ScalarsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fffc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x3fffc, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -874,59 +657,56 @@ type ExplicitPresenceView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (ExplicitPresenceView) FromValidatedMessage(m protorecord.Message) ExplicitPresenceView {
-	return ExplicitPresenceView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (ExplicitPresenceView) FromValidatedRegion(r protorecord.Region) ExplicitPresenceView {
+	return ExplicitPresenceView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.encoding.protorecord.testmessages.ExplicitPresence. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (ExplicitPresenceView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("ExplicitPresence").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("ExplicitPresence").Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ExplicitPresence,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ExplicitPresence
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v ExplicitPresenceView) Parse(b []byte, maximumDepth, linkTableSize int) (ExplicitPresenceView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v ExplicitPresenceView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (ExplicitPresenceView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return ExplicitPresenceView{}, err
 	}
-	return ExplicitPresenceView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return ExplicitPresenceView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.ExplicitPresence.
-func (ExplicitPresenceView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (ExplicitPresenceView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ExplicitPresence", "bool", err)
 			}
 		case 2:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 64)
@@ -934,7 +714,8 @@ func (ExplicitPresenceView) validate(b []byte, maximumDepth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ExplicitPresence", "int64", err)
 			}
 		case 3:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -942,7 +723,8 @@ func (ExplicitPresenceView) validate(b []byte, maximumDepth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ExplicitPresence", "uint32", err)
 			}
 		case 4:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedFloat(value, 64)
@@ -950,16 +732,16 @@ func (ExplicitPresenceView) validate(b []byte, maximumDepth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ExplicitPresence", "double", err)
 			}
 		case 5:
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ExplicitPresence", "string", err)
 			}
 		case 6:
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -968,7 +750,8 @@ func (ExplicitPresenceView) validate(b []byte, maximumDepth, linkTableSize int) 
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.ExplicitPresence", "bytes", err)
 			}
 		case 7:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -978,7 +761,7 @@ func (ExplicitPresenceView) validate(b []byte, maximumDepth, linkTableSize int) 
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -988,99 +771,98 @@ func (ExplicitPresenceView) validate(b []byte, maximumDepth, linkTableSize int) 
 
 // GetBool returns the value of field bool.
 func (v ExplicitPresenceView) GetBool() bool {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
+	return protorecord.DecodeLastBool(payload)
 }
 
 // HasBool returns whether field bool is set.
 func (v ExplicitPresenceView) HasBool() bool {
-	return protorecord.HasRecordField(v.Raw(), 1)
+	return protorecord.HasRecordField(v.Region(), 1)
 }
 
 // GetInt64 returns the value of field int64.
 func (v ExplicitPresenceView) GetInt64() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 2)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
 	return int64(protorecord.DecodeInt(payload))
 }
 
 // HasInt64 returns whether field int64 is set.
 func (v ExplicitPresenceView) HasInt64() bool {
-	return protorecord.HasRecordField(v.Raw(), 2)
+	return protorecord.HasRecordField(v.Region(), 2)
 }
 
 // GetUint32 returns the value of field uint32.
 func (v ExplicitPresenceView) GetUint32() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 3)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // HasUint32 returns whether field uint32 is set.
 func (v ExplicitPresenceView) HasUint32() bool {
-	return protorecord.HasRecordField(v.Raw(), 3)
+	return protorecord.HasRecordField(v.Region(), 3)
 }
 
 // GetDouble returns the value of field double.
 func (v ExplicitPresenceView) GetDouble() float64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 4)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 4)
 	return protorecord.DecodeFloat(payload)
 }
 
 // HasDouble returns whether field double is set.
 func (v ExplicitPresenceView) HasDouble() bool {
-	return protorecord.HasRecordField(v.Raw(), 4)
+	return protorecord.HasRecordField(v.Region(), 4)
 }
 
 // GetString_ returns the value of field string.
 func (v ExplicitPresenceView) GetString_() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 5)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 5)
 	return protorecord.StringFromBytes(payload)
 }
 
 // HasString_ returns whether field string is set.
 func (v ExplicitPresenceView) HasString_() bool {
-	return protorecord.HasRecordField(v.Raw(), 5)
+	return protorecord.HasRecordField(v.Region(), 5)
 }
 
 // GetBytes returns the value of field bytes.
 func (v ExplicitPresenceView) GetBytes() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 6)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 6)
 	return payload
 }
 
 // HasBytes returns whether field bytes is set.
 func (v ExplicitPresenceView) HasBytes() bool {
-	return protorecord.HasRecordField(v.Raw(), 6)
+	return protorecord.HasRecordField(v.Region(), 6)
 }
 
 // GetColor returns the value of field color.
 func (v ExplicitPresenceView) GetColor() Color {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 7)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 7)
 	return Color(protorecord.DecodeInt(payload))
 }
 
 // HasColor returns whether field color is set.
 func (v ExplicitPresenceView) HasColor() bool {
-	return protorecord.HasRecordField(v.Raw(), 7)
+	return protorecord.HasRecordField(v.Region(), 7)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v ExplicitPresenceView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v ExplicitPresenceView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v ExplicitPresenceView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x1fc, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -1119,59 +901,56 @@ type RepeatedScalarsView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (RepeatedScalarsView) FromValidatedMessage(m protorecord.Message) RepeatedScalarsView {
-	return RepeatedScalarsView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (RepeatedScalarsView) FromValidatedRegion(r protorecord.Region) RepeatedScalarsView {
+	return RepeatedScalarsView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.encoding.protorecord.testmessages.RepeatedScalars. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (RepeatedScalarsView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("RepeatedScalars").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("RepeatedScalars").Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.RepeatedScalars,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.RepeatedScalars
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v RepeatedScalarsView) Parse(b []byte, maximumDepth, linkTableSize int) (RepeatedScalarsView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v RepeatedScalarsView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (RepeatedScalarsView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return RepeatedScalarsView{}, err
 	}
-	return RepeatedScalarsView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return RepeatedScalarsView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.RepeatedScalars.
-func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (RepeatedScalarsView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "bool", err)
 			}
 		case 2:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -1179,7 +958,8 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "int32", err)
 			}
 		case 3:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -1187,7 +967,8 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "sint32", err)
 			}
 		case 4:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 64)
@@ -1195,7 +976,8 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "int64", err)
 			}
 		case 5:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 64)
@@ -1203,7 +985,8 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "sint64", err)
 			}
 		case 6:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -1211,7 +994,8 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "uint32", err)
 			}
 		case 7:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 64)
@@ -1219,39 +1003,44 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "uint64", err)
 			}
 		case 8:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedUint(value, 32)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "fixed32", err)
 			}
 		case 9:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 4, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 4)
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedInt(value, 32)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "sfixed32", err)
 			}
 		case 10:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 8, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 8)
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedUint(value, 64)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "fixed64", err)
 			}
 		case 11:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, 8, func(value []byte) error {
-				return protorecord.ValidateFixed(value, 8)
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
+				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
-				return nil
+				return protorecord.ValidatePackedInt(value, 64)
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "sfixed64", err)
 			}
 		case 12:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedFloat(value, 32)
@@ -1259,7 +1048,8 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "float", err)
 			}
 		case 13:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedFloat(value, 64)
@@ -1267,16 +1057,16 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "double", err)
 			}
 		case 14:
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "string", err)
 			}
 		case 15:
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -1285,7 +1075,8 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.RepeatedScalars", "bytes", err)
 			}
 		case 16:
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -1295,7 +1086,7 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -1304,131 +1095,102 @@ func (RepeatedScalarsView) validate(b []byte, maximumDepth, linkTableSize int) e
 }
 
 // GetBool returns the value of field bool.
-func (v RepeatedScalarsView) GetBool() []bool {
-	return protorecord.DecodePackedField(v.Raw(), 1, func(value []byte) bool {
-		return protorecord.DecodeUint(value) != 0
-	})
+func (v RepeatedScalarsView) GetBool() protorecord.RepeatedBool {
+	return protorecord.NewRepeatedBoolFromValidatedField(v.Message, 1)
 }
 
 // GetInt32 returns the value of field int32.
-func (v RepeatedScalarsView) GetInt32() []int32 {
-	return protorecord.DecodePackedField(v.Raw(), 2, func(value []byte) int32 {
-		return int32(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetInt32() protorecord.RepeatedInt[int32] {
+	return protorecord.NewRepeatedIntFromValidatedField[int32](v.Message, 2)
 }
 
 // GetSint32 returns the value of field sint32.
-func (v RepeatedScalarsView) GetSint32() []int32 {
-	return protorecord.DecodePackedField(v.Raw(), 3, func(value []byte) int32 {
-		return int32(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetSint32() protorecord.RepeatedInt[int32] {
+	return protorecord.NewRepeatedIntFromValidatedField[int32](v.Message, 3)
 }
 
 // GetInt64 returns the value of field int64.
-func (v RepeatedScalarsView) GetInt64() []int64 {
-	return protorecord.DecodePackedField(v.Raw(), 4, func(value []byte) int64 {
-		return int64(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetInt64() protorecord.RepeatedInt[int64] {
+	return protorecord.NewRepeatedIntFromValidatedField[int64](v.Message, 4)
 }
 
 // GetSint64 returns the value of field sint64.
-func (v RepeatedScalarsView) GetSint64() []int64 {
-	return protorecord.DecodePackedField(v.Raw(), 5, func(value []byte) int64 {
-		return int64(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetSint64() protorecord.RepeatedInt[int64] {
+	return protorecord.NewRepeatedIntFromValidatedField[int64](v.Message, 5)
 }
 
 // GetUint32 returns the value of field uint32.
-func (v RepeatedScalarsView) GetUint32() []uint32 {
-	return protorecord.DecodePackedField(v.Raw(), 6, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeUint(value))
-	})
+func (v RepeatedScalarsView) GetUint32() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 6)
 }
 
 // GetUint64 returns the value of field uint64.
-func (v RepeatedScalarsView) GetUint64() []uint64 {
-	return protorecord.DecodePackedField(v.Raw(), 7, func(value []byte) uint64 {
-		return uint64(protorecord.DecodeUint(value))
-	})
+func (v RepeatedScalarsView) GetUint64() protorecord.RepeatedInt[uint64] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint64](v.Message, 7)
 }
 
 // GetFixed32 returns the value of field fixed32.
-func (v RepeatedScalarsView) GetFixed32() []uint32 {
-	return protorecord.DecodePackedField(v.Raw(), 8, func(value []byte) uint32 {
-		return uint32(protorecord.DecodeFixed(value))
-	})
+func (v RepeatedScalarsView) GetFixed32() protorecord.RepeatedInt[uint32] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint32](v.Message, 8)
 }
 
 // GetSfixed32 returns the value of field sfixed32.
-func (v RepeatedScalarsView) GetSfixed32() []int32 {
-	return protorecord.DecodePackedField(v.Raw(), 9, func(value []byte) int32 {
-		return int32(uint32(protorecord.DecodeFixed(value)))
-	})
+func (v RepeatedScalarsView) GetSfixed32() protorecord.RepeatedInt[int32] {
+	return protorecord.NewRepeatedIntFromValidatedField[int32](v.Message, 9)
 }
 
 // GetFixed64 returns the value of field fixed64.
-func (v RepeatedScalarsView) GetFixed64() []uint64 {
-	return protorecord.DecodePackedField(v.Raw(), 10, func(value []byte) uint64 {
-		return protorecord.DecodeFixed(value)
-	})
+func (v RepeatedScalarsView) GetFixed64() protorecord.RepeatedInt[uint64] {
+	return protorecord.NewRepeatedIntFromValidatedField[uint64](v.Message, 10)
 }
 
 // GetSfixed64 returns the value of field sfixed64.
-func (v RepeatedScalarsView) GetSfixed64() []int64 {
-	return protorecord.DecodePackedField(v.Raw(), 11, func(value []byte) int64 {
-		return int64(protorecord.DecodeFixed(value))
-	})
+func (v RepeatedScalarsView) GetSfixed64() protorecord.RepeatedInt[int64] {
+	return protorecord.NewRepeatedIntFromValidatedField[int64](v.Message, 11)
 }
 
 // GetFloat returns the value of field float.
-func (v RepeatedScalarsView) GetFloat() []float32 {
-	return protorecord.DecodePackedField(v.Raw(), 12, func(value []byte) float32 {
-		return protorecord.NarrowFloat64(protorecord.DecodeFloat(value))
-	})
+func (v RepeatedScalarsView) GetFloat() protorecord.RepeatedFloat[float32] {
+	return protorecord.NewRepeatedFloatFromValidatedField[float32](v.Message, 12)
 }
 
 // GetDouble returns the value of field double.
-func (v RepeatedScalarsView) GetDouble() []float64 {
-	return protorecord.DecodePackedField(v.Raw(), 13, func(value []byte) float64 {
-		return protorecord.DecodeFloat(value)
-	})
+func (v RepeatedScalarsView) GetDouble() protorecord.RepeatedFloat[float64] {
+	return protorecord.NewRepeatedFloatFromValidatedField[float64](v.Message, 13)
 }
 
 // GetString_ returns the value of field string.
-func (v RepeatedScalarsView) GetString_() []string {
-	return protorecord.GetValidatedFieldElements(v.Raw(), 14, protorecord.StringFromBytes)
+func (v RepeatedScalarsView) GetString_() protorecord.RepeatedString {
+	return protorecord.NewRepeatedStringFromValidatedField(v.Message, 14)
 }
 
 // GetBytes returns the value of field bytes.
-func (v RepeatedScalarsView) GetBytes() [][]byte {
-	return protorecord.GetValidatedFieldElements(v.Raw(), 15, protorecord.BytesFromBytes)
+func (v RepeatedScalarsView) GetBytes() protorecord.RepeatedBytes {
+	return protorecord.NewRepeatedBytesFromValidatedField(v.Message, 15)
 }
 
 // GetColor returns the value of field color.
-func (v RepeatedScalarsView) GetColor() []Color {
-	return protorecord.DecodePackedField(v.Raw(), 16, func(value []byte) Color {
-		return Color(protorecord.DecodeInt(value))
-	})
+func (v RepeatedScalarsView) GetColor() protorecord.RepeatedInt[Color] {
+	return protorecord.NewRepeatedIntFromValidatedField[Color](v.Message, 16)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v RepeatedScalarsView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v RepeatedScalarsView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RepeatedScalarsView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x3fffc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x3fffc, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -1438,61 +1200,117 @@ func (v RepeatedScalarsView) ToProto() *RepeatedScalars {
 		return nil
 	}
 	m := &RepeatedScalars{}
-	if elements := v.GetBool(); len(elements) > 0 {
-		m.SetBool(elements)
+	if elements := v.GetBool(); !elements.IsEmpty() {
+		values := make([]bool, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetBool(values)
 	}
-	if elements := v.GetInt32(); len(elements) > 0 {
-		m.SetInt32(elements)
+	if elements := v.GetInt32(); !elements.IsEmpty() {
+		values := make([]int32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetInt32(values)
 	}
-	if elements := v.GetSint32(); len(elements) > 0 {
-		m.SetSint32(elements)
+	if elements := v.GetSint32(); !elements.IsEmpty() {
+		values := make([]int32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetSint32(values)
 	}
-	if elements := v.GetInt64(); len(elements) > 0 {
-		m.SetInt64(elements)
+	if elements := v.GetInt64(); !elements.IsEmpty() {
+		values := make([]int64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetInt64(values)
 	}
-	if elements := v.GetSint64(); len(elements) > 0 {
-		m.SetSint64(elements)
+	if elements := v.GetSint64(); !elements.IsEmpty() {
+		values := make([]int64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetSint64(values)
 	}
-	if elements := v.GetUint32(); len(elements) > 0 {
-		m.SetUint32(elements)
+	if elements := v.GetUint32(); !elements.IsEmpty() {
+		values := make([]uint32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetUint32(values)
 	}
-	if elements := v.GetUint64(); len(elements) > 0 {
-		m.SetUint64(elements)
+	if elements := v.GetUint64(); !elements.IsEmpty() {
+		values := make([]uint64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetUint64(values)
 	}
-	if elements := v.GetFixed32(); len(elements) > 0 {
-		m.SetFixed32(elements)
+	if elements := v.GetFixed32(); !elements.IsEmpty() {
+		values := make([]uint32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetFixed32(values)
 	}
-	if elements := v.GetSfixed32(); len(elements) > 0 {
-		m.SetSfixed32(elements)
+	if elements := v.GetSfixed32(); !elements.IsEmpty() {
+		values := make([]int32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetSfixed32(values)
 	}
-	if elements := v.GetFixed64(); len(elements) > 0 {
-		m.SetFixed64(elements)
+	if elements := v.GetFixed64(); !elements.IsEmpty() {
+		values := make([]uint64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetFixed64(values)
 	}
-	if elements := v.GetSfixed64(); len(elements) > 0 {
-		m.SetSfixed64(elements)
+	if elements := v.GetSfixed64(); !elements.IsEmpty() {
+		values := make([]int64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetSfixed64(values)
 	}
-	if elements := v.GetFloat(); len(elements) > 0 {
-		m.SetFloat(elements)
+	if elements := v.GetFloat(); !elements.IsEmpty() {
+		values := make([]float32, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetFloat(values)
 	}
-	if elements := v.GetDouble(); len(elements) > 0 {
-		m.SetDouble(elements)
+	if elements := v.GetDouble(); !elements.IsEmpty() {
+		values := make([]float64, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetDouble(values)
 	}
-	if elements := v.GetString_(); len(elements) > 0 {
-		values := make([]string, 0, len(elements))
-		for _, element := range elements {
+	if elements := v.GetString_(); !elements.IsEmpty() {
+		values := make([]string, 0, elements.Len())
+		for element := range elements.Values() {
 			values = append(values, protorecord.CloneString(element))
 		}
 		m.SetString(values)
 	}
-	if elements := v.GetBytes(); len(elements) > 0 {
-		values := make([][]byte, 0, len(elements))
-		for _, element := range elements {
+	if elements := v.GetBytes(); !elements.IsEmpty() {
+		values := make([][]byte, 0, elements.Len())
+		for element := range elements.Values() {
 			values = append(values, protorecord.CloneBytes(element))
 		}
 		m.SetBytes(values)
 	}
-	if elements := v.GetColor(); len(elements) > 0 {
-		m.SetColor(elements)
+	if elements := v.GetColor(); !elements.IsEmpty() {
+		values := make([]Color, 0, elements.Len())
+		for element := range elements.Values() {
+			values = append(values, element)
+		}
+		m.SetColor(values)
 	}
 	return m
 }
@@ -1502,122 +1320,99 @@ type NestedView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (NestedView) FromValidatedMessage(m protorecord.Message) NestedView {
-	return NestedView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (NestedView) FromValidatedRegion(r protorecord.Region) NestedView {
+	return NestedView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message bonanza.encoding.protorecord.testmessages.Nested. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (NestedView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Nested").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.encoding.protorecord.testmessages").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Nested").Build())).Build()
 }
 
-// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v NestedView) Parse(b []byte, maximumDepth, linkTableSize int) (NestedView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v NestedView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (NestedView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return NestedView{}, err
 	}
-	return NestedView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return NestedView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message bonanza.encoding.protorecord.testmessages.Nested.
-func (NestedView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (NestedView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[ScalarsView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[ScalarsView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "scalars", err)
 			}
 		case 2:
-			if err := protorecord.ValidateMessageField[ExplicitPresenceView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[ExplicitPresenceView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "explicit_presence", err)
 			}
 		case 3:
-			if err := protorecord.ValidateMessageField[RepeatedScalarsView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[RepeatedScalarsView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "repeated_scalars", err)
 			}
 		case 4:
-			if err := protorecord.ValidateMessageField[NestedView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[NestedView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "child", err)
 			}
 		case 5:
-			if err := protorecord.ValidateMessageField[NestedView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[NestedView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "children", err)
 			}
 		case 9:
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "text", err)
 			}
 		case 10:
-			if err := protorecord.ValidateMessageField[ScalarsView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[ScalarsView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "choice_scalars", err)
 			}
-		case 11:
-			if err := protorecord.ValidateMessageField[LinkView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "choice_link", err)
-			}
-		case 12:
-			if err := protorecord.ValidateMessageField[LinkView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "link", err)
-			}
-		case 13:
-			if err := protorecord.ValidateMessageField[LinkView](payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "links", err)
-			}
-		case 14:
-			if _, err := (LinkSetView{}).Parse(payload, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "link_set", err)
-			}
-			if expectedKind := protorecord.LinkSetKind(len(payload)); field.LinkKind != expectedKind {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "link_set", protorecord.LinkKindError(field.LinkKind, expectedKind))
-			}
 		case 15:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "secret", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "secret", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
 	}
-	if err := r.CheckOneof(0x1c00); err != nil {
+	if err := record.CheckOneof(0xc00); err != nil {
 		return protorecord.FieldError("bonanza.encoding.protorecord.testmessages.Nested", "choice", err)
 	}
 	return nil
@@ -1625,106 +1420,81 @@ func (NestedView) validate(b []byte, maximumDepth, linkTableSize int) error {
 
 // WhichChoice returns which member of oneof choice is set.
 func (v NestedView) WhichChoice() case_Nested_Choice {
-	return case_Nested_Choice(protorecord.WhichRecordField(v.Raw(), 0x1c00))
+	return case_Nested_Choice(protorecord.WhichRecordField(v.Region(), 0xc00))
 }
 
 // GetScalars returns the value of field scalars.
 func (v NestedView) GetScalars() ScalarsView {
-	return ScalarsView{Message: protorecord.GetRecordMessage(v.Raw(), 1)}
+	return ScalarsView{Message: protorecord.GetRecordMessage(v.Message, 1)}
 }
 
 // GetExplicitPresence returns the value of field explicit_presence.
 func (v NestedView) GetExplicitPresence() ExplicitPresenceView {
-	return ExplicitPresenceView{Message: protorecord.GetRecordMessage(v.Raw(), 2)}
+	return ExplicitPresenceView{Message: protorecord.GetRecordMessage(v.Message, 2)}
 }
 
 // GetRepeatedScalars returns the value of field repeated_scalars.
 func (v NestedView) GetRepeatedScalars() RepeatedScalarsView {
-	return RepeatedScalarsView{Message: protorecord.GetRecordMessage(v.Raw(), 3)}
+	return RepeatedScalarsView{Message: protorecord.GetRecordMessage(v.Message, 3)}
 }
 
 // GetChild returns the value of field child.
 func (v NestedView) GetChild() NestedView {
-	return NestedView{Message: protorecord.GetRecordMessage(v.Raw(), 4)}
+	return NestedView{Message: protorecord.GetRecordMessage(v.Message, 4)}
 }
 
 // GetChildren returns the value of field children.
-func (v NestedView) GetChildren() protorecord.Repeated[NestedView] {
-	return protorecord.NewRepeatedFromValidatedField[NestedView](v.Raw(), 5)
+func (v NestedView) GetChildren() protorecord.RepeatedMessage[NestedView] {
+	return protorecord.NewRepeatedMessageFromValidatedField[NestedView](v.Message, 5)
 }
 
 // GetText returns the value of field text.
 func (v NestedView) GetText() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 9)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 9)
 	return protorecord.StringFromBytes(payload)
 }
 
 // GetChoiceScalars returns the value of field choice_scalars.
 func (v NestedView) GetChoiceScalars() ScalarsView {
-	return ScalarsView{Message: protorecord.GetRecordMessage(v.Raw(), 10)}
-}
-
-// GetChoiceLink returns the value of field choice_link.
-func (v NestedView) GetChoiceLink() LinkView {
-	return LinkView{Message: protorecord.GetRecordMessage(v.Raw(), 11)}
-}
-
-// GetLink returns the value of field link.
-func (v NestedView) GetLink() LinkView {
-	return LinkView{Message: protorecord.GetRecordMessage(v.Raw(), 12)}
-}
-
-// GetLinks returns the value of field links.
-func (v NestedView) GetLinks() protorecord.Repeated[LinkView] {
-	return protorecord.NewRepeatedFromValidatedField[LinkView](v.Raw(), 13)
-}
-
-// GetLinkSet returns the value of field link_set.
-func (v NestedView) GetLinkSet() LinkSetView {
-	payload, ok := protorecord.GetRecordField(v.Raw(), 14)
-	if !ok {
-		return LinkSetView{}
-	}
-	return LinkSetView{Message: protorecord.NewValidatedMessage(payload)}
+	return ScalarsView{Message: protorecord.GetRecordMessage(v.Message, 10)}
 }
 
 // GetSecret returns the value of field secret.
 func (v NestedView) GetSecret() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 15)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 15)
 	return protorecord.StringFromBytes(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v NestedView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v NestedView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v NestedView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x1fc7c, 0x87c, func(num protorecord.Number, element []byte) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x10c7c, 0x87c, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return ScalarsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return ScalarsView{Message: element}.HasUnknownFields()
 		case 2:
-			return ExplicitPresenceView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return ExplicitPresenceView{Message: element}.HasUnknownFields()
 		case 3:
-			return RepeatedScalarsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return RepeatedScalarsView{Message: element}.HasUnknownFields()
 		case 4:
-			return NestedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return NestedView{Message: element}.HasUnknownFields()
 		case 5:
-			return NestedView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return NestedView{Message: element}.HasUnknownFields()
 		case 10:
-			return ScalarsView{Message: protorecord.NewValidatedMessage(element)}.HasUnknownFields()
+			return ScalarsView{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -1756,19 +1526,6 @@ func (v NestedView) ToProto() *Nested {
 		}
 		m.SetChildren(values)
 	}
-	if value := v.GetLink().ToProto(); value != nil {
-		m.SetLink(value)
-	}
-	if elements := v.GetLinks(); !elements.IsEmpty() {
-		values := make([]*Link, 0, elements.Len())
-		for element := range elements.Values() {
-			values = append(values, element.ToProto())
-		}
-		m.SetLinks(values)
-	}
-	if value := v.GetLinkSet().ToProto(); value != nil {
-		m.SetLinkSet(value)
-	}
 	m.SetSecret(protorecord.CloneString(v.GetSecret()))
 	switch v.WhichChoice() {
 	case Nested_Text_case:
@@ -1779,12 +1536,6 @@ func (v NestedView) ToProto() *Nested {
 			value = &Scalars{}
 		}
 		m.SetChoiceScalars(value)
-	case Nested_ChoiceLink_case:
-		value := v.GetChoiceLink().ToProto()
-		if value == nil {
-			value = &Link{}
-		}
-		m.SetChoiceLink(value)
 	}
 	return m
 }

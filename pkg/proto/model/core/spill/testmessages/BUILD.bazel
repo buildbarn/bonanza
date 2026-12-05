@@ -7,7 +7,7 @@ pr_library(
     importpath = "bonanza.build/pkg/proto/model/core/spill/testmessages",
     visibility = ["//visibility:public"],
     deps = [
-        "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core:core_pr",
         "//pkg/proto/model/core/spill:spill_pr",
     ],
 )

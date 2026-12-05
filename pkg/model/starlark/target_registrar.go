@@ -121,11 +121,11 @@ func NewMacroTargetRegistrar[TReference object.BasicReference, TMetadata model_c
 		name:                        macroName,
 		definitionPackage:           macroDefinitionPackage,
 		visibility:                  model_core.Nested(inheritableAttrs, inheritableAttrs.Message.GetVisibility()),
-		forbiddenTargetNameSuffixes: macroExpansionContextDefinition.Message.GetForbiddenTargetNameSuffixes(),
+		forbiddenTargetNameSuffixes: macroExpansionContextDefinition.Message.GetForbiddenTargetNameSuffixes().ToSlice(),
 		finalizer:                   macroExpansionContextDefinition.Message.GetRootMacroInstanceDefinition().GetFinalizer(),
 	}
 	tr.omittedVisibility = macroVisibilityArgument[TReference, TMetadata]{}
-	for _, suffix := range macroExpansionContextDefinition.Message.GetReferencedTargetNameSuffixes() {
+	for suffix := range macroExpansionContextDefinition.Message.GetReferencedTargetNameSuffixes().Values() {
 		tr.targets[macroName+suffix] = registeredTarget[TMetadata]{}
 	}
 	return tr
@@ -456,10 +456,11 @@ func (tr *TargetRegistrar[TReference, TMetadata]) Finalize(canonicalPackage pg_l
 		}
 	}
 
+	referencedTargetNameSuffixes := map[string][]string{}
 	for _, name := range tr.GetTargetNames() {
 		if target := tr.targets[name]; !target.isSet() {
 			if owner, ok := getNamespaceOwner(outerMacroInstanceNames, name); ok {
-				tr.macroExpansionContexts[owner].definition.AddReferencedTargetNameSuffixes(name[len(owner):])
+				referencedTargetNameSuffixes[owner] = append(referencedTargetNameSuffixes[owner], name[len(owner):])
 				delete(tr.targets, name)
 			}
 		}
@@ -468,7 +469,9 @@ func (tr *TargetRegistrar[TReference, TMetadata]) Finalize(canonicalPackage pg_l
 	targetNames := tr.GetTargetNames()
 	for _, name := range outerMacroInstanceNames {
 		macroExpansionContext := tr.macroExpansionContexts[name]
-		macroExpansionContext.definition.SetForbiddenTargetNameSuffixes(tr.getForbiddenTargetNameSuffixes(name, targetNames))
+		macroExpansionContext.definition.
+			SetReferencedTargetNameSuffixes(protorecord.BuildRepeatedString(referencedTargetNameSuffixes[name]...)).
+			SetForbiddenTargetNameSuffixes(protorecord.BuildRepeatedString(tr.getForbiddenTargetNameSuffixes(name, targetNames)...))
 
 		if nestedNames := nestedMacroInstanceNames[name]; len(nestedNames) > 0 {
 			nestedMacroInstances, err := tr.buildNestedMacroInstances(name, nestedNames, valueEncodingOptions)

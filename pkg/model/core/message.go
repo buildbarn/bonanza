@@ -67,7 +67,7 @@ func (m *Message[TMessage, TReference]) Clear() {
 	*m = Message[TMessage, TReference]{}
 }
 
-func flattenReferenceIndices[TReference any](indices []uint32, outer object.OutgoingReferences[TReference]) (object.OutgoingReferences[TReference], error) {
+func flattenReferenceIndices[TReference any](indices []int, outer object.OutgoingReferences[TReference]) (object.OutgoingReferences[TReference], error) {
 	// Messages without outgoing references can be fully detached
 	// from their parent.
 	if len(indices) == 0 {
@@ -83,7 +83,7 @@ func flattenReferenceIndices[TReference any](indices []uint32, outer object.Outg
 			return object.OutgoingReferencesList[TReference]{}, status.Errorf(codes.InvalidArgument, "References at indices %d and %d are not properly sorted", i-1, i)
 		}
 	}
-	if degree := outer.GetDegree(); int64(indices[len(indices)-1]) >= int64(degree) {
+	if degree := outer.GetDegree(); indices[len(indices)-1] >= degree {
 		panic(fmt.Sprintf("reference set contains index %d, while the message only has %d outgoing references", indices[len(indices)-1], degree))
 	}
 
@@ -96,9 +96,9 @@ func flattenReferenceIndices[TReference any](indices []uint32, outer object.Outg
 }
 
 // remappingOutgoingReferences is a wrapper for OutgoingReferences that
-// limits access to references contained in a ReferenceSet.
+// limits access to references contained in a list of references.
 type remappingOutgoingReferences[TReference any] struct {
-	indices []uint32
+	indices []int
 	outer   object.OutgoingReferences[TReference]
 }
 
@@ -107,7 +107,7 @@ func (or *remappingOutgoingReferences[TReference]) GetDegree() int {
 }
 
 func (or *remappingOutgoingReferences[TReference]) GetOutgoingReference(index int) TReference {
-	return or.outer.GetOutgoingReference(int(or.indices[index]))
+	return or.outer.GetOutgoingReference(or.indices[index])
 }
 
 func (or *remappingOutgoingReferences[TReference]) DetachOutgoingReferences() object.OutgoingReferences[TReference] {

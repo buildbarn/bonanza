@@ -11,8 +11,8 @@ const rawStatusFileDescriptor = "" +
 	"\x14\xec\x00" +
 	"\fFgoogle.rpc.Status\x04\x12*" +
 	"\x1c\x10\x14code\x01\x02" +
-	"\x1c\x1c message\x02\x0e" +
-	"|\x1c $(details\x03\x11\x01\x01google.rpc"
+	"\x1c\x1c message\x02\n" +
+	"|\x1c $(details\x03\r\x01\x01google.rpc"
 
 // StatusFileDescriptor contains the schema of google/rpc/status.proto.
 var StatusFileDescriptor = reflection.NewFileDescriptor(rawStatusFileDescriptor, AnyFileDescriptor)

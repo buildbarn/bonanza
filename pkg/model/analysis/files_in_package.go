@@ -32,7 +32,7 @@ type currentPackageLimitingDirectoryOptions[TReference any] struct {
 // features like glob() work.
 type currentPackageLimitingDirectory[TReference any, TMetadata model_core.ReferenceMetadata] struct {
 	options   *currentPackageLimitingDirectoryOptions[TReference]
-	directory model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
+	directory model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]
 }
 
 func (d *currentPackageLimitingDirectory[TReference, TMetadata]) Close() error {
@@ -166,8 +166,8 @@ func (*baseComputer[TReference, TMetadata]) ComputeFilesInPackageValue(ctx conte
 		return PatchedFilesInPackageValue[TMetadata]{}, err
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	value := &model_analysis_pb.FilesInPackage_ValueBuilder{}
-	model_filesystem.AddCreatedDirectoryEntries(&trimmedPackageDirectory, patcher, value.AddDirectory)
+	model_filesystem.SetCreatedDirectoryEntries(&trimmedPackageDirectory, patcher, value.SetDirectory)
 	return model_core.NewPatchedMessage(value, patcher), nil
 }

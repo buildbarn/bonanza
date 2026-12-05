@@ -319,9 +319,9 @@ are inconvenient:
   packages.
 - **Options.** In `.proto` files, type names in options are written as
   strings (e.g.,
-  `[(bonanza.model.core.object_format) = { proto_list: { package: "..." messages: { name: "..." } } }]`).
+  `[(bonanza.model.core.object_format) = { proto: { package: "..." messages: { name: "..." } } }]`).
   In `.pr` files, type expressions are written as types instead (e.g.,
-  `{ proto_list: Node<TLeaf, TSummary> }`). Most uses of
+  `{ proto: List<Node<TLeaf, TSummary>> }`). Most uses of
   `object_format` disappeared anyway, as they are part of the `Node`
   template.
 
@@ -624,7 +624,7 @@ generating code for every instance:
   `WhichLevel()`.
 
 Type parameters of generated Go types are constrained by interfaces
-provided by `protorecord` (similar to `protorecord.RepeatedElement`),
+provided by `protorecord` (similar to `protorecord.RepeatedMessageElement`),
 which provide what generic views and builders need from the views and
 builders of their arguments: constructing views from validated
 messages, locating links, and obtaining message types.
@@ -633,8 +633,8 @@ messages, locating links, and obtaining message types.
 `bonanza.encoding.protorecord.messagetype.Type` describing the
 canonical form of the instance's type expression, which is computed
 from the types of its type arguments. For this reason, type parameters
-are constrained by `messagetype.MessageView`, which extends
-`protorecord.MessageView` with `Type()`. As Go has no storage that is
+are constrained by `messagetype.TemplateArgument`, which extends
+`protorecord.TemplateArgument` with `Type()`. As Go has no storage that is
 specific to an instantiation of a generic type, this message either
 needs to be constructed on every call, or cached in a map keyed by the
 instantiation. It is currently constructed on every call. Views provide
@@ -656,7 +656,7 @@ expression.
 
 - `Type()` of the views and builders of an instance returns the
   canonical form of its type expression, not its alias. This means
-  that `model_format.NewProtoList[...]().Format()` yields the
+  that `model_format.NewProto[list_pb.ListView[...]]().Format()` yields the
   canonical form automatically.
 - Type expressions in option values are stored in the IR in resolved
   form, never mentioning aliases.
@@ -710,12 +710,14 @@ message Format {
 
     // The payload contains a single message of the provided type.
     bonanza.encoding.protorecord.messagetype.Type proto = 2;
-
-    // The payload contains a list of messages of the provided type.
-    bonanza.encoding.protorecord.messagetype.Type proto_list = 3;
   }
 }
 ```
+
+Payloads containing a list of messages don't need a separate format.
+They contain a single message of type
+`bonanza.encoding.protorecord.list.List<T>`, whose only field holds
+the elements.
 
 As `Type` is declared by `protorecord`, expansion substitutes type
 parameters in `object_format` options without knowing about them.
@@ -725,7 +727,7 @@ is an alias of `protorecord.Key[model_format_pb.FormatView]`. A key holds the
 marshaled form of a message as a string. As the encoding of messages is
 canonical, keys are equal if and only if the messages are. Only messages
 without links and without fields unknown to the schema can be converted
-to keys: `BuiltPayload` tracks this using a flag that propagates from
+to keys: `protorecord.Built` tracks this using a flag that propagates from
 fields to the messages containing them, and views provide
 `HasUnknownFields()`. This means that no separate canonical string form
 of type expressions is needed to compare formats. Such a form is only
@@ -756,7 +758,9 @@ message Node<TLeaf, TSummary> {
   message Parent {
     // Reference to an object containing the children of this node.
     bonanza.model.core.DecodableReference reference = 1 [
-      (bonanza.model.core.object_format) = { proto_list: Node<TLeaf, TSummary> }
+      (bonanza.model.core.object_format) = {
+        proto: bonanza.encoding.protorecord.list.List<Node<TLeaf, TSummary>>
+      }
     ];
 
     // Summary of the leaves contained in the children.
@@ -963,13 +967,13 @@ summaries, inferring them from their arguments:
 
 ```go
 func AllLeaves[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TReference any,
 ](
 	ctx context.Context,
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
-	root model_core.Message[protorecord.Repeated[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
+	reader model_parser.MessageObjectReader[TReference, protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]],
+	root model_core.Message[protorecord.RepeatedMessage[model_core_btree_pb.NodeView[TLeafView, TSummaryView]], TReference],
 	errOut *error,
 ) iter.Seq[model_core.Message[TLeafView, TReference]]
 ```
@@ -985,8 +989,8 @@ summary of a node is kept next to it, using a single generic type in
 
 ```go
 type Node[
-	TLeafView messagetype.MessageView[TLeafView],
-	TSummaryView messagetype.MessageView[TSummaryView],
+	TLeafView messagetype.TemplateArgument[TLeafView],
+	TSummaryView messagetype.TemplateArgument[TSummaryView],
 	TSummary any,
 ] struct {
 	protorecord.Built[model_core_btree_pb.NodeView[TLeafView, TSummaryView]]
@@ -1131,7 +1135,7 @@ constructed per B-tree, using
 `model_parser.LookupParsedObjectReader()`,
 `model_parser.NewChainedObjectParser()`,
 `model_parser.NewEncodedObjectParser()` and
-`model_parser.NewProtoListObjectParser()`.
+`model_parser.NewProtoObjectParser()` for `list_pb.ListView[...]`.
 
 Whether encoders should be named in the schema (e.g., as *encoding
 domains* such as `action`, `analysis` and `directory`) is left as an
@@ -1251,7 +1255,7 @@ containing nodes of a B-tree:
 // a B-tree. In addition to the nodes, it holds positions that are
 // cumulative from the start of the object.
 type CumulativeList[TView, TPosition any] struct {
-	Nodes protorecord.Repeated[TView]
+	Nodes protorecord.RepeatedMessage[TView]
 	// Element i holds the combined positions of Nodes[:i]. It is
 	// thus one element longer than Nodes.
 	positions []TPosition
@@ -1294,24 +1298,24 @@ which is typically:
 
 1. `model_parser.NewEncodedObjectParser()`, which decodes the object
    (e.g., decrypts and decompresses it).
-2. `model_parser.NewProtoListObjectParser()`, which calls
-   `model_format.ProtoList.Unmarshal()`. This validates the list layout
-   and every element through `protorecord.NewRepeatedFromList()`, and
-   returns a `protorecord.Repeated` of views that refers to the decoded
-   data.
+2. `model_parser.NewProtoObjectParser()` for `list_pb.ListView[...]`,
+   which calls `model_format.Proto.Unmarshal()`. This validates the
+   `List<T>` message and every element contained in it, and returns a
+   view that refers to the decoded data. The elements are accessed as a
+   `protorecord.RepeatedMessage` of views by calling `GetElements()`
+   (or by using `model_parser.DereferenceList()`).
 
 The result is cached in the `ParsedObjectPool`, keyed by the reference
 and the keys of all parsers in the chain. Views are created on access,
 and nothing besides the decoded data is retained.
 
 Cumulative values fit into this chain as a different final parser,
-taking the place of `NewProtoListObjectParser()`. This is exactly what
+taking the place of `NewProtoObjectParser()`. This is exactly what
 `NewFileContentsListObjectParser()` already does: it calls
-`ProtoList.Unmarshal()`, and then derives additional data from the
-views. The generic parser can avoid the second pass:
-`NewRepeatedFromList()` already invokes a callback for every element,
-which `ProtoList.Unmarshal()` uses to parse the element as a view. A
-variant of `Unmarshal()` can pass that view on, so that the summary of
+`Proto.Unmarshal()`, and then derives additional data from the
+views. The generic parser can avoid the second pass: validating the
+`List<T>` message already parses every element as a view. A variant of
+`Unmarshal()` can pass that view on, so that the summary of
 the element is extracted and added to the running total while the
 element is being validated. Apart from the memory used by the
 cumulative values, there is no additional cost.
@@ -1327,7 +1331,7 @@ For this to work well, the following needs to hold:
   cumulative parser.
 - **One type for all node lists.** Functions like `btree.AllLeaves()`
   and `btree.Find()` currently take a reader that yields a
-  `protorecord.Repeated`. They should take a reader that yields a
+  `protorecord.RepeatedMessage`. They should take a reader that yields a
   `CumulativeList` instead, and use its `Nodes` field. For B-trees that
   aren't searched by position, `TPosition` is an empty struct and no
   values are stored, so the same code path is used for all B-trees.
@@ -1509,7 +1513,7 @@ messages:
   spilled `Spillable`s.
 - Spill objects contain arbitrary subsets of the fields, which affects
   the size of the presence mask and the number of cumulative sizes.
-  `protorecord.WorstCaseMessageFieldSize()` returns an upper bound on
+  `protorecord.WorstCaseMessageFieldSizeBytes()` returns an upper bound on
   the number of bytes that a field contributes to a record, given its
   field number, the size of its payload, and an upper bound on the size
   of the record, which determines the width of the cumulative sizes.
@@ -1660,7 +1664,7 @@ as remaining.
 4. **Fitting messages into objects.** Add the `Spillable` template,
    `spill.Build()` and `spill.Get()`, together with
    `protorecord.FieldNumberForSetter()` and
-   `protorecord.WorstCaseMessageFieldSize()`. Migrate the callers of
+   `protorecord.WorstCaseMessageFieldSizeBytes()`. Migrate the callers of
    `inlinedtree.Build()`, replacing pairs of inline and external
    fields, and fields holding the roots of B-trees that may need to be
    moved out of a message, by `Spillable` fields. Remove `pkg/model/core/inlinedtree` and
@@ -1869,7 +1873,7 @@ dependencies through the IR is simpler.
   level of B-trees into other messages (see
   [Option A](#option-a-storing-cumulative-values-in-objects)).
 - **Making B-trees part of the record layout.** The record layout could
-  gain a link kind for B-tree roots, allowing views to traverse B-trees
+  gain a field layout for B-tree roots, allowing views to traverse B-trees
   transparently. This would require views to perform I/O, which they
   currently never do, and it would make `pkg/encoding/protorecord`
   depend on the object store.

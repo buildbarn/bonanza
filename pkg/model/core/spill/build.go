@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"math"
 	"math/bits"
 	"slices"
 
@@ -61,10 +60,10 @@ func Build[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 		Build() protorecord.Built[TOuterView]
 	},
-	TOuterView messagetype.MessageView[TOuterView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
 	TMetadata model_core.ReferenceMetadata,
 ](
 	ctx context.Context,
@@ -89,10 +88,10 @@ type builder[
 	TBuilder any,
 	TBuilderPtr interface {
 		*TBuilder
-		protorecord.MessageBuilder
+		protorecord.PayloadBuilder
 		Build() protorecord.Built[TOuterView]
 	},
-	TOuterView messagetype.MessageView[TOuterView],
+	TOuterView messagetype.TemplateArgument[TOuterView],
 	TMetadata model_core.ReferenceMetadata,
 ] struct {
 	options Options[TMetadata]
@@ -101,7 +100,7 @@ type builder[
 
 	// Field numbers of the fields, which are computed when the
 	// fields are sorted by field number.
-	fieldNumbers []protorecord.Number
+	fieldNumbers []protorecord.FieldNumber
 	// Fields that may be spilled. Once it has been determined that
 	// the message is at least the minimum size, fields are sorted
 	// by field number, meaning that iterating over this set yields
@@ -154,7 +153,10 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 	// with all fields stored inline, nothing is spilled, meaning
 	// only the patchers of the fields need to be merged.
 	minimumSizeBytes := b.options.MinimumSizeBytes
-	messageSizeBytes, _ := b.message.Message.ComputeSize()
+	// Messages that are too large to be marshaled have their size
+	// saturated, which is still large enough to cause spilling.
+	messageSizeBytes32, _ := b.message.Message.ComputeSize()
+	messageSizeBytes := int(messageSizeBytes32)
 	b.sizeBytes = messageSizeBytes + referencesSizeBytes
 	if b.sizeBytes < minimumSizeBytes {
 		for i := range b.candidates.indices() {
@@ -166,7 +168,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 	// Sort the fields by field number, so that the order in which
 	// they are provided does not affect how they are placed in
 	// spill objects. Fields without a value are dropped.
-	fieldNumbers := make([]protorecord.Number, len(b.fields))
+	fieldNumbers := make([]protorecord.FieldNumber, len(b.fields))
 	for i := range b.candidates.indices() {
 		fieldNumbers[i] = b.fields[i].getFieldNumber()
 	}
@@ -179,7 +181,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 		}
 	}
 	sortedFields := make([]Field[TBuilderPtr, TOuterView, TMetadata], 0, len(order))
-	sortedFieldNumbers := make([]protorecord.Number, 0, len(order))
+	sortedFieldNumbers := make([]protorecord.FieldNumber, 0, len(order))
 	for _, i := range order {
 		sortedFields = append(sortedFields, b.fields[i])
 		sortedFieldNumbers = append(sortedFieldNumbers, fieldNumbers[i])
@@ -214,22 +216,22 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) build(ctx contex
 	// this causes a spill object to need wider cumulative sizes, its
 	// computed size may be a few bytes too low. Otherwise, spill
 	// objects are at most the computed size.
-	spilledSizeBytes := (&model_core_spill_pb.SpillableBuilder[wellknown.EmptyView, wellknown.EmptyView]{}).
+	spilledSizeBytes := int((&model_core_spill_pb.SpillableBuilder[wellknown.EmptyView, wellknown.EmptyView]{}).
 		SetSpilled(
 			(&model_core_pb.DecodableReferenceBuilder{}).
-				SetReference((&model_core_pb.ReferenceBuilder{}).SetIndex(math.MaxUint32).Build()).
+				SetReference(new(model_core_pb.Reference)).
 				SetDecodingParameters(make([]byte, b.options.Encoder.GetDecodingParametersSizeBytes())).
 				Build(),
 		).
 		Build().
-		SizeBytes()
+		SizeBytes())
 	b.spilledSavingsSizeBytes = make([]int, len(b.fields))
 	b.spillObjectFieldSizeBytes = make([]int, len(b.fields))
 	for i, field := range b.fields {
 		inlineSizeBytes := field.getInlineSizeBytes()
 		fieldReferencesSizeBytes := field.getPatcher().GetReferencesSizeBytes()
 		b.spilledSavingsSizeBytes[i] = inlineSizeBytes + fieldReferencesSizeBytes - spilledSizeBytes
-		b.spillObjectFieldSizeBytes[i] = protorecord.WorstCaseMessageFieldSize(messageSizeBytes, b.fieldNumbers[i], inlineSizeBytes) + fieldReferencesSizeBytes
+		b.spillObjectFieldSizeBytes[i] = protorecord.WorstCaseMessageFieldSizeBytes(messageSizeBytes, b.fieldNumbers[i], inlineSizeBytes) + fieldReferencesSizeBytes
 
 		// Keep fields inline that take up no more space inline
 		// than when spilled, as spilling them would only make
@@ -357,7 +359,7 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) placeInSpillObje
 	}
 	var cuts [maximumFields]cut
 	cutsCount := 0
-	previousFieldNumber := protorecord.Number(0)
+	previousFieldNumber := protorecord.FieldNumber(0)
 	for i := range spilled.indices() {
 		fieldNumber := b.fieldNumbers[i]
 		if previousFieldNumber != 0 {
@@ -413,14 +415,14 @@ func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) computeSpillObje
 // patcher of the message.
 func (b *builder[TBuilder, TBuilderPtr, TOuterView, TMetadata]) createSpillObject(ctx context.Context, spillObject fieldSet) (protorecord.Built[model_core_pb.DecodableReferenceView], error) {
 	message := TBuilderPtr(new(TBuilder))
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	for i := range spillObject.indices() {
 		field := b.fields[i]
 		field.setInline(message)
 		patcher.Merge(field.getPatcher())
 	}
 	createdObject, err := model_core.MarshalAndEncodeDeterministic(
-		model_core.NewPatchedMessage[protorecord.MessageBuilder](message, patcher),
+		model_core.NewPatchedMessage[protorecord.PayloadBuilder](message, patcher),
 		b.options.ReferenceFormat,
 		b.options.Encoder,
 	)

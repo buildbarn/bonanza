@@ -10,6 +10,7 @@ import (
 
 	"bonanza.build/pkg/encoding/protorecord"
 
+	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
@@ -17,26 +18,26 @@ import (
 // using builders are marshaled identically. As every message has
 // exactly one encoding, this is the case if and only if the messages
 // are equal.
-func RequireEqualBuilders(t testing.TB, expected, actual protorecord.MessageBuilder, msgAndArgs ...any) {
+func RequireEqualBuilders(t testing.TB, expected, actual protorecord.PayloadBuilder, msgAndArgs ...any) {
 	t.Helper()
 	require.Equal(t, marshal(expected), marshal(actual), msgAndArgs...)
 }
 
 // marshal a builder. Nil builders yield nil, so that unset messages can
 // be compared against each other.
-func marshal(b protorecord.MessageBuilder) []byte {
+func marshal(b protorecord.PayloadBuilder) []byte {
 	if b == nil {
 		return nil
 	}
 	if v := reflect.ValueOf(b); v.Kind() == reflect.Pointer && v.IsNil() {
 		return nil
 	}
-	return protorecord.Marshal(b)
+	return util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](b)))
 }
 
 // RequireEqualView asserts that a view refers to a message that is
 // marshaled identically to a message constructed using a builder.
-func RequireEqualView(t testing.TB, expected protorecord.MessageBuilder, actual interface{ Raw() []byte }, msgAndArgs ...any) {
+func RequireEqualView(t testing.TB, expected protorecord.PayloadBuilder, actual interface{ Raw() []byte }, msgAndArgs ...any) {
 	t.Helper()
 	require.Equal(t, marshal(expected), actual.Raw(), msgAndArgs...)
 }
@@ -54,7 +55,7 @@ func rawOf(t testing.TB, m any) []byte {
 	switch v := m.(type) {
 	case nil:
 		return nil
-	case protorecord.MessageBuilder:
+	case protorecord.PayloadBuilder:
 		if b := marshal(v); len(b) > 0 {
 			return b
 		}
@@ -73,24 +74,27 @@ func rawOf(t testing.TB, m any) []byte {
 // WithoutFields returns a copy of a message stored in the record
 // layout, from which a set of fields have been removed. This can be
 // used by tests to ignore fields whose values are not of interest.
-func WithoutFields(t testing.TB, b []byte, nums ...protorecord.Number) []byte {
+func WithoutFields(t testing.TB, b []byte, nums ...protorecord.FieldNumber) []byte {
 	t.Helper()
-	r, err := protorecord.ParseRecord(b)
+	region, err := protorecord.NewRegion(b)
+	require.NoError(t, err)
+	r, err := protorecord.ParseRecord(region)
 	require.NoError(t, err)
 	var mask uint64
 	var sizes []int
-	var kinds []protorecord.LinkKind
+	var layouts []protorecord.FieldLayout
 	var payloads [][]byte
 	for num, field := range r.Fields() {
 		if slices.Contains(nums, num) {
 			continue
 		}
 		mask |= protorecord.RecordFieldBit(num)
-		sizes = append(sizes, len(field.Payload))
-		kinds = append(kinds, field.LinkKind)
-		payloads = append(payloads, field.Payload)
+		payload := field.Region.Raw()
+		sizes = append(sizes, len(payload))
+		layouts = append(layouts, field.Layout)
+		payloads = append(payloads, payload)
 	}
-	return protorecord.AppendRecord(nil, mask, sizes, kinds, func(dst []byte, i int) []byte {
+	return protorecord.AppendRecord(nil, mask, sizes, layouts, func(dst []byte, i int) []byte {
 		return append(dst, payloads[i]...)
 	})
 }

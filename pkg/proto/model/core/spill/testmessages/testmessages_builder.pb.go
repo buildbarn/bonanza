@@ -18,7 +18,7 @@ type OuterBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*OuterBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*OuterBuilder)(nil)
 
 // SetName sets field name.
 func (b *OuterBuilder) SetName(value string) *OuterBuilder {
@@ -70,27 +70,27 @@ func (b *OuterBuilder) HasC() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *OuterBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *OuterBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += b.f3.SizeBytes()
+		payloadsSize += uint64(b.f3.SizeBytes())
 		flags |= b.f3.Flags()
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		payloadsSize += b.f4.SizeBytes()
+		payloadsSize += uint64(b.f4.SizeBytes())
 		flags |= b.f4.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -100,7 +100,7 @@ func (b *OuterBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *OuterBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [4]int
-	var kinds [4]protorecord.LinkKind
+	var layouts [4]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -109,32 +109,32 @@ func (b *OuterBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n] = b.f3.SizeBytes()
+		sizes[n] = int(b.f3.SizeBytes())
 		if b.f3.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n] = b.f4.SizeBytes()
+		sizes[n] = int(b.f4.SizeBytes())
 		if b.f4.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -160,7 +160,7 @@ func (b *OuterBuilder) Build() protorecord.Built[OuterView] {
 		return protorecord.Built[OuterView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[OuterView](b)
+	return protorecord.BuildPayload[OuterView](b)
 }
 
 // InnerBuilder constructs message bonanza.model.core.spill.testmessages.Inner.
@@ -170,7 +170,7 @@ type InnerBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*InnerBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*InnerBuilder)(nil)
 
 // SetData sets field data.
 func (b *InnerBuilder) SetData(value []byte) *InnerBuilder {
@@ -198,17 +198,17 @@ func (b *InnerBuilder) HasChild() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *InnerBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *InnerBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
-		payloadsSize += len(b.f1)
+		payloadsSize += uint64(len(b.f1))
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -218,7 +218,7 @@ func (b *InnerBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *InnerBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(len(b.f1) == 0) {
 		mask |= 0x4
@@ -227,16 +227,16 @@ func (b *InnerBuilder) AppendTo(dst []byte) []byte {
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = append(dst, b.f1...)
 	}
@@ -256,5 +256,5 @@ func (b *InnerBuilder) Build() protorecord.Built[InnerView] {
 		return protorecord.Built[InnerView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[InnerView](b)
+	return protorecord.BuildPayload[InnerView](b)
 }

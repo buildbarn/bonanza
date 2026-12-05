@@ -14,7 +14,7 @@ func targetVariantWithConfiguration[TReference any](configuration model_core.Mes
 	var variant model_starlark_pb.TargetVariantView
 	if configuration.Message.IsSet() {
 		variant = protorecord.ToView((&model_starlark_pb.TargetVariantBuilder{}).
-			SetConfigurationReference(protorecord.EmbedVerbatim(configuration.Message)).
+			SetConfigurationReference(protorecord.NewEmbedded(configuration.Message, func(oldIndex int) *int { return &oldIndex })).
 			Build())
 	}
 	return model_core.Nested(configuration, variant)
@@ -24,7 +24,7 @@ func targetVariantWithConfiguration[TReference any](configuration model_core.Mes
 func newOwnedFileView[TReference any](variant model_core.Message[model_starlark_pb.TargetVariantView, TReference], owner string, fileType model_starlark_pb.File_Owner_Type, label string) model_core.Message[model_starlark_pb.FileView, TReference] {
 	builder := (&model_starlark_pb.FileBuilder{}).
 		SetOwner((&model_starlark_pb.File_OwnerBuilder{}).
-			SetVariant(protorecord.EmbedVerbatim(variant.Message)).
+			SetVariant(protorecord.NewEmbedded(variant.Message, func(oldIndex int) *int { return &oldIndex })).
 			SetTargetName(owner).
 			SetType(fileType).Build()).
 		SetLabel(label)
@@ -34,34 +34,36 @@ func newOwnedFileView[TReference any](variant model_core.Message[model_starlark_
 // newTargetVariant omits the variant when neither a configuration nor
 // any aspects are present, preserving the encoding of evaluation keys.
 func newTargetVariant[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 	capturer model_core.ExistingObjectCapturer[TReference, TMetadata],
 	configurationReference protorecord.Built[model_core_pb.DecodableReferenceView],
-	aspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 ) *model_starlark_pb.TargetVariantBuilder {
-	return newTargetVariantBuilderWithAspectsPrefix(patcher, capturer, configurationReference, aspects, aspects.Message.Len())
+	return newTargetVariantBuilderWithAspectsPrefix(patcher, capturer, configurationReference, aspects, len(aspects.Message))
 }
 
 // newTargetVariantBuilderWithAspectsPrefix is identical to
 // newTargetVariant(), except that only the first aspectsCount
 // aspects are included in the variant.
 func newTargetVariantBuilderWithAspectsPrefix[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 	capturer model_core.ExistingObjectCapturer[TReference, TMetadata],
 	configurationReference protorecord.Built[model_core_pb.DecodableReferenceView],
-	aspects model_core.Message[protorecord.Repeated[model_starlark_pb.AppliedAspectView], TReference],
+	aspects model_core.Message[[]model_starlark_pb.AppliedAspectView, TReference],
 	aspectsCount int,
 ) *model_starlark_pb.TargetVariantBuilder {
 	if !configurationReference.IsSet() && aspectsCount == 0 {
 		return nil
 	}
-	builder := (&model_starlark_pb.TargetVariantBuilder{}).SetConfigurationReference(configurationReference)
 	createMetadata := model_core.NewExistingObjectMetadataCreator(aspects.OutgoingReferences, capturer)
-	for i, aspect := range aspects.Message.All() {
+	embeddedAspects := make([]protorecord.Built[model_starlark_pb.AppliedAspectView], 0, aspectsCount)
+	for i, aspect := range aspects.Message {
 		if i >= aspectsCount {
 			break
 		}
-		builder.AddAspects(model_core.EmbedView(patcher, model_core.Nested(aspects, aspect), createMetadata))
+		embeddedAspects = append(embeddedAspects, model_core.EmbedView(patcher, model_core.Nested(aspects, aspect), createMetadata))
 	}
-	return builder
+	return (&model_starlark_pb.TargetVariantBuilder{}).
+		SetConfigurationReference(configurationReference).
+		SetAspects(protorecord.BuildRepeatedMessage(embeddedAspects...))
 }

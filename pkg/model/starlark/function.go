@@ -54,14 +54,18 @@ func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thre
 	if len(namePath) == 0 {
 		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, errors.New("function has no name path")
 	}
-	encodedFunction := (&model_starlark_pb.FunctionBuilder{}).SetFilename(module.Filename())
+	encodedNamePath := make([]protorecord.Built[model_starlark_pb.Function_NameView], 0, len(namePath))
 	for _, name := range namePath {
-		encodedFunction.AddNamePath(
+		encodedNamePath = append(
+			encodedNamePath,
 			(&model_starlark_pb.Function_NameBuilder{}).
 				SetName(name.Name).
 				SetDisambiguationIndex(int32(name.DisambiguationIndex)).Build(),
 		)
 	}
+	encodedFunction := (&model_starlark_pb.FunctionBuilder{}).
+		SetFilename(module.Filename()).
+		SetNamePath(protorecord.BuildRepeatedMessage(encodedNamePath...))
 	defaults, err := function.Defaults(thread)
 	if err != nil {
 		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, err
@@ -71,9 +75,9 @@ func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thre
 		return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, err
 	}
 
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	if len(defaults) > 0 || len(freeVars) > 0 {
-		closure := &model_starlark_pb.Function_ClosureBuilder{}
+		defaultParameters := make([]protorecord.Built[model_starlark_pb.Function_Closure_DefaultParameterView], 0, len(defaults))
 		for index, defaultValue := range defaults {
 			defaultParameter := &model_starlark_pb.Function_Closure_DefaultParameterBuilder{}
 			if defaultValue != eval.Mandatory {
@@ -84,17 +88,23 @@ func EncodeFunction[TReference any, TMetadata model_core.ReferenceMetadata](thre
 				}
 				defaultParameter.SetValue(encodedDefaultValue.Merge(patcher))
 			}
-			closure.AddDefaultParameters(defaultParameter.Build())
+			defaultParameters = append(defaultParameters, defaultParameter.Build())
 		}
+		freeVariables := make([]protorecord.Built[model_starlark_pb.ValueView], 0, len(freeVars))
 		for index, freeVar := range freeVars {
 			encodedFreeVar, err := EncodeValue(thread, freeVar.Value(), path, nil, options)
 			if err != nil {
 				patcher.Discard()
 				return model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata]{}, fmt.Errorf("free variable %d: %w", index, err)
 			}
-			closure.AddFreeVariables(encodedFreeVar.Merge(patcher))
+			freeVariables = append(freeVariables, encodedFreeVar.Merge(patcher))
 		}
-		encodedFunction.SetClosure(closure.Build())
+		encodedFunction.SetClosure(
+			(&model_starlark_pb.Function_ClosureBuilder{}).
+				SetDefaultParameters(protorecord.BuildRepeatedMessage(defaultParameters...)).
+				SetFreeVariables(protorecord.BuildRepeatedMessage(freeVariables...)).
+				Build(),
+		)
 	}
 	return model_core.NewPatchedMessage(encodedFunction.Build(), patcher), nil
 }
@@ -114,21 +124,24 @@ func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.FuncodeBuilder,
 		SetColumn(uint32(funcode.Pos.Column)).
 		SetCode(funcode.Code).
 		SetLineTable(funcode.LineTable).
-		SetFloatConstants(funcode.FloatConstants).
-		SetNames(funcode.Names).
-		SetLocals(funcode.Locals).
-		SetFreeVariables(funcode.FreeVars).
+		SetFloatConstants(protorecord.BuildRepeatedFloat[float64](funcode.FloatConstants...)).
+		SetNames(protorecord.BuildRepeatedString(funcode.Names...)).
+		SetLocals(protorecord.BuildRepeatedString(funcode.Locals...)).
+		SetFreeVariables(protorecord.BuildRepeatedString(funcode.FreeVars...)).
 		SetNumParams(uint32(funcode.NumParams)).
 		SetNumKeywordOnlyParams(uint32(funcode.NumKeywordOnlyParams)).
 		SetHasArgs(funcode.HasArgs).
 		SetHasKwargs(funcode.HasKwargs).
 		SetMaxStack(uint32(funcode.MaxStack))
+	stringConstants := make([][]byte, 0, len(funcode.StringConstants))
 	for _, constant := range funcode.StringConstants {
-		b.AddStringConstants([]byte(constant))
+		stringConstants = append(stringConstants, []byte(constant))
 	}
+	intConstants := make([][]byte, 0, len(funcode.IntConstants))
 	for _, constant := range funcode.IntConstants {
-		b.AddIntConstants(EncodeInt(constant))
+		intConstants = append(intConstants, EncodeInt(constant))
 	}
+	imports := make([]string, 0, len(funcode.Imports))
 	for _, imp := range funcode.Imports {
 		filename, err := pg_label.NewCanonicalLabel(imp.Module)
 		if err != nil {
@@ -138,21 +151,31 @@ func encodeFuncode(funcode *compile.Funcode) (*model_starlark_pb.FuncodeBuilder,
 		if err != nil {
 			return nil, fmt.Errorf("loaded symbol %#v of module %#v is not a valid identifier: %w", imp.Name, imp.Module, err)
 		}
-		b.AddImports(filename.AppendStarlarkIdentifier(identifier).String())
+		imports = append(imports, filename.AppendStarlarkIdentifier(identifier).String())
 	}
+	cells := make([]uint32, 0, len(funcode.Cells))
 	for _, cell := range funcode.Cells {
-		b.AddCells(uint32(cell))
+		cells = append(cells, uint32(cell))
 	}
+	b.SetStringConstants(protorecord.BuildRepeatedBytes(stringConstants...)).
+		SetIntConstants(protorecord.BuildRepeatedBytes(intConstants...)).
+		SetImports(protorecord.BuildRepeatedString(imports...)).
+		SetCells(protorecord.BuildRepeatedInt[uint32](cells...))
+	nestedFunctions := make([]protorecord.Built[model_starlark_pb.Funcode_NestedFunctionView], 0, len(funcode.Functions))
 	for i, nestedFuncode := range funcode.Functions {
 		encodedNestedFuncode, err := encodeFuncode(nestedFuncode)
 		if err != nil {
 			return nil, err
 		}
-		b.AddFunctions((&model_starlark_pb.Funcode_NestedFunctionBuilder{}).
-			SetName(funcode.GetNestedFunctionName(i).Name).
-			SetFuncode(encodedNestedFuncode.Build()).
-			SetRelativeLine(uint32(nestedFuncode.Pos.Line - funcode.Pos.Line)).Build())
+		nestedFunctions = append(
+			nestedFunctions,
+			(&model_starlark_pb.Funcode_NestedFunctionBuilder{}).
+				SetName(funcode.GetNestedFunctionName(i).Name).
+				SetFuncode(encodedNestedFuncode.Build()).
+				SetRelativeLine(uint32(nestedFuncode.Pos.Line-funcode.Pos.Line)).Build(),
+		)
 	}
+	b.SetFunctions(protorecord.BuildRepeatedMessage(nestedFunctions...))
 	return b, nil
 }
 
@@ -244,10 +267,10 @@ func getTopLevelFuncode[TReference object.BasicReference](thread *eval.Thread, f
 		return nil, fmt.Errorf("code of function does not exist in file %#v", filename.String())
 	}
 	lines := compiledProgram.Message.GetTopLevelFunctionLines()
-	if index >= uint64(len(lines)) {
+	if index >= uint64(lines.Len()) {
 		return nil, fmt.Errorf("line of function does not exist in file %#v", filename.String())
 	}
-	funcode, err := DecodeFuncode(code, name.Name, int32(lines[index]))
+	funcode, err := DecodeFuncode(code, name.Name, int32(lines.At(int(index))))
 	if err != nil {
 		return nil, err
 	}
@@ -274,28 +297,28 @@ func DecodeFuncode(m model_starlark_pb.FuncodeView, name string, line int32) (*c
 		Pos:                  syntax.Position{Line: line, Column: int32(m.GetColumn())},
 		Code:                 m.GetCode(),
 		LineTable:            m.GetLineTable(),
-		StringConstants:      make([]string, 0, len(stringConstants)),
-		IntConstants:         make([]*big.Int, 0, len(intConstants)),
-		FloatConstants:       m.GetFloatConstants(),
-		Names:                m.GetNames(),
-		Imports:              make([]compile.Import, 0, len(imports)),
+		StringConstants:      make([]string, 0, stringConstants.Len()),
+		IntConstants:         make([]*big.Int, 0, intConstants.Len()),
+		FloatConstants:       m.GetFloatConstants().ToSlice(),
+		Names:                m.GetNames().ToSlice(),
+		Imports:              make([]compile.Import, 0, imports.Len()),
 		Functions:            make([]*compile.Funcode, 0, functions.Len()),
-		Locals:               locals,
-		Cells:                make([]int, 0, len(cells)),
-		FreeVars:             m.GetFreeVariables(),
+		Locals:               locals.ToSlice(),
+		Cells:                make([]int, 0, cells.Len()),
+		FreeVars:             m.GetFreeVariables().ToSlice(),
 		NumParams:            int(m.GetNumParams()),
 		NumKeywordOnlyParams: int(m.GetNumKeywordOnlyParams()),
 		HasArgs:              m.GetHasArgs(),
 		HasKwargs:            m.GetHasKwargs(),
 		MaxStack:             int(m.GetMaxStack()),
 	}
-	for _, constant := range stringConstants {
+	for constant := range stringConstants.Values() {
 		funcode.StringConstants = append(funcode.StringConstants, string(constant))
 	}
-	for _, constant := range intConstants {
+	for constant := range intConstants.Values() {
 		funcode.IntConstants = append(funcode.IntConstants, DecodeInt(constant))
 	}
-	for _, imp := range imports {
+	for imp := range imports.Values() {
 		identifier, err := pg_label.NewCanonicalStarlarkIdentifier(imp)
 		if err != nil {
 			return nil, fmt.Errorf("invalid import %#v: %w", imp, err)
@@ -305,13 +328,13 @@ func DecodeFuncode(m model_starlark_pb.FuncodeView, name string, line int32) (*c
 			Name:   identifier.GetStarlarkIdentifier().String(),
 		})
 	}
-	for _, cell := range cells {
-		if cell >= uint32(len(locals)) {
+	for cell := range cells.Values() {
+		if cell >= uint32(locals.Len()) {
 			return nil, fmt.Errorf("cell %d refers to a local variable that does not exist", cell)
 		}
 		funcode.Cells = append(funcode.Cells, int(cell))
 	}
-	if m.GetNumParams() > uint32(len(locals)) || m.GetMaxStack() > math.MaxInt32 {
+	if m.GetNumParams() > uint32(locals.Len()) || m.GetMaxStack() > math.MaxInt32 {
 		return nil, errors.New("function has invalid properties")
 	}
 	for i, nestedFunction := range functions.All() {
@@ -459,7 +482,7 @@ func (f *storedFunction[TReference, TMetadata]) FreeVars(thread *eval.Thread) ([
 }
 
 func (f *storedFunction[TReference, TMetadata]) encodeFunction(options *ValueEncodingOptions[TReference, TMetadata]) model_core.PatchedMessage[protorecord.Built[model_starlark_pb.FunctionView], TMetadata] {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	return model_core.NewPatchedMessage(
 		model_core.EmbedView(patcher, f.message, model_core.NewExistingObjectMetadataCreator(f.message.OutgoingReferences, options.ObjectCapturer)),
 		patcher,

@@ -67,7 +67,7 @@ type storageBackedMutableProtoStore[T any, TProto *T] struct {
 	tagSignaturePrivateKey ed25519.PrivateKey
 	tagSignaturePublicKey  [ed25519.PublicKeySize]byte
 	messageObjectReader    model_parser.MessageObjectReader[object.LocalReference, TProto]
-	marshalMessage         func(TProto) protorecord.MessageBuilder
+	marshalMessage         func(TProto) protorecord.PayloadBuilder
 	cloneMessage           func(TProto) TProto
 	objectEncoder          model_encoding.KeyedBinaryEncoder
 	dagUploader            dag.Uploader[struct{}, object.LocalReference]
@@ -93,7 +93,7 @@ func NewStorageBackedMutableProtoStore[T any, TProto *T](
 	tagResolver tag.Resolver[struct{}],
 	tagSignaturePrivateKey ed25519.PrivateKey,
 	messageObjectReader model_parser.MessageObjectReader[object.LocalReference, TProto],
-	marshalMessage func(TProto) protorecord.MessageBuilder,
+	marshalMessage func(TProto) protorecord.PayloadBuilder,
 	cloneMessage func(TProto) TProto,
 	objectEncoder model_encoding.KeyedBinaryEncoder,
 	dagUploader dag.Uploader[struct{}, object.LocalReference],

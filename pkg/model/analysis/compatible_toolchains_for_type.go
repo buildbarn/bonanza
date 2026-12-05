@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -68,7 +69,8 @@ func (*baseComputer[TReference, TMetadata]) ComputeCompatibleToolchainsForTypeVa
 
 	missingDependencies := false
 	allToolchains := registeredToolchains.Message.GetToolchains()
-	value := &model_analysis_pb.CompatibleToolchainsForType_ValueBuilder{}
+	patcher := model_core.NewReferencePatcher[TMetadata]()
+	var compatibleToolchains []protorecord.Built[model_analysis_pb.RegisteredToolchainView]
 FindCompatibleToolchains:
 	for toolchain := range allToolchains.Values() {
 		if compatibleWith := toolchain.GetCompatibleWith(); compatibleWith.IsSet() && !constraintsAreCompatible(slices.Values(constraints), compatibleWith.GetTarget().Values()) {
@@ -76,15 +78,15 @@ FindCompatibleToolchains:
 			continue FindCompatibleToolchains
 		}
 
-		for _, targetSetting := range toolchain.GetTargetSettings() {
+		for targetSetting := range toolchain.GetTargetSettings().Values() {
 			targetSettingLabel, err := label.NewCanonicalLabel(targetSetting)
 			if err != nil {
 				return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, fmt.Errorf("invalid target setting label %#v: %w", targetSettingLabel, err)
 			}
 			selectValue := e.GetSelectValue(
-				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) *model_analysis_pb.Select_KeyBuilder {
+				model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.Select_KeyBuilder {
 					return (&model_analysis_pb.Select_KeyBuilder{}).
-						SetConditionIdentifiers([]string{targetSetting}).
+						SetConditionIdentifiers(protorecord.BuildRepeatedString(targetSetting)).
 						SetConfigurationReference(model_core.Patch(e, configurationReference).Merge(patcher)).
 						// Visibility for target settings is already
 						// validated when configuring the toolchain target.
@@ -95,16 +97,20 @@ FindCompatibleToolchains:
 				missingDependencies = true
 				continue
 			}
-			if len(selectValue.Message.GetConditionIndices()) == 0 {
+			if selectValue.Message.GetConditionIndices().IsEmpty() {
 				// Incompatible target setting.
 				continue FindCompatibleToolchains
 			}
 		}
-		value.AddToolchains(model_core.EmbedViewWithoutReferences(toolchain))
+		compatibleToolchains = append(compatibleToolchains, model_core.Patch(e, model_core.Nested(registeredToolchains, toolchain)).Merge(patcher))
 	}
 	if missingDependencies {
 		return PatchedCompatibleToolchainsForTypeValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	return model_core.NewPatchedMessage(
+		(&model_analysis_pb.CompatibleToolchainsForType_ValueBuilder{}).
+			SetToolchains(protorecord.BuildRepeatedMessage(compatibleToolchains...)),
+		patcher,
+	), nil
 }

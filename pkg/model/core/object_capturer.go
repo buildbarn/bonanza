@@ -4,8 +4,12 @@ import (
 	"context"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	"bonanza.build/pkg/storage/dag"
 	"bonanza.build/pkg/storage/object"
+
+	"github.com/buildbarn/bb-storage/pkg/util"
 )
 
 // CreatedObjectCapturer can be used as a factory type for reference
@@ -68,7 +72,7 @@ func (f ExistingObjectCapturerFunc[TReference, TMetadata]) CaptureExistingObject
 
 // CaptureExistingObject creates reference metadata for an object that
 // already exists, and returns it in the form of a MetadataEntry that
-// can be passed to ReferenceMessagePatcher.AddReference().
+// can be passed to ReferencePatcher.AddReference().
 func CaptureExistingObject[TReference object.BasicReference, TMetadata any](
 	capturer ExistingObjectCapturer[TReference, TMetadata],
 	reference TReference,
@@ -97,11 +101,11 @@ type ObjectReferencer[TReference, TMetadata any] interface {
 }
 
 // unpatchReferences assigns indices to all references tracked by a
-// ReferenceMessagePatcher, and converts their metadata to references by
+// ReferencePatcher, and converts their metadata to references by
 // calling into an ObjectReferencer.
 func unpatchReferences[TReference any, TMetadata ReferenceMetadata](
 	referencer ObjectReferencer[TReference, TMetadata],
-	patcher *ReferenceMessagePatcher[TMetadata],
+	patcher *ReferencePatcher[TMetadata],
 ) object.OutgoingReferences[TReference] {
 	references, metadata := patcher.SortAndSetReferences()
 	outgoingReferences := make(object.OutgoingReferencesList[TReference], 0, len(metadata))
@@ -119,14 +123,13 @@ func unpatchReferences[TReference any, TMetadata ReferenceMetadata](
 
 // Unpatch performs the opposite of Patch(). Namely, it assigns indices
 // to all references contained in the current message. Metadata that is
-// tracked by the ReferenceMessagePatcher is converted to references by
+// tracked by the ReferencePatcher is converted to references by
 // calling into an ObjectReferencer.
 //
 // As the message can no longer be modified once indices have been
 // assigned, it is marshaled, and a view of it is returned. Lists of
-// messages can be unpatched by combining them using
-// protorecord.BuildList(), yielding a protorecord.Repeated.
-func Unpatch[TView protorecord.ViewConstructor[TView], TReference any, TMetadata ReferenceMetadata](
+// messages can be unpatched using UnpatchList().
+func Unpatch[TView protorecord.ValidatedViewConstructor[TView], TReference any, TMetadata ReferenceMetadata](
 	referencer ObjectReferencer[TReference, TMetadata],
 	m PatchedMessage[protorecord.Built[TView], TMetadata],
 ) TopLevelMessage[TView, TReference] {
@@ -134,15 +137,27 @@ func Unpatch[TView protorecord.ViewConstructor[TView], TReference any, TMetadata
 	return NewTopLevelMessage(protorecord.ToView(m.Message), outgoingReferences)
 }
 
+// UnpatchList is identical to Unpatch(), except that it is applied to
+// a list of messages. As lists can't be marshaled on their own, the
+// list is wrapped in a list.List<T> message.
+func UnpatchList[TView messagetype_pb.TemplateArgument[TView], TReference any, TMetadata ReferenceMetadata](
+	referencer ObjectReferencer[TReference, TMetadata],
+	m PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[TView]], TMetadata],
+) TopLevelMessage[protorecord.RepeatedMessage[TView], TReference] {
+	outgoingReferences := unpatchReferences(referencer, m.Patcher)
+	list := protorecord.ToView((&list_pb.ListBuilder[TView]{}).SetElements(m.Message).Build())
+	return NewTopLevelMessage(list.GetElements(), outgoingReferences)
+}
+
 // UnpatchPayload is identical to Unpatch(), except that it can be
 // applied to payloads whose type is not known statically. The payload
 // is returned in marshaled form.
 func UnpatchPayload[TReference any, TMetadata ReferenceMetadata](
 	referencer ObjectReferencer[TReference, TMetadata],
-	m PatchedMessage[protorecord.BuiltPayload, TMetadata],
+	m PatchedMessage[protorecord.Built[protorecord.Message], TMetadata],
 ) TopLevelMessage[[]byte, TReference] {
 	outgoingReferences := unpatchReferences(referencer, m.Patcher)
-	return NewTopLevelMessage(protorecord.Marshal(m.Message), outgoingReferences)
+	return NewTopLevelMessage(util.Must(protorecord.Marshal(m.Message)), outgoingReferences)
 }
 
 // ObjectManager represents an environment in which references and

@@ -104,7 +104,7 @@ my_transition = transition(implementation = _transition_impl, inputs = [], outpu
 		ObjectChunkingParameters: util.Must(chunking.NewParameters(1024, 8*1024, object.SHA256V1ReferenceFormat)),
 	}))
 	require.NoError(t, err)
-	require.Len(t, encodedProgram.Message.GetGlobals().GetInline().GetKeys(), 9)
+	require.Equal(t, 9, encodedProgram.Message.GetGlobals().GetInline().GetKeys().Len())
 
 	// All metadata should be owned by the resulting message.
 

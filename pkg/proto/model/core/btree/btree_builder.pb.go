@@ -11,8 +11,8 @@ import (
 )
 
 // NodeBuilder constructs message bonanza.model.core.btree.Node.
-type NodeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
-	oneofLevelPayload protorecord.BuiltPayload
+type NodeBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
+	oneofLevelPayload protorecord.Built[[]byte]
 	state             uint8
 }
 
@@ -20,7 +20,7 @@ type NodeBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.Mess
 func (b *NodeBuilder[TLeaf, TSummary]) SetLeaf(value protorecord.Built[TLeaf]) *NodeBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
+		b.oneofLevelPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
@@ -32,7 +32,7 @@ func (b *NodeBuilder[TLeaf, TSummary]) SetLeaf(value protorecord.Built[TLeaf]) *
 func (b *NodeBuilder[TLeaf, TSummary]) SetParent(value protorecord.Built[Node_ParentView[TLeaf, TSummary]]) *NodeBuilder[TLeaf, TSummary] {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofLevelPayload = value.BuiltPayload
+		b.oneofLevelPayload = value.Untyped()
 		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
@@ -60,13 +60,13 @@ func (b *NodeBuilder[TLeaf, TSummary]) WhichLevel() case_Node_Level {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *NodeBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *NodeBuilder[TLeaf, TSummary]) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofLevelPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofLevelPayload.SizeBytes())
 		flags |= b.oneofLevelPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -76,20 +76,20 @@ func (b *NodeBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFl
 func (b *NodeBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
 	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofLevelPayload.SizeBytes()
+		sizes[n] = int(b.oneofLevelPayload.SizeBytes())
 		if b.oneofLevelPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0xc != 0 {
 		dst = b.oneofLevelPayload.AppendTo(dst)
 	}
@@ -106,11 +106,11 @@ func (b *NodeBuilder[TLeaf, TSummary]) Build() protorecord.Built[NodeView[TLeaf,
 		return protorecord.Built[NodeView[TLeaf, TSummary]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[NodeView[TLeaf, TSummary]](b)
+	return protorecord.BuildPayload[NodeView[TLeaf, TSummary]](b)
 }
 
 // Node_ParentBuilder constructs message bonanza.model.core.btree.Node.Parent.
-type Node_ParentBuilder[TLeaf messagetype.MessageView[TLeaf], TSummary messagetype.MessageView[TSummary]] struct {
+type Node_ParentBuilder[TLeaf messagetype.TemplateArgument[TLeaf], TSummary messagetype.TemplateArgument[TSummary]] struct {
 	f1    protorecord.Built[core.DecodableReferenceView]
 	f2    protorecord.Built[TSummary]
 	state uint8
@@ -142,18 +142,18 @@ func (b *Node_ParentBuilder[TLeaf, TSummary]) HasSummary() bool {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *Node_ParentBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *Node_ParentBuilder[TLeaf, TSummary]) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if b.f1.IsSet() {
 		mask |= 0x4
-		payloadsSize += b.f1.SizeBytes()
+		payloadsSize += uint64(b.f1.SizeBytes())
 		flags |= b.f1.Flags()
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += b.f2.SizeBytes()
+		payloadsSize += uint64(b.f2.SizeBytes())
 		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -163,28 +163,28 @@ func (b *Node_ParentBuilder[TLeaf, TSummary]) ComputeSize() (int, protorecord.Pa
 func (b *Node_ParentBuilder[TLeaf, TSummary]) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if b.f1.IsSet() {
 		mask |= 0x4
-		sizes[n] = b.f1.SizeBytes()
+		sizes[n] = int(b.f1.SizeBytes())
 		if b.f1.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = b.f2.SizeBytes()
+		sizes[n] = int(b.f2.SizeBytes())
 		if b.f2.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = b.f1.AppendTo(dst)
 	}
@@ -204,5 +204,5 @@ func (b *Node_ParentBuilder[TLeaf, TSummary]) Build() protorecord.Built[Node_Par
 		return protorecord.Built[Node_ParentView[TLeaf, TSummary]]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[Node_ParentView[TLeaf, TSummary]](b)
+	return protorecord.BuildPayload[Node_ParentView[TLeaf, TSummary]](b)
 }

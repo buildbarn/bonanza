@@ -106,7 +106,7 @@ func (Attr[TReference, TMetadata]) Truth(*eval.Thread) (bool, error) {
 // Encode a Starlark rule attribute object, so that it can be written to
 // storage.
 func (a *Attr[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[*model_starlark_pb.AttrBuilder, TMetadata], error) {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	attr := (&model_starlark_pb.AttrBuilder{}).SetConfigurable(a.configurable)
 	if a.defaultValue != nil {
 		encodedDefaultValue, err := EncodeValue[TReference, TMetadata](thread, a.defaultValue, path, nil, options)
@@ -139,7 +139,7 @@ func (a *Attr[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path []ev
 // specific to the rule attribute's type.
 type AttrType[TReference any, TMetadata model_core.ReferenceMetadata] interface {
 	Type() string
-	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error
+	Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error
 	GetCanonicalizer(currentPackage pg_label.CanonicalPackage) unpack.Canonicalizer
 	IsOutput() (filenameTemplate string, ok bool)
 }
@@ -189,7 +189,7 @@ func (boolAttrType[TReference, TMetadata]) Type() string {
 	return "bool"
 }
 
-func (boolAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (boolAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	out.SetBool((&wellknown.EmptyBuilder{}).Build())
 	return nil
 }
@@ -218,8 +218,8 @@ func (intAttrType[TReference, TMetadata]) Type() string {
 	return "int"
 }
 
-func (at *intAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
-	out.SetInt((&model_starlark_pb.Attr_IntTypeBuilder{}).SetValues(at.values).Build())
+func (at *intAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+	out.SetInt((&model_starlark_pb.Attr_IntTypeBuilder{}).SetValues(protorecord.BuildRepeatedInt[int32](at.values...)).Build())
 	return nil
 }
 
@@ -248,7 +248,7 @@ func (intListAttrType[TReference, TMetadata]) Type() string {
 	return "int_list"
 }
 
-func (at *intListAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *intListAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	out.SetIntList((&model_starlark_pb.Attr_IntListTypeBuilder{}).SetListOptions(newCompositeOptions(at.allowEmpty).Build()).Build())
 	return nil
 }
@@ -345,11 +345,11 @@ func DecodeLabelOptions[TReference object.BasicReference, TMetadata model_core.R
 	providerSetsList := labelOptions.Message.GetProviders()
 	providerSets := make([][]string, 0, providerSetsList.Len())
 	for providerSet := range providerSetsList.Values() {
-		providerSets = append(providerSets, providerSet.GetProviderIdentifiers())
+		providerSets = append(providerSets, providerSet.GetProviderIdentifiers().ToSlice())
 	}
 	return LabelOptions[TReference, TMetadata]{
 		AllowFiles: allowFiles,
-		Aspects:    labelOptions.Message.GetAspects(),
+		Aspects:    labelOptions.Message.GetAspects().ToSlice(),
 		Cfg:        decodedCfg,
 		Providers:  providerSets,
 	}, nil
@@ -361,12 +361,12 @@ func (lo *LabelOptions[TReference, TMetadata]) encode(thread *eval.Thread, path 
 		return model_core.PatchedMessage[*model_starlark_pb.Attr_LabelOptionsBuilder, TMetadata]{}, err
 	}
 	labelOptions := (&model_starlark_pb.Attr_LabelOptionsBuilder{}).
-		SetAspects(lo.Aspects).
+		SetAspects(protorecord.BuildRepeatedString(lo.Aspects...)).
 		SetCfg(cfg.Message.Build())
 	if lo.AllowFiles != nil {
 		labelOptions.SetAllowFiles((&model_starlark_pb.Attr_AllowFilesBuilder{}).SetFilenamePattern(lo.AllowFiles.FilenamePattern).Build())
 	}
-	addProviderSets(lo.Providers, labelOptions.AddProviders)
+	labelOptions.SetProviders(buildProviderSets(lo.Providers))
 	return model_core.NewPatchedMessage(labelOptions, cfg.Patcher), nil
 }
 
@@ -409,7 +409,7 @@ func (labelAttrType[TReference, TMetadata]) Type() string {
 	return "label"
 }
 
-func (at *labelAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *labelAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	valueOptions, err := at.valueOptions.encode(thread, path, options)
 	if err != nil {
 		return err
@@ -455,7 +455,7 @@ func (labelKeyedStringDictAttrType[TReference, TMetadata]) Type() string {
 	return "label_keyed_string_dict"
 }
 
-func (at *labelKeyedStringDictAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *labelKeyedStringDictAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	dictKeyOptions, err := at.dictKeyOptions.encode(thread, path, options)
 	if err != nil {
 		return err
@@ -495,7 +495,7 @@ func (labelListAttrType[TReference, TMetadata]) Type() string {
 	return "label_list"
 }
 
-func (at *labelListAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *labelListAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	listValueOptions, err := at.listValueOptions.encode(thread, path, options)
 	if err != nil {
 		return err
@@ -532,7 +532,7 @@ func (outputAttrType[TReference, TMetadata]) Type() string {
 	return "output"
 }
 
-func (at *outputAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *outputAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	out.SetOutput((&model_starlark_pb.Attr_OutputTypeBuilder{}).SetFilenameTemplate(at.filenameTemplate).Build())
 	return nil
 }
@@ -562,7 +562,7 @@ func (outputListAttrType[TReference, TMetadata]) Type() string {
 	return "output_list"
 }
 
-func (at *outputListAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *outputListAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	out.SetOutputList((&model_starlark_pb.Attr_OutputListTypeBuilder{}).SetListOptions(newCompositeOptions(at.allowEmpty).Build()).Build())
 	return nil
 }
@@ -591,8 +591,8 @@ func (stringAttrType[TReference, TMetadata]) Type() string {
 	return "string"
 }
 
-func (at *stringAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
-	out.SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).SetValues(at.values).Build())
+func (at *stringAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+	out.SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).SetValues(protorecord.BuildRepeatedString(at.values...)).Build())
 	return nil
 }
 
@@ -621,7 +621,7 @@ func (stringDictAttrType[TReference, TMetadata]) Type() string {
 	return "string_dict"
 }
 
-func (at *stringDictAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *stringDictAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	out.SetStringDict((&model_starlark_pb.Attr_StringDictTypeBuilder{}).SetDictOptions(newCompositeOptions(at.allowEmpty).Build()).Build())
 	return nil
 }
@@ -651,7 +651,7 @@ func (stringListAttrType[TReference, TMetadata]) Type() string {
 	return "string_list"
 }
 
-func (at *stringListAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *stringListAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	out.SetStringList((&model_starlark_pb.Attr_StringListTypeBuilder{}).SetListOptions(newCompositeOptions(at.allowEmpty).Build()).Build())
 	return nil
 }
@@ -683,7 +683,7 @@ func (stringKeyedLabelDictAttrType[TReference, TMetadata]) Type() string {
 	return "string_keyed_label_dict"
 }
 
-func (at *stringKeyedLabelDictAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *stringKeyedLabelDictAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	dictValueOptions, err := at.dictValueOptions.encode(thread, path, options)
 	if err != nil {
 		return err
@@ -721,7 +721,7 @@ func (stringListDictAttrType[TReference, TMetadata]) Type() string {
 	return "string_list_dict"
 }
 
-func (at *stringListDictAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferenceMessagePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
+func (at *stringListDictAttrType[TReference, TMetadata]) Encode(thread *eval.Thread, path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata], patcher *model_core.ReferencePatcher[TMetadata], out *model_starlark_pb.AttrBuilder) error {
 	out.SetStringListDict((&model_starlark_pb.Attr_StringListDictTypeBuilder{}).SetDictOptions(newCompositeOptions(at.allowEmpty).Build()).Build())
 	return nil
 }
@@ -736,7 +736,7 @@ func (stringListDictAttrType[TReference, TMetadata]) IsOutput() (string, bool) {
 
 func encodeNamedAttrs[TReference any, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, attrs map[pg_label.StarlarkIdentifier]*Attr[TReference, TMetadata], path []eval.Value, options *ValueEncodingOptions[TReference, TMetadata]) (model_core.PatchedMessage[[]*model_starlark_pb.NamedAttrBuilder, TMetadata], error) {
 	encodedAttrs := make([]*model_starlark_pb.NamedAttrBuilder, 0, len(attrs))
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	for _, name := range slices.SortedFunc(
 		maps.Keys(attrs),
 		func(a, b pg_label.StarlarkIdentifier) int { return strings.Compare(a.String(), b.String()) },
@@ -754,14 +754,6 @@ func encodeNamedAttrs[TReference any, TMetadata model_core.ReferenceMetadata](th
 		)
 	}
 	return model_core.NewPatchedMessage(encodedAttrs, patcher), nil
-}
-
-// addNamedAttrs adds attributes encoded by encodeNamedAttrs() to a
-// message under construction.
-func addNamedAttrs[TBuilder any](attrs []*model_starlark_pb.NamedAttrBuilder, addAttr func(protorecord.Built[model_starlark_pb.NamedAttrView]) TBuilder) {
-	for _, attr := range attrs {
-		addAttr(attr.Build())
-	}
 }
 
 // VisitAttrValueLabels calls a function for each label contained in

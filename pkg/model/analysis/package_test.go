@@ -129,7 +129,7 @@ func TestPackage(t *testing.T) {
 		var options testMacroInstanceOptions
 		for _, v := range publicAttrValues {
 			options.publicAttrValues = append(options.publicAttrValues, (&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-				AddValueParts(valueSelectGroup(v).Build()))
+				SetValueParts(protorecord.BuildRepeatedMessage(valueSelectGroup(v).Build())))
 		}
 		return newMacroExpansionContextDefinitionWithOptions(options)
 	}
@@ -138,7 +138,7 @@ func TestPackage(t *testing.T) {
 	// declared at the top level of package "@@main+//foo".
 	expectMacroExpansionContext := func(e *MockPackageEnvironmentForTesting, definition *model_starlark_pb.MacroExpansionContext_DefinitionBuilder) {
 		e.EXPECT().GetMacroExpansionContextValue(
-			eqKey((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName([]string{"m"})),
+			eqKey((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString("m"))),
 		).Return(testMessageBuilderView[model_analysis_pb.MacroExpansionContext_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.MacroExpansionContext_ValueBuilder{}).
 			SetDefinition(definition.Build()))))
 	}
@@ -149,8 +149,8 @@ func TestPackage(t *testing.T) {
 		if !implementation.IsSet() {
 			implementation = model_core.NewSimpleMessage[model_core.CreatedObjectTree](protorecord.ToView((&model_starlark_pb.FunctionBuilder{}).
 				SetFilename("@@rules+//:defs.bzl").
-				AddNamePath((&model_starlark_pb.Function_NameBuilder{}).
-					SetName("_impl").Build()).Build()))
+				SetNamePath(protorecord.BuildRepeatedMessage((&model_starlark_pb.Function_NameBuilder{}).
+					SetName("_impl").Build())).Build()))
 		}
 		e.EXPECT().GetBuiltinsModuleNamesValue(gomock.Any()).
 			Return(testMessageBuilderView[model_analysis_pb.BuiltinsModuleNames_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](&model_analysis_pb.BuiltinsModuleNames_ValueBuilder{}))).
@@ -160,7 +160,7 @@ func TestPackage(t *testing.T) {
 				SetMacro((&model_starlark_pb.MacroBuilder{}).
 					SetDefinition((&model_starlark_pb.Macro_DefinitionBuilder{}).
 						SetAttrs(protorecord.BuildAll(attrs)).
-						SetImplementation(protorecord.EmbedVerbatim(implementation.Message)).Build()).Build()).Build())))
+						SetImplementation(protorecordtest.EmbedWithSameLinks(implementation.Message)).Build()).Build()).Build())))
 		e.EXPECT().GetCompiledBzlFileGlobalValue(
 			eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_macro")),
 		).Return(macroValue)
@@ -173,7 +173,7 @@ func TestPackage(t *testing.T) {
 		e.EXPECT().GetCompiledBzlFileValue(
 			eqKey((&model_analysis_pb.CompiledBzlFile_KeyBuilder{}).SetLabel("@@rules+//:defs.bzl")),
 		).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFile_ValueView](model_core.Nested(program, (&model_analysis_pb.CompiledBzlFile_ValueBuilder{}).
-			SetCompiledProgram(protorecord.EmbedVerbatim(program.Message))))).AnyTimes()
+			SetCompiledProgram(protorecordtest.EmbedWithSameLinks(program.Message))))).AnyTimes()
 		expectMacroGlobal(e, attrs, implementation)
 	}
 	// expectMacro sets up the expectations for expanding macro
@@ -185,7 +185,7 @@ func TestPackage(t *testing.T) {
 		expectMacroDefinition(e, source, attrs)
 	}
 	computeMacroInstance := func(e *MockPackageEnvironmentForTesting, macroInstanceNameSuffixes ...string) (model_analysis_pb.Package_ValueView, error) {
-		value, err := bct.computer.ComputePackageValue(ctx, testBuilderView[model_analysis_pb.Package_KeyView]((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(macroInstanceNameSuffixes)), e)
+		value, err := bct.computer.ComputePackageValue(ctx, testBuilderView[model_analysis_pb.Package_KeyView]((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceNameSuffixes...))), e)
 		if err != nil {
 			return model_analysis_pb.Package_ValueView{}, err
 		}
@@ -226,30 +226,25 @@ def _impl(name, visibility, actual, _private):
 		value, err := computeMacroInstance(e, "m")
 		require.NoError(t, err)
 		requireEqualBuilderView(t, (&model_analysis_pb.Package_ValueBuilder{}).
-			AddTargets((&model_analysis_pb.TargetListBuilder{}).
+			SetTargets(protorecord.BuildRepeatedMessage((&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName("m").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 						SetAlias((&model_starlark_pb.AliasBuilder{}).
 							SetActual(valueSelectGroup(labelValue("@@main+//qux:actual")).Build()).
-							SetVisibility(newVisibility("@@main+//bar:__pkg__", "@@main+//foo:__pkg__", "@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build()).
-			AddTargets((&model_analysis_pb.TargetListBuilder{}).
+							SetVisibility(newVisibility("@@main+//bar:__pkg__", "@@main+//foo:__pkg__", "@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build(), (&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName("m_private").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 						SetAlias((&model_starlark_pb.AliasBuilder{}).
 							SetActual(valueSelectGroup(labelValue("@@main+//baz:private")).Build()).
-							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build()).
-			AddTargets((&model_analysis_pb.TargetListBuilder{}).
+							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build(), (&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf((&model_starlark_pb.TargetBuilder{}).
 					SetName("m_tests").
 					SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 						SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
-							AddSizes(model_starlark_pb.TestSize_SMALL).
-							AddSizes(model_starlark_pb.TestSize_MEDIUM).
-							AddSizes(model_starlark_pb.TestSize_LARGE).
-							AddSizes(model_starlark_pb.TestSize_ENORMOUS).
-							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build()), value)
+							SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL, model_starlark_pb.TestSize_MEDIUM, model_starlark_pb.TestSize_LARGE, model_starlark_pb.TestSize_ENORMOUS)).
+							SetVisibility(newVisibility("@@rules+//:__pkg__").Build()).Build()).Build()).Build()).Build())), value)
 	})
 
 	t.Run("NoneUsesDefault", func(t *testing.T) {
@@ -340,9 +335,9 @@ def _impl(name, visibility, explicit, with_default):
 		}
 		for name, valueParts := range map[string][]*model_starlark_pb.Select_GroupBuilder{
 			"Conditions": {(&model_starlark_pb.Select_GroupBuilder{}).
-				AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+				SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
 					SetConditionIdentifier("@@main+//:opt").
-					SetValue(stringValue("opt").Build()).Build()).
+					SetValue(stringValue("opt").Build()).Build())).
 				SetNoMatchValue(stringValue("default").Build())},
 			"MultipleGroups": {
 				unconditional(stringValue("a")),
@@ -435,7 +430,7 @@ def _impl(name, visibility):
 		e.EXPECT().GetFileCreationParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		definition := newMacroExpansionContextDefinition()
-		definition.SetReferencedTargetNameSuffixes([]string{"_gen.h", "_src.c"})
+		definition.SetReferencedTargetNameSuffixes(protorecord.BuildRepeatedString("_gen.h", "_src.c"))
 		expectMacroExpansionContext(e, definition)
 		expectMacroDefinition(e, `
 def _impl(name, visibility):
@@ -460,7 +455,7 @@ def _impl(name, visibility):
 		e.EXPECT().GetFileCreationParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		definition := newMacroExpansionContextDefinition()
-		definition.SetReferencedTargetNameSuffixes([]string{"x"})
+		definition.SetReferencedTargetNameSuffixes(protorecord.BuildRepeatedString("x"))
 		expectMacroExpansionContext(e, definition)
 
 		_, err := computeMacroInstance(e, "m")
@@ -478,7 +473,7 @@ def _impl(name, visibility):
 		e.EXPECT().GetFileCreationParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		definition := newMacroExpansionContextDefinition()
-		definition.SetForbiddenTargetNameSuffixes([]string{"", "_out"})
+		definition.SetForbiddenTargetNameSuffixes(protorecord.BuildRepeatedString("", "_out"))
 		expectMacroExpansionContext(e, definition)
 		expectMacroDefinition(e, `
 def _impl(name, visibility):
@@ -521,20 +516,20 @@ def _impl(name, visibility):
 `, nil)
 		e.EXPECT().GetPackageTargetsValue(
 			eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage("@@main+//foo").SetExcludeFinalizers(true)),
-		).Return(newBuilderView[model_analysis_pb.PackageTargets_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.PackageTargets_ValueBuilder {
+		).Return(newBuilderView[model_analysis_pb.PackageTargets_ValueView](func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.PackageTargets_ValueBuilder {
 			return (&model_analysis_pb.PackageTargets_ValueBuilder{}).
-				AddTargets(newAlias("top").Build())
+				SetTargets(protorecord.BuildRepeatedMessage(newAlias("top").Build()))
 		}))
 		e.EXPECT().GetTargetValue(
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:m_x")),
-		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
+		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
 			return &model_analysis_pb.Target_ValueBuilder{}
 		}))
 		e.EXPECT().GetTargetValue(
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:other_y")),
-		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
+		).Return(newBuilderView[model_analysis_pb.Target_ValueView](func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Target_ValueBuilder {
 			return (&model_analysis_pb.Target_ValueBuilder{}).
-				SetDefinition(protorecord.EmbedVerbatim(testBuilderView[model_analysis_pb.TargetListView](newAlias("other_y")).GetLeaf().GetDefinition()))
+				SetDefinition(protorecordtest.EmbedWithSameLinks(testBuilderView[model_analysis_pb.TargetListView](newAlias("other_y")).GetLeaf().GetDefinition()))
 		}))
 
 		value, err := computeMacroInstance(e, "m")
@@ -578,14 +573,14 @@ def _impl(name, visibility):
 		// instance declared them. The macro instance may
 		// declare targets in their namespace, which they may
 		// then not declare.
-		for name, nestedMacroInstances := range map[string]func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{
-			"Inline": func(*model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
+		for name, nestedMacroInstances := range map[string]func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{
+			"Inline": func(*model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
 				return []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{
 					newMacroInstanceEntry("_lib"),
 					newMacroInstanceEntry("_lib_x"),
 				}
 			},
-			"InOtherObjects": func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
+			"InOtherObjects": func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
 				return []*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{
 					newMacroInstancesParent(patcher, "_lib"),
 					newMacroInstancesParent(patcher, "_lib_x"),
@@ -604,8 +599,8 @@ def _impl(name, visibility):
 					}).
 					AnyTimes()
 				e.EXPECT().GetMacroExpansionContextValue(
-					eqKey((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName([]string{"m"})),
-				).Return(testMessageBuilderView[model_analysis_pb.MacroExpansionContext_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.MacroExpansionContext_ValueBuilder {
+					eqKey((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString("m"))),
+				).Return(testMessageBuilderView[model_analysis_pb.MacroExpansionContext_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.MacroExpansionContext_ValueBuilder {
 					definition := newMacroExpansionContextDefinition()
 					definition.SetNestedMacroInstances(protorecord.BuildAll(nestedMacroInstances(patcher)))
 					return (&model_analysis_pb.MacroExpansionContext_ValueBuilder{}).
@@ -626,8 +621,8 @@ def _impl(name, visibility):
 					SetDefinition((&model_starlark_pb.MacroExpansionContext_DefinitionBuilder{}).
 						SetRootMacroInstanceDefinition((&model_starlark_pb.MacroInstance_DefinitionBuilder{}).
 							SetMacroIdentifier("@@rules+//:defs.bzl%my_macro").Build()).
-						AddForbiddenTargetNameSuffixes("_y").
-						AddNestedMacroInstances(newMacroInstanceEntry("_x").Build()).Build()), value.GetMacroExpansionContexts().At(0).GetLeaf())
+						SetForbiddenTargetNameSuffixes(protorecord.BuildRepeatedString("_y")).
+						SetNestedMacroInstances(protorecord.BuildRepeatedMessage(newMacroInstanceEntry("_x").Build())).Build()), value.GetMacroExpansionContexts().At(0).GetLeaf())
 			})
 		}
 	})
@@ -672,7 +667,7 @@ def _impl(name, visibility):
 		e.EXPECT().GetFileCreationParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		e.EXPECT().GetMacroExpansionContextValue(
-			eqKey((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName([]string{"m"})),
+			eqKey((&model_analysis_pb.MacroExpansionContext_KeyBuilder{}).SetPackage("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString("m"))),
 		).Return(model_core.Message[model_analysis_pb.MacroExpansionContext_ValueView, model_core.CreatedObjectTree]{})
 
 		_, err := computeMacroInstance(e, "m")

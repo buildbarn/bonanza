@@ -12,18 +12,18 @@ import (
 
 // FormatBuilder constructs message bonanza.model.format.Format.
 type FormatBuilder struct {
-	oneofFormatPayload protorecord.BuiltPayload
+	oneofFormatPayload protorecord.Built[[]byte]
 	state              uint8
 }
 
-var _ protorecord.MessageBuilder = (*FormatBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*FormatBuilder)(nil)
 
 // SetRaw sets field raw. Providing an unset value clears the field.
 func (b *FormatBuilder) SetRaw(value protorecord.Built[wellknown.EmptyView]) *FormatBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofFormatPayload = value.BuiltPayload
-		b.state = b.state&^0x1c | 0x4
+		b.oneofFormatPayload = value.Untyped()
+		b.state = b.state&^0xc | 0x4
 	} else {
 		b.state &^= 0x4
 	}
@@ -34,22 +34,10 @@ func (b *FormatBuilder) SetRaw(value protorecord.Built[wellknown.EmptyView]) *Fo
 func (b *FormatBuilder) SetProto(value protorecord.Built[messagetype.TypeView]) *FormatBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	if value.IsSet() {
-		b.oneofFormatPayload = value.BuiltPayload
-		b.state = b.state&^0x1c | 0x8
+		b.oneofFormatPayload = value.Untyped()
+		b.state = b.state&^0xc | 0x8
 	} else {
 		b.state &^= 0x8
-	}
-	return b
-}
-
-// SetProtoList sets field proto_list. Providing an unset value clears the field.
-func (b *FormatBuilder) SetProtoList(value protorecord.Built[messagetype.TypeView]) *FormatBuilder {
-	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value.IsSet() {
-		b.oneofFormatPayload = value.BuiltPayload
-		b.state = b.state&^0x1c | 0x10
-	} else {
-		b.state &^= 0x10
 	}
 	return b
 }
@@ -64,14 +52,9 @@ func (b *FormatBuilder) HasProto() bool {
 	return b.state&0x8 != 0
 }
 
-// HasProtoList returns whether field proto_list is set.
-func (b *FormatBuilder) HasProtoList() bool {
-	return b.state&0x10 != 0
-}
-
 // WhichFormat returns which member of oneof format is set.
 func (b *FormatBuilder) WhichFormat() case_Format_Format {
-	if members := uint64(b.state & 0x1c); members != 0 {
+	if members := uint64(b.state & 0xc); members != 0 {
 		return case_Format_Format(bits.TrailingZeros64(members) - 1)
 	}
 	return 0
@@ -79,13 +62,13 @@ func (b *FormatBuilder) WhichFormat() case_Format_Format {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *FormatBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *FormatBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
-	if members := b.state & 0x1c; members != 0 {
+	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		payloadsSize += b.oneofFormatPayload.SizeBytes()
+		payloadsSize += uint64(b.oneofFormatPayload.SizeBytes())
 		flags |= b.oneofFormatPayload.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
@@ -95,21 +78,21 @@ func (b *FormatBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *FormatBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [1]int
-	var kinds [1]protorecord.LinkKind
+	var layouts [1]protorecord.FieldLayout
 	n := 0
-	if members := b.state & 0x1c; members != 0 {
+	if members := b.state & 0xc; members != 0 {
 		mask |= uint64(members)
-		sizes[n] = b.oneofFormatPayload.SizeBytes()
+		sizes[n] = int(b.oneofFormatPayload.SizeBytes())
 		if b.oneofFormatPayload.ContainsLinks() {
-			kinds[n] = protorecord.LinkKindSingle
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
 		}
 		n++
 	}
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
-	if mask&0x1c != 0 {
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
+	if mask&0xc != 0 {
 		dst = b.oneofFormatPayload.AppendTo(dst)
 	}
 	return dst
@@ -125,5 +108,5 @@ func (b *FormatBuilder) Build() protorecord.Built[FormatView] {
 		return protorecord.Built[FormatView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[FormatView](b)
+	return protorecord.BuildPayload[FormatView](b)
 }

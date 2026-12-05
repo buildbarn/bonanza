@@ -138,7 +138,7 @@ func newQueryTargetLeaf[TReference object.BasicReference, TMetadata model_core.R
 			(&model_analysis_pb.QueryTargetBuilder{}).
 				SetLabel(targetLabel).
 				SetDefinition(definition.Message).
-				SetPublicAttrNames(publicAttrNames).Build(),
+				SetPublicAttrNames(protorecord.BuildRepeatedString(publicAttrNames...)).Build(),
 		),
 		definition.Patcher,
 	), nil
@@ -165,7 +165,7 @@ func (c *baseComputer[TReference, TMetadata]) buildQueryTargets(
 	ctx context.Context,
 	e buildQueryTargetsEnvironment[TReference, TMetadata],
 	analysisEncoders *Encoders[TReference],
-	targetLabels model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], TReference],
+	targetLabels model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], TReference],
 	definitionDetail model_analysis_pb.QueryTarget_DefinitionDetail,
 ) (model_core.PatchedMessage[[]queryTargetNode, TMetadata], error) {
 	switch definitionDetail {
@@ -238,7 +238,12 @@ func (c *baseComputer[TReference, TMetadata]) ComputeQueryTargetsValue(ctx conte
 	}
 	analysisReaders := &analysisEncoders.Readers
 	targetLabelsReference := model_core.Nested(key, key.Message.GetTargetLabelsReference())
-	targetLabels, err := model_parser.Dereference(ctx, analysisReaders.TargetLabel, targetLabelsReference)
+	targetLabels, err := model_parser.DereferenceList(
+		ctx,
+		analysisReaders.TargetLabel,
+		targetLabelsReference,
+		/* requireNonEmpty = */ true,
+	)
 	if err != nil {
 		return PatchedQueryTargetsValue[TMetadata]{}, err
 	}

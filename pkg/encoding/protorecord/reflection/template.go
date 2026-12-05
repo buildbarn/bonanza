@@ -17,40 +17,40 @@ import (
 // have been replaced by the type arguments.
 //
 // Descriptors don't contain any links, meaning that all records are
-// constructed with link kinds that indicate the absence of links.
+// constructed with field layouts that indicate the absence of links.
 
 // Numbers of the fields of the messages declared in descriptor.proto
 // that are modified when expanding templates.
 const (
-	fileFieldMessages protorecord.Number = 1
-	fileFieldPackage  protorecord.Number = 3
+	fileFieldMessages protorecord.FieldNumber = 1
+	fileFieldPackage  protorecord.FieldNumber = 3
 
-	messageFieldFullName           protorecord.Number = 1
-	messageFieldFields             protorecord.Number = 2
-	messageFieldOptions            protorecord.Number = 4
-	messageFieldTypeParameterCount protorecord.Number = 7
+	messageFieldFullName           protorecord.FieldNumber = 1
+	messageFieldFields             protorecord.FieldNumber = 2
+	messageFieldOptions            protorecord.FieldNumber = 4
+	messageFieldTypeParameterCount protorecord.FieldNumber = 6
 
-	fieldFieldTypeFile      protorecord.Number = 5
-	fieldFieldTypeIndex     protorecord.Number = 6
-	fieldFieldOptions       protorecord.Number = 7
-	fieldFieldTypeParameter protorecord.Number = 8
-	fieldFieldTypeArguments protorecord.Number = 9
+	fieldFieldTypeFile      protorecord.FieldNumber = 5
+	fieldFieldTypeIndex     protorecord.FieldNumber = 6
+	fieldFieldOptions       protorecord.FieldNumber = 7
+	fieldFieldTypeParameter protorecord.FieldNumber = 8
+	fieldFieldTypeArguments protorecord.FieldNumber = 9
 
-	optionFieldValue           protorecord.Number = 2
-	optionFieldTypeExpressions protorecord.Number = 3
+	optionFieldValue           protorecord.FieldNumber = 2
+	optionFieldTypeExpressions protorecord.FieldNumber = 3
 
-	typeFieldPackage  protorecord.Number = 1
-	typeFieldMessages protorecord.Number = 2
+	typeFieldPackage  protorecord.FieldNumber = 1
+	typeFieldMessages protorecord.FieldNumber = 2
 
-	typeMessageFieldName      protorecord.Number = 1
-	typeMessageFieldArguments protorecord.Number = 2
+	typeMessageFieldName      protorecord.FieldNumber = 1
+	typeMessageFieldArguments protorecord.FieldNumber = 2
 )
 
 // recordField is a field of a record that is being rewritten.
 type recordField struct {
-	number  protorecord.Number
+	number  protorecord.FieldNumber
 	payload []byte
-	kind    protorecord.LinkKind
+	layout  protorecord.FieldLayout
 	// Whether the field is present, even if its payload is empty.
 	// This is the case for fields having explicit presence that are
 	// set to their zero value.
@@ -60,7 +60,11 @@ type recordField struct {
 // readRecordFields returns the fields of a record that does not contain
 // any links.
 func readRecordFields(b []byte) []recordField {
-	r, err := protorecord.ParseRecord(b)
+	region, err := protorecord.NewRegion(b)
+	if err != nil {
+		panic(fmt.Sprintf("invalid record in descriptor: %s", err))
+	}
+	r, err := protorecord.ParseRecord(region)
 	if err != nil {
 		panic(fmt.Sprintf("invalid record in descriptor: %s", err))
 	}
@@ -68,8 +72,8 @@ func readRecordFields(b []byte) []recordField {
 	for number, field := range r.Fields() {
 		fields = append(fields, recordField{
 			number:  number,
-			payload: field.Payload,
-			kind:    field.LinkKind,
+			payload: field.Region.Raw(),
+			layout:  field.Layout,
 			present: true,
 		})
 	}
@@ -82,7 +86,7 @@ func readRecordFields(b []byte) []recordField {
 func appendRecordFields(dst []byte, fields []recordField) []byte {
 	var mask uint64
 	var sizes []int
-	var kinds []protorecord.LinkKind
+	var layouts []protorecord.FieldLayout
 	var payloads [][]byte
 	for _, field := range fields {
 		if !field.present {
@@ -90,13 +94,13 @@ func appendRecordFields(dst []byte, fields []recordField) []byte {
 		}
 		mask |= protorecord.RecordFieldBit(field.number)
 		sizes = append(sizes, len(field.payload))
-		kinds = append(kinds, field.kind)
+		layouts = append(layouts, field.layout)
 		payloads = append(payloads, field.payload)
 	}
 	if mask == 0 {
 		return dst
 	}
-	return protorecord.AppendRecord(dst, mask, sizes, kinds, func(dst []byte, i int) []byte {
+	return protorecord.AppendRecord(dst, mask, sizes, layouts, func(dst []byte, i int) []byte {
 		return append(dst, payloads[i]...)
 	})
 }
@@ -104,19 +108,28 @@ func appendRecordFields(dst []byte, fields []recordField) []byte {
 // elementsOf returns the elements of a repeated field. A field holding
 // a single element is stored as if it were singular.
 func elementsOf(field recordField) [][]byte {
-	if field.kind == protorecord.LinkKindList {
-		return protorecord.GetValidatedListElements(field.payload, func(b []byte) []byte { return b })
+	if field.layout == protorecord.FieldLayoutListOfFlaggedElements {
+		r, err := protorecord.NewRegion(field.payload)
+		if err != nil {
+			panic(err)
+		}
+		l := protorecord.NewValidatedList(r)
+		elements := make([][]byte, 0, l.Len())
+		for i := range l.Len() {
+			elements = append(elements, l.At(i).Raw())
+		}
+		return elements
 	}
 	return [][]byte{field.payload}
 }
 
 // repeatedField creates a repeated field holding a list of elements.
-func repeatedField(number protorecord.Number, elements [][]byte) recordField {
+func repeatedField(number protorecord.FieldNumber, elements [][]byte) recordField {
 	switch len(elements) {
 	case 0:
 		return recordField{number: number}
 	case 1:
-		return recordField{number: number, payload: elements[0], kind: protorecord.LinkKindNone, present: true}
+		return recordField{number: number, payload: elements[0], layout: protorecord.FieldLayoutValueWithoutLinks, present: true}
 	default:
 		sizes := make([]int, 0, len(elements))
 		for _, element := range elements {
@@ -127,7 +140,7 @@ func repeatedField(number protorecord.Number, elements [][]byte) recordField {
 			payload: protorecord.AppendList(nil, sizes, protorecord.NoLinks, func(dst []byte, i int) []byte {
 				return append(dst, elements[i]...)
 			}),
-			kind:    protorecord.LinkKindList,
+			layout:  protorecord.FieldLayoutListOfFlaggedElements,
 			present: true,
 		}
 	}
@@ -150,17 +163,17 @@ func setRecordField(fields []recordField, field recordField) []recordField {
 
 // uintField creates an unsigned integer field having implicit
 // presence, meaning that it is omitted if its value is zero.
-func uintField(number protorecord.Number, v uint64) recordField {
+func uintField(number protorecord.FieldNumber, v uint64) recordField {
 	return recordField{number: number, payload: protorecord.AppendUint(nil, v), present: v != 0}
 }
 
 // stringField creates a string field having implicit presence.
-func stringField(number protorecord.Number, v string) recordField {
+func stringField(number protorecord.FieldNumber, v string) recordField {
 	return recordField{number: number, payload: []byte(v), present: v != ""}
 }
 
 // getRecordField returns a field of a record, if present.
-func getRecordField(fields []recordField, number protorecord.Number) (recordField, bool) {
+func getRecordField(fields []recordField, number protorecord.FieldNumber) (recordField, bool) {
 	for _, field := range fields {
 		if field.number == number {
 			return field, true
@@ -241,7 +254,7 @@ func rewriteRecordAt(b []byte, steps []descriptor_pb.OptionLocation_StepView, re
 	}
 	step := steps[0]
 	fields := readRecordFields(b)
-	field, ok := getRecordField(fields, protorecord.Number(step.GetNumber()))
+	field, ok := getRecordField(fields, protorecord.FieldNumber(step.GetNumber()))
 	if !ok {
 		return nil, fmt.Errorf("field %d is not present", step.GetNumber())
 	}
@@ -256,10 +269,10 @@ func rewriteRecordAt(b []byte, steps []descriptor_pb.OptionLocation_StepView, re
 	}
 	elements = append([][]byte(nil), elements...)
 	elements[index] = rewritten
-	if field.kind == protorecord.LinkKindList {
+	if field.layout == protorecord.FieldLayoutListOfFlaggedElements {
 		fields = setRecordField(fields, repeatedField(field.number, elements))
 	} else {
-		fields = setRecordField(fields, recordField{number: field.number, payload: rewritten, kind: field.kind, present: true})
+		fields = setRecordField(fields, recordField{number: field.number, payload: rewritten, layout: field.layout, present: true})
 	}
 	return appendRecordFields(nil, fields), nil
 }
@@ -350,7 +363,7 @@ func resolveTypeReference(file *FileDescriptor, reference descriptor_pb.TypeRefe
 // instance of a template, given the descriptor of the message belonging
 // to the template, and references to the type arguments.
 // instances.lock must be held.
-func resolveInstance(file *FileDescriptor, target MessageDescriptor, references protorecord.Repeated[descriptor_pb.TypeReferenceView], bindings []MessageDescriptor) (MessageDescriptor, error) {
+func resolveInstance(file *FileDescriptor, target MessageDescriptor, references protorecord.RepeatedMessage[descriptor_pb.TypeReferenceView], bindings []MessageDescriptor) (MessageDescriptor, error) {
 	template, ok := target.template()
 	if !ok {
 		return MessageDescriptor{}, fmt.Errorf("message %s has type arguments, but is not a template or nested in one", target.FullName())

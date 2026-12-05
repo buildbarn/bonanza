@@ -163,7 +163,7 @@ func (p *Provider[TReference, TMetadata]) EncodeValue(thread *eval.Thread, path 
 	patcher := instanceProperties.Patcher
 	provider := (&model_starlark_pb.ProviderBuilder{}).
 		SetInstanceProperties(instanceProperties.Message.Build()).
-		SetFields(p.fields)
+		SetFields(protorecord.BuildRepeatedString(p.fields...))
 
 	if p.initFunction != nil {
 		initFunction, err := EncodeFunction(thread, p.initFunction, path, options)
@@ -194,7 +194,7 @@ func DecodeProvider[TReference object.BasicReference, TMetadata model_core.Refer
 	}
 	return NewProvider[TReference](
 		providerInstanceProperties,
-		m.Message.GetFields(),
+		m.Message.GetFields().ToSlice(),
 		initFunction,
 	), nil
 }
@@ -237,21 +237,24 @@ func EncodeProviderSets[TReference object.BasicReference, TMetadata model_core.R
 	}), nil
 }
 
-// addProviderSets adds sets of providers that were returned by
-// EncodeProviderSets() to a message under construction.
-func addProviderSets[TBuilder any](providerSets [][]string, addProviderSet func(protorecord.Built[model_starlark_pb.ProviderSetView]) TBuilder) {
+// buildProviderSets combines sets of providers that were returned by
+// EncodeProviderSets() into a list, so that they can be stored in a
+// message under construction.
+func buildProviderSets(providerSets [][]string) protorecord.Built[protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView]] {
+	built := make([]protorecord.Built[model_starlark_pb.ProviderSetView], 0, len(providerSets))
 	for _, providerSet := range providerSets {
-		addProviderSet((&model_starlark_pb.ProviderSetBuilder{}).SetProviderIdentifiers(providerSet).Build())
+		built = append(built, (&model_starlark_pb.ProviderSetBuilder{}).SetProviderIdentifiers(protorecord.BuildRepeatedString(providerSet...)).Build())
 	}
+	return protorecord.BuildRepeatedMessage(built...)
 }
 
 // ProviderSetsSatisfiedBy returns whether a sorted list of provider
 // identifiers contains all providers of at least one of the provider
 // sets. Provider sets are expected to be encoded in the form returned
 // by EncodeProviderSets().
-func ProviderSetsSatisfiedBy(providerSets protorecord.Repeated[model_starlark_pb.ProviderSetView], providerIdentifiers []string) bool {
+func ProviderSetsSatisfiedBy(providerSets protorecord.RepeatedMessage[model_starlark_pb.ProviderSetView], providerIdentifiers []string) bool {
 	for providerSet := range providerSets.Values() {
-		if isSortedSubset(providerSet.GetProviderIdentifiers(), providerIdentifiers) {
+		if isSortedSubset(providerSet.GetProviderIdentifiers().ToSlice(), providerIdentifiers) {
 			return true
 		}
 	}

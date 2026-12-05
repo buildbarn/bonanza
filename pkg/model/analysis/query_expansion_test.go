@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"bonanza.build/pkg/encoding/protorecord"
+	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/label"
@@ -52,7 +53,7 @@ func newTargetLabels(labels ...string) []*model_analysis_pb.TargetLabelListBuild
 	return targetLabels
 }
 
-func getTargetLabels(t *testing.T, targetLabels protorecord.Repeated[model_analysis_pb.TargetLabelListView]) []string {
+func getTargetLabels(t *testing.T, targetLabels protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView]) []string {
 	t.Helper()
 	labels := make([]string, 0, targetLabels.Len())
 	for label := range targetLabels.Values() {
@@ -63,7 +64,7 @@ func getTargetLabels(t *testing.T, targetLabels protorecord.Repeated[model_analy
 }
 
 func newQueryExpansionValue(labels ...string) model_core.Message[*model_analysis_pb.QueryExpansion_ValueBuilder, model_core.CreatedObjectTree] {
-	return model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields(&model_analysis_pb.QueryExpansion_ValueBuilder{}, newTargetLabels(labels...), (*model_analysis_pb.QueryExpansion_ValueBuilder).AddTargetLabels))
+	return model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(&model_analysis_pb.QueryExpansion_ValueBuilder{}, newTargetLabels(labels...), (*model_analysis_pb.QueryExpansion_ValueBuilder).SetTargetLabels))
 }
 
 func newSourceFileTargetDefinition() *model_starlark_pb.Target_DefinitionBuilder {
@@ -121,7 +122,7 @@ func TestQueryExpansion(t *testing.T) {
 		for l, labels := range dependencies {
 			e.EXPECT().GetTargetDirectDependenciesValue(
 				eqKey((&model_analysis_pb.TargetDirectDependencies_KeyBuilder{}).SetLabel(l)),
-			).Return(testMessageBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields(&model_analysis_pb.TargetDirectDependencies_ValueBuilder{}, newTargetLabels(labels...), (*model_analysis_pb.TargetDirectDependencies_ValueBuilder).AddTargetLabels)))).AnyTimes()
+			).Return(testMessageBuilderView[model_analysis_pb.TargetDirectDependencies_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(&model_analysis_pb.TargetDirectDependencies_ValueBuilder{}, newTargetLabels(labels...), (*model_analysis_pb.TargetDirectDependencies_ValueBuilder).SetTargetLabels)))).AnyTimes()
 		}
 	}
 	computeQueryExpansion := func(e *MockQueryExpansionEnvironmentForTesting, query string) ([]string, error) {
@@ -133,11 +134,12 @@ func TestQueryExpansion(t *testing.T) {
 	}
 
 	expectPackage := func(e *MockQueryExpansionEnvironmentForTesting, canonicalPackage string, targets ...*model_starlark_pb.TargetBuilder) {
-		value := &model_analysis_pb.PackageTargets_ValueBuilder{}
+		elements := make([]protorecord.Built[model_analysis_pb.TargetListView], 0, len(targets))
 		for _, target := range targets {
-			value.AddTargets((&model_analysis_pb.TargetListBuilder{}).
+			elements = append(elements, (&model_analysis_pb.TargetListBuilder{}).
 				SetLeaf(target.Build()).Build())
 		}
+		value := (&model_analysis_pb.PackageTargets_ValueBuilder{}).SetTargets(protorecord.BuildRepeatedMessage(elements...))
 		e.EXPECT().GetPackageTargetsValue(
 			eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage(canonicalPackage)),
 		).Return(testMessageBuilderView[model_analysis_pb.PackageTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](value))).AnyTimes()
@@ -146,7 +148,7 @@ func TestQueryExpansion(t *testing.T) {
 		return (&model_starlark_pb.Target_DefinitionBuilder{}).
 			SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 				SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
-				SetTags(tags).Build())
+				SetTags(protorecord.BuildRepeatedString(tags...)).Build())
 	}
 	ruleTarget := func(name string, tags ...string) *model_starlark_pb.TargetBuilder {
 		return (&model_starlark_pb.TargetBuilder{}).
@@ -193,12 +195,12 @@ func TestQueryExpansion(t *testing.T) {
 	// were encountered.
 	targetLabelReader := model_parser.LookupParsedObjectReader(
 		bct.parsedObjectPoolIngester,
-		model_parser.NewFormatObjectParser[model_core.CreatedObjectTree](model_format.NewProtoList[model_analysis_pb.TargetLabelListView]()),
+		model_parser.NewFormatObjectParser[model_core.CreatedObjectTree](model_format.NewProto[list_pb.ListView[model_analysis_pb.TargetLabelListView]]()),
 	)
 	readTargetLabels := func(t *testing.T, value model_core.PatchedMessage[*model_analysis_pb.QueryExpansion_ValueBuilder, model_core.CreatedObjectTree]) ([]string, int) {
 		parentsSeen := 0
-		var getLabels func(list model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], model_core.CreatedObjectTree]) []string
-		getLabels = func(list model_core.Message[protorecord.Repeated[model_analysis_pb.TargetLabelListView], model_core.CreatedObjectTree]) []string {
+		var getLabels func(list model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], model_core.CreatedObjectTree]) []string
+		getLabels = func(list model_core.Message[protorecord.RepeatedMessage[model_analysis_pb.TargetLabelListView], model_core.CreatedObjectTree]) []string {
 			var labels []string
 			for targetLabel := range list.Message.Values() {
 				switch targetLabel.WhichLevel() {
@@ -209,7 +211,7 @@ func TestQueryExpansion(t *testing.T) {
 					require.NoError(t, err)
 					children, err := targetLabelReader.ReadObject(ctx, reference)
 					require.NoError(t, err)
-					childLabels := getLabels(children)
+					childLabels := getLabels(model_core.Nested(children, children.Message.GetElements()))
 					require.NotEmpty(t, childLabels)
 					require.Equal(t, childLabels[0], targetLabel.GetParent().GetSummary().GetFirstLabel())
 					require.Equal(t, childLabels[len(childLabels)-1], targetLabel.GetParent().GetSummary().GetLastLabel())
@@ -242,11 +244,11 @@ func TestQueryExpansion(t *testing.T) {
 	}
 	// newTargetLabelsParent creates a parent node of a B-tree of
 	// labels, referencing an object containing the provided labels.
-	newTargetLabelsParent := func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], firstLabel, lastLabel string, labels ...string) *model_analysis_pb.TargetLabelListBuilder {
+	newTargetLabelsParent := func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], firstLabel, lastLabel string, labels ...string) *model_analysis_pb.TargetLabelListBuilder {
 		return (&model_analysis_pb.TargetLabelListBuilder{}).
 			SetParent((&model_analysis_pb.TargetLabelList_ParentBuilder{}).
-				SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
-					return model_format.MessageListMarshaler[*model_analysis_pb.TargetLabelListBuilder]{}.NewMarshaler(newTargetLabels(labels...))
+				SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+					return (&list_pb.ListBuilder[model_analysis_pb.TargetLabelListView]{}).SetElements(protorecord.BuildAll[model_analysis_pb.TargetLabelListView](newTargetLabels(labels...)))
 				})).Build()).
 				SetSummary((&model_analysis_pb.TargetLabelListSummaryBuilder{}).
 					SetFirstLabel(firstLabel).
@@ -255,9 +257,9 @@ func TestQueryExpansion(t *testing.T) {
 
 	// expectTargetLabels expects a QueryExpansion key to be
 	// requested, returning a B-tree of labels.
-	expectTargetLabels := func(e *MockQueryExpansionEnvironmentForTesting, query string, build func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder) {
-		expectQueryExpansion(e, query, newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryExpansion_ValueBuilder {
-			return addTestFields(&model_analysis_pb.QueryExpansion_ValueBuilder{}, build(patcher), (*model_analysis_pb.QueryExpansion_ValueBuilder).AddTargetLabels)
+	expectTargetLabels := func(e *MockQueryExpansionEnvironmentForTesting, query string, build func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder) {
+		expectQueryExpansion(e, query, newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryExpansion_ValueBuilder {
+			return setTestMessages(&model_analysis_pb.QueryExpansion_ValueBuilder{}, build(patcher), (*model_analysis_pb.QueryExpansion_ValueBuilder).SetTargetLabels)
 		}))
 	}
 	leafTargetLabel := func(l string) *model_analysis_pb.TargetLabelListBuilder {
@@ -304,8 +306,8 @@ func TestQueryExpansion(t *testing.T) {
 		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		e.EXPECT().GetPackagesAtAndBelowValue(
 			eqKey((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).SetBasePackage("@@main+//foo").SetPattern(allPackagesPattern)),
-		).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-			SetPackageAtBasePackage(true), []string{"bar", "bar2"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage))))
+		).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+			SetPackageAtBasePackage(true), []string{"bar", "bar2"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage))))
 		expectPackage(e, "@@main+//foo", ruleTarget("x"))
 		expectQueryExpansion(e, "@@main+//foo/bar/...", newQueryExpansionValue("@@main+//foo/bar:y"))
 		expectQueryExpansion(e, "@@main+//foo/bar2/...", newQueryExpansionValue("@@main+//foo/bar2:z"))
@@ -358,8 +360,8 @@ func TestQueryExpansion(t *testing.T) {
 		expectPackagesAtAndBelow := func(e *MockQueryExpansionEnvironmentForTesting, packageAtBasePackage bool) {
 			e.EXPECT().GetPackagesAtAndBelowValue(
 				eqKey((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).SetBasePackage("@@main+//foo").SetPattern(allPackagesPattern)),
-			).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-				SetPackageAtBasePackage(packageAtBasePackage), []string{"bar"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage))))
+			).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+				SetPackageAtBasePackage(packageAtBasePackage), []string{"bar"}, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage))))
 		}
 
 		t.Run("Kind", func(t *testing.T) {
@@ -463,7 +465,7 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetTargetValue(
 				eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//foo:" + target.GetName())),
 			).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree]((&model_analysis_pb.Target_ValueBuilder{}).
-				SetDefinition(protorecord.EmbedVerbatim(testBuilderView[model_starlark_pb.TargetView](target).GetDefinition()))))).AnyTimes()
+				SetDefinition(protorecordtest.EmbedWithSameLinks(testBuilderView[model_starlark_pb.TargetView](target).GetDefinition()))))).AnyTimes()
 		}
 
 		t.Run("ExcludeTag", func(t *testing.T) {
@@ -711,10 +713,9 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectQueryExpansion(e, "@@main+//b/...", newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryExpansion_ValueBuilder {
+			expectQueryExpansion(e, "@@main+//b/...", newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryExpansion_ValueBuilder {
 				return (&model_analysis_pb.QueryExpansion_ValueBuilder{}).
-					AddTargetLabels(newTargetLabelsParent(patcher, "@@main+//b:1", "@@main+//b:3", "@@main+//b:1", "@@main+//b:2", "@@main+//b:3").Build()).
-					AddTargetLabels(newTargetLabelsParent(patcher, "@@main+//b/c:1", "@@main+//b/c:2", "@@main+//b/c:1", "@@main+//b/c:2").Build())
+					SetTargetLabels(protorecord.BuildRepeatedMessage(newTargetLabelsParent(patcher, "@@main+//b:1", "@@main+//b:3", "@@main+//b:1", "@@main+//b:2", "@@main+//b:3").Build(), newTargetLabelsParent(patcher, "@@main+//b/c:1", "@@main+//b/c:2", "@@main+//b/c:1", "@@main+//b/c:2").Build()))
 			}))
 			expectQueryExpansion(e, "@@main+//a/...", newQueryExpansionValue("@@main+//a:1", "@@main+//a/b:2"))
 			expectQueryExpansion(e, "@@main+//d/...", newQueryExpansionValue("@@main+//d:1"))
@@ -745,10 +746,9 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectQueryExpansion(e, "@@main+//a/...", newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryExpansion_ValueBuilder {
+			expectQueryExpansion(e, "@@main+//a/...", newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryExpansion_ValueBuilder {
 				return (&model_analysis_pb.QueryExpansion_ValueBuilder{}).
-					AddTargetLabels(newTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:5", "@@main+//a:1", "@@main+//a:3", "@@main+//a:5").Build()).
-					AddTargetLabels(newTargetLabelsParent(patcher, "@@main+//a:7", "@@main+//a:9", "@@main+//a:7", "@@main+//a:9").Build())
+					SetTargetLabels(protorecord.BuildRepeatedMessage(newTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:5", "@@main+//a:1", "@@main+//a:3", "@@main+//a:5").Build(), newTargetLabelsParent(patcher, "@@main+//a:7", "@@main+//a:9", "@@main+//a:7", "@@main+//a:9").Build()))
 			}))
 			expectQueryExpansion(e, "@@main+//a:*", newQueryExpansionValue("@@main+//a:2", "@@main+//a:3", "@@main+//a:6"))
 
@@ -780,7 +780,7 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
 			for _, query := range []string{"@@main+//a/...", "@@main+//a:*"} {
-				expectTargetLabels(e, query, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+				expectTargetLabels(e, query, func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 					return []*model_analysis_pb.TargetLabelListBuilder{
 						newTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:2", "@@main+//a:1", "@@main+//a:2"),
 					}
@@ -804,7 +804,7 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
 			for _, query := range []string{"@@main+//a/...", "@@main+//a:*"} {
-				expectTargetLabels(e, query, func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+				expectTargetLabels(e, query, func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 					return []*model_analysis_pb.TargetLabelListBuilder{
 						newTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:3", "@@main+//a:1", "@@main+//a:3"),
 					}
@@ -826,9 +826,9 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
-			expectQueryExpansion(e, "@@main+//a/...", newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryExpansion_ValueBuilder {
+			expectQueryExpansion(e, "@@main+//a/...", newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.QueryExpansion_ValueBuilder {
 				return (&model_analysis_pb.QueryExpansion_ValueBuilder{}).
-					AddTargetLabels(newTargetLabelsParent(patcher, "", "", "@@main+//a:1", "@@main+//a:2").Build())
+					SetTargetLabels(protorecord.BuildRepeatedMessage(newTargetLabelsParent(patcher, "", "", "@@main+//a:1", "@@main+//a:2").Build()))
 			}))
 			expectQueryExpansion(e, "@@main+//a:*", newQueryExpansionValue("@@main+//a:1"))
 
@@ -842,7 +842,7 @@ func TestQueryExpansion(t *testing.T) {
 	// descend into nodes, as doing so causes them to fail. The
 	// invalid label is derived from the range, so that parent nodes
 	// with different ranges reference different objects.
-	newUnloadableTargetLabelsParent := func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], firstLabel, lastLabel string) *model_analysis_pb.TargetLabelListBuilder {
+	newUnloadableTargetLabelsParent := func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], firstLabel, lastLabel string) *model_analysis_pb.TargetLabelListBuilder {
 		return newTargetLabelsParent(patcher, firstLabel, lastLabel, "invalid "+firstLabel)
 	}
 	computeSetOperation := func(t *testing.T, e *MockQueryExpansionEnvironmentForTesting, query string) ([]string, int) {
@@ -863,13 +863,13 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					newUnloadableTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:3"),
 					leafTargetLabel("@@main+//c:1"),
 				}
 			})
-			expectTargetLabels(e, "@@main+//b/...", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "@@main+//b/...", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					newUnloadableTargetLabelsParent(patcher, "@@main+//b:1", "@@main+//b:2"),
 					leafTargetLabel("@@main+//c:1"),
@@ -890,7 +890,7 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					newTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:5", "@@main+//a:1", "@@main+//a:3", "@@main+//a:5"),
 					newUnloadableTargetLabelsParent(patcher, "@@main+//a:7", "@@main+//a:9"),
@@ -911,13 +911,13 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					newTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:2", "@@main+//a:1", "@@main+//a:2"),
 					leafTargetLabel("@@main+//a:3"),
 				}
 			})
-			expectTargetLabels(e, "@@main+//a:*", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "@@main+//a:*", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					newTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:2", "@@main+//a:1", "@@main+//a:2"),
 				}
@@ -944,13 +944,13 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					newTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:3", "@@main+//a:1", "@@main+//a:2", "@@main+//a:3"),
 					newTargetLabelsParent(patcher, "@@main+//c:1", "@@main+//c:2", "@@main+//c:1", "@@main+//c:2"),
 				}
 			})
-			expectTargetLabels(e, "deps(@@main+//b)", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "deps(@@main+//b)", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					newUnloadableTargetLabelsParent(patcher, "@@main+//b:1", "@@main+//b:2"),
 					newUnloadableTargetLabelsParent(patcher, "@@main+//d:1", "@@main+//d:2"),
@@ -976,7 +976,7 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					newTargetLabelsParent(patcher, "@@main+//a:1", "@@main+//a:5", "@@main+//a:1", "@@main+//a:3", "@@main+//a:5"),
 					newTargetLabelsParent(patcher, "@@main+//a:7", "@@main+//a:9", "@@main+//a:7", "@@main+//a:9"),
@@ -1003,13 +1003,13 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectTargetLabels(e, "kind(rule, @@main+//a/...)", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "kind(rule, @@main+//a/...)", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					leafTargetLabel("@@main+//a:1"),
 					newUnloadableTargetLabelsParent(patcher, "@@main+//a/b:1", "@@main+//a/b:2"),
 				}
 			})
-			expectTargetLabels(e, "kind(rule, @@main+//a/b/...)", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "kind(rule, @@main+//a/b/...)", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					newUnloadableTargetLabelsParent(patcher, "@@main+//a/b:1", "@@main+//a/b:2"),
 				}
@@ -1029,8 +1029,8 @@ func TestQueryExpansion(t *testing.T) {
 		expectPackagesAtAndBelow := func(e *MockQueryExpansionEnvironmentForTesting, basePackage string, packageAtBasePackage bool, packagesBelowBasePackage ...string) {
 			e.EXPECT().GetPackagesAtAndBelowValue(
 				eqKey((&model_analysis_pb.PackagesAtAndBelow_KeyBuilder{}).SetBasePackage(basePackage).SetPattern(allPackagesPattern)),
-			).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
-				SetPackageAtBasePackage(packageAtBasePackage), packagesBelowBasePackage, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).AddPackagesBelowBasePackage))))
+			).Return(testMessageBuilderView[model_analysis_pb.PackagesAtAndBelow_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestStrings((&model_analysis_pb.PackagesAtAndBelow_ValueBuilder{}).
+				SetPackageAtBasePackage(packageAtBasePackage), packagesBelowBasePackage, (*model_analysis_pb.PackagesAtAndBelow_ValueBuilder).SetPackagesBelowBasePackage))))
 		}
 
 		t.Run("Subpackage", func(t *testing.T) {
@@ -1162,7 +1162,7 @@ func TestQueryExpansion(t *testing.T) {
 		for i := range universe {
 			universe[i] = fmt.Sprintf("@@main+//a:%02d", i)
 		}
-		randomTargetLabels := func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], labels []string) []*model_analysis_pb.TargetLabelListBuilder {
+		randomTargetLabels := func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], labels []string) []*model_analysis_pb.TargetLabelListBuilder {
 			var targetLabels []*model_analysis_pb.TargetLabelListBuilder
 			for len(labels) > 0 {
 				n := min(len(labels), 1+random.IntN(4))
@@ -1196,10 +1196,10 @@ func TestQueryExpansion(t *testing.T) {
 				e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 				e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 				expectCaptureObjects(e)
-				expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+				expectTargetLabels(e, "@@main+//a/...", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 					return randomTargetLabels(patcher, left)
 				})
-				expectTargetLabels(e, "@@main+//a:*", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+				expectTargetLabels(e, "@@main+//a:*", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 					return randomTargetLabels(patcher, right)
 				})
 
@@ -1328,17 +1328,16 @@ func TestQueryExpansion(t *testing.T) {
 			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 				SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 					SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
-					AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
-						AddValueParts(valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
+					SetPublicAttrValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+						SetValueParts(protorecord.BuildRepeatedMessage(valueSelectGroup((&model_starlark_pb.ValueBuilder{}).
 							SetDict((&model_starlark_pb.DictBuilder{}).
-								AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+								SetEntries(protorecord.BuildRepeatedMessage((&model_starlark_pb.Dict_EntryNodeBuilder{}).
 									SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 										SetKey(stringValue("A").Build()).
-										SetValue(stringValue("1").Build()).Build()).Build()).
-								AddEntries((&model_starlark_pb.Dict_EntryNodeBuilder{}).
+										SetValue(stringValue("1").Build()).Build()).Build(), (&model_starlark_pb.Dict_EntryNodeBuilder{}).
 									SetLeaf((&model_starlark_pb.Dict_EntryBuilder{}).
 										SetKey(stringValue("B").Build()).
-										SetValue(stringValue("2").Build()).Build()).Build()).Build())).Build()).Build()).Build()).Build())))).Times(2)
+										SetValue(stringValue("2").Build()).Build()).Build())).Build())).Build())).Build())).Build()).Build())))).Times(2)
 		e.EXPECT().GetCompiledBzlFileGlobalValue(
 			eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_rule")),
 		).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFileGlobal_ValueView](newRuleDefinitionValue(model_starlark_pb.Rule_Definition_NON_EXECUTABLE, (&model_starlark_pb.NamedAttrBuilder{}).
@@ -1381,18 +1380,18 @@ func TestQueryExpansion(t *testing.T) {
 		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](newTestTarget((&model_starlark_pb.RuleTarget_TestBuilder{}).
 			SetSize(model_starlark_pb.TestSize_SMALL).
 			SetTimeout(model_starlark_pb.TestTimeout_SHORT).
-			AddShardCount((&model_starlark_pb.Select_GroupBuilder{}).
-				AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+			SetShardCount(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_GroupBuilder{}).
+				SetConditions(protorecord.BuildRepeatedMessage((&model_starlark_pb.Select_ConditionBuilder{}).
 					SetConditionIdentifier("@@main+//:cond").
-					SetValue(intValue(4).Build()).Build()).
-				SetNoMatchValue(intValue(2).Build()).Build())))).AnyTimes()
+					SetValue(intValue(4).Build()).Build())).
+				SetNoMatchValue(intValue(2).Build()).Build()))))).AnyTimes()
 		e.EXPECT().GetTargetValue(
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//:b")),
 		).Return(testMessageBuilderView[model_analysis_pb.Target_ValueView](newTestTarget((&model_starlark_pb.RuleTarget_TestBuilder{}).
 			SetSize(model_starlark_pb.TestSize_MEDIUM).
 			SetTimeout(model_starlark_pb.TestTimeout_MODERATE).
 			SetFlaky(true).
-			AddShardCount(valueSelectGroup(intValue(1)).Build())))).AnyTimes()
+			SetShardCount(protorecord.BuildRepeatedMessage(valueSelectGroup(intValue(1)).Build()))))).AnyTimes()
 		e.EXPECT().GetCompiledBzlFileGlobalValue(
 			eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_test")),
 		).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFileGlobal_ValueView](newRuleDefinitionValue(model_starlark_pb.Rule_Definition_TEST))).AnyTimes()
@@ -1422,14 +1421,15 @@ func TestQueryExpansion(t *testing.T) {
 		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 		expectQueryExpansion(e, "@@main+//:t", newQueryExpansionValue("@@main+//:t"))
 		newSelectGroup := func(prefix string) *model_starlark_pb.Select_GroupBuilder {
-			group := (&model_starlark_pb.Select_GroupBuilder{}).
-				SetNoMatchValue(stringValue(prefix).Build())
+			conditions := make([]protorecord.Built[model_starlark_pb.Select_ConditionView], 0, 31)
 			for i := range 31 {
-				group.AddConditions((&model_starlark_pb.Select_ConditionBuilder{}).
+				conditions = append(conditions, (&model_starlark_pb.Select_ConditionBuilder{}).
 					SetConditionIdentifier(fmt.Sprintf("@@main+//:condition_%02d", i)).
 					SetValue(stringValue(fmt.Sprintf("%s%d", prefix, i)).Build()).Build())
 			}
-			return group
+			return (&model_starlark_pb.Select_GroupBuilder{}).
+				SetConditions(protorecord.BuildRepeatedMessage(conditions...)).
+				SetNoMatchValue(stringValue(prefix).Build())
 		}
 		e.EXPECT().GetTargetValue(
 			eqKey((&model_analysis_pb.Target_KeyBuilder{}).SetLabel("@@main+//:t")),
@@ -1437,10 +1437,10 @@ func TestQueryExpansion(t *testing.T) {
 			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 				SetRuleTarget((&model_starlark_pb.RuleTargetBuilder{}).
 					SetRuleIdentifier("@@rules+//:defs.bzl%my_rule").
-					AddPublicAttrValues((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
+					SetPublicAttrValues(protorecord.BuildRepeatedMessage((&model_starlark_pb.RuleTarget_PublicAttrValueBuilder{}).
 						// 32 * 32 = 1024 possible values.
-						AddValueParts(newSelectGroup("a").Build()).
-						AddValueParts(newSelectGroup("b").Build()).Build()).Build()).Build()))))
+						SetValueParts(protorecord.BuildRepeatedMessage(newSelectGroup("a").Build(),
+							newSelectGroup("b").Build())).Build())).Build()).Build()))))
 		e.EXPECT().GetCompiledBzlFileGlobalValue(
 			eqKey((&model_analysis_pb.CompiledBzlFileGlobal_KeyBuilder{}).SetIdentifier("@@rules+//:defs.bzl%my_rule")),
 		).Return(testMessageBuilderView[model_analysis_pb.CompiledBzlFileGlobal_ValueView](newRuleDefinitionValue(model_starlark_pb.Rule_Definition_NON_EXECUTABLE, (&model_starlark_pb.NamedAttrBuilder{}).
@@ -1479,7 +1479,7 @@ func TestQueryExpansion(t *testing.T) {
 				SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//:a", "@@other+//:x"))).Build()))
 		e.EXPECT().GetTestSuiteTestsValue(
 			eqKey((&model_analysis_pb.TestSuiteTests_KeyBuilder{}).SetLabel("@@main+//:d")),
-		).Return(testMessageBuilderView[model_analysis_pb.TestSuiteTests_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestFields(&model_analysis_pb.TestSuiteTests_ValueBuilder{}, newTargetLabels("@@main+//:a", "@@other+//:x"), (*model_analysis_pb.TestSuiteTests_ValueBuilder).AddTargetLabels))))
+		).Return(testMessageBuilderView[model_analysis_pb.TestSuiteTests_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(&model_analysis_pb.TestSuiteTests_ValueBuilder{}, newTargetLabels("@@main+//:a", "@@other+//:x"), (*model_analysis_pb.TestSuiteTests_ValueBuilder).SetTargetLabels))))
 
 		labels, err := computeQueryExpansion(e, "tests(@@main+//:*)")
 		require.NoError(t, err)
@@ -1501,9 +1501,9 @@ func TestQueryExpansion(t *testing.T) {
 			SetDefinition((&model_starlark_pb.Target_DefinitionBuilder{}).
 				SetTestSuite((&model_starlark_pb.TestSuiteBuilder{}).
 					SetTests(protorecord.BuildAll(newTestSuiteTests("@@main+//:a"))).
-					AddPositiveTags("integration").
-					AddNegativeTags("flaky").
-					AddSizes(model_starlark_pb.TestSize_SMALL).
+					SetPositiveTags(protorecord.BuildRepeatedString("integration")).
+					SetNegativeTags(protorecord.BuildRepeatedString("flaky")).
+					SetSizes(protorecord.BuildRepeatedInt[model_starlark_pb.TestSize](model_starlark_pb.TestSize_SMALL)).
 					SetManual(true).Build()).Build())))).AnyTimes()
 
 		for query, expected := range map[string][]string{
@@ -1713,7 +1713,7 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectTargetLabels(e, "deps(@@main+//:x)", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "deps(@@main+//:x)", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					leafTargetLabel("@@main+//:a"),
 					leafTargetLabel("@@main+//:b"),
@@ -1734,7 +1734,7 @@ func TestQueryExpansion(t *testing.T) {
 			e.EXPECT().GetStarlarkValueEncodersObject(gomock.Any()).Return(bct.newStarlarkValueEncoders(), true).AnyTimes()
 			e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(nil, true).AnyTimes()
 			expectCaptureObjects(e)
-			expectTargetLabels(e, "deps(@@main+//:x)", func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
+			expectTargetLabels(e, "deps(@@main+//:x)", func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) []*model_analysis_pb.TargetLabelListBuilder {
 				return []*model_analysis_pb.TargetLabelListBuilder{
 					leafTargetLabel("@@main+//:a"),
 					newUnloadableTargetLabelsParent(patcher, "@@main+//:c", "@@main+//:d"),
@@ -1823,11 +1823,12 @@ func TestQueryExpansion(t *testing.T) {
 				"@@main+//a": {ruleTarget("x"), ruleTarget("y"), sourceFileTarget("z")},
 				"@@main+//b": {sourceFileTarget("w"), ruleTarget("z")},
 			} {
-				value := &model_analysis_pb.PackageTargets_ValueBuilder{}
+				elements := make([]protorecord.Built[model_analysis_pb.TargetListView], 0, len(targets))
 				for _, target := range targets {
-					value.AddTargets((&model_analysis_pb.TargetListBuilder{}).
+					elements = append(elements, (&model_analysis_pb.TargetListBuilder{}).
 						SetLeaf(target.Build()).Build())
 				}
+				value := (&model_analysis_pb.PackageTargets_ValueBuilder{}).SetTargets(protorecord.BuildRepeatedMessage(elements...))
 				e.EXPECT().GetPackageTargetsValue(
 					eqKey((&model_analysis_pb.PackageTargets_KeyBuilder{}).SetPackage(canonicalPackage)),
 				).Return(testMessageBuilderView[model_analysis_pb.PackageTargets_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](value)))

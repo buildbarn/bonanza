@@ -96,7 +96,7 @@ func TestRoundTrip(t *testing.T) {
 	)
 
 	actionReference := newReference("1111111111111111111111111111111111111111111111111111111111111111", "action")
-	encoders := model_core.MustBuildRepeated[model_encoding_pb.BinaryEncoderView](
+	encoders := model_core.MustBuildRepeatedMessage[model_encoding_pb.BinaryEncoderView](
 		(&model_encoding_pb.BinaryEncoderBuilder{}).SetZstdCompressing((&wellknown.EmptyBuilder{}).Build()),
 	)
 	var resultReference *model_core.Decodable[object.LocalReference]

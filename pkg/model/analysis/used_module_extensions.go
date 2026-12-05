@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -28,13 +29,15 @@ type usedModuleExtension struct {
 }
 
 type moduleExtensionUser struct {
-	message    *model_analysis_pb.ModuleExtension_UserBuilder
-	tagClasses map[string]*model_analysis_pb.ModuleExtension_TagClassBuilder
+	message *model_analysis_pb.ModuleExtension_UserBuilder
+	// Tags of each tag class, in the order in which they were
+	// declared.
+	tagClasses map[string][]protorecord.Built[model_analysis_pb.ModuleExtension_TagView]
 }
 
 type usedModuleExtensionOptions[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
 	labelResolver label.Resolver
-	patcher       *model_core.ReferenceMessagePatcher[TMetadata]
+	patcher       *model_core.ReferencePatcher[TMetadata]
 }
 
 type usedModuleExtensionProxy[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
@@ -44,18 +47,13 @@ type usedModuleExtensionProxy[TReference object.BasicReference, TMetadata model_
 }
 
 func (p *usedModuleExtensionProxy[TReference, TMetadata]) Tag(thread *eval.Thread, className string, attrs map[string]eval.Value) error {
-	meu := p.user
-	tagClass, ok := meu.tagClasses[className]
-	if !ok {
-		tagClass = (&model_analysis_pb.ModuleExtension_TagClassBuilder{}).SetName(className)
-		meu.tagClasses[className] = tagClass
-	}
-
 	fieldsBuilder, err := model_starlark.EncodeStructFields(thread, attrs, p.handler.valueEncodingOptions)
 	if err != nil {
 		return err
 	}
-	tagClass.AddTags(
+	meu := p.user
+	meu.tagClasses[className] = append(
+		meu.tagClasses[className],
 		(&model_analysis_pb.ModuleExtension_TagBuilder{}).
 			SetIsDevDependency(p.devDependency).
 			SetAttrs(fieldsBuilder.Merge(p.handler.options.patcher).Build()).Build(),
@@ -158,7 +156,7 @@ func (h *usedModuleExtensionExtractingModuleDotBazelHandler[TReference, TMetadat
 			message: (&model_analysis_pb.ModuleExtension_UserBuilder{}).
 				SetModuleInstance(h.moduleInstance.String()).
 				SetIsRoot(h.isRoot),
-			tagClasses: map[string]*model_analysis_pb.ModuleExtension_TagClassBuilder{},
+			tagClasses: map[string][]protorecord.Built[model_analysis_pb.ModuleExtension_TagView]{},
 		}
 		ume.users[h.moduleInstance] = meu
 		ume.orderedUsers = append(ume.orderedUsers, meu)
@@ -190,7 +188,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeUsedModuleExtensionsValue(c
 
 	options := usedModuleExtensionOptions[TReference, TMetadata]{
 		labelResolver: newLabelResolver(e),
-		patcher:       model_core.NewReferenceMessagePatcher[TMetadata](),
+		patcher:       model_core.NewReferencePatcher[TMetadata](),
 	}
 	usedModuleExtensions := map[label.ModuleExtension]*usedModuleExtension{}
 	isRoot := true
@@ -212,20 +210,30 @@ func (c *baseComputer[TReference, TMetadata]) ComputeUsedModuleExtensionsValue(c
 	// Sort and populate tag classes of each module extension user,
 	// and add the users to the module extension.
 	for _, ume := range usedModuleExtensions {
+		users := make([]protorecord.Built[model_analysis_pb.ModuleExtension_UserView], 0, len(ume.orderedUsers))
 		for _, meu := range ume.orderedUsers {
+			tagClasses := make([]protorecord.Built[model_analysis_pb.ModuleExtension_TagClassView], 0, len(meu.tagClasses))
 			for _, name := range slices.Sorted(maps.Keys(meu.tagClasses)) {
-				meu.message.AddTagClasses(meu.tagClasses[name].Build())
+				tagClasses = append(tagClasses, (&model_analysis_pb.ModuleExtension_TagClassBuilder{}).
+					SetName(name).
+					SetTags(protorecord.BuildRepeatedMessage(meu.tagClasses[name]...)).
+					Build())
 			}
-			ume.message.AddUsers(meu.message.Build())
+			users = append(users, meu.message.SetTagClasses(protorecord.BuildRepeatedMessage(tagClasses...)).Build())
 		}
+		ume.message.SetUsers(protorecord.BuildRepeatedMessage(users...))
 	}
 
-	value := &model_analysis_pb.UsedModuleExtensions_ValueBuilder{}
-	for _, name := range slices.SortedFunc(
+	sortedNames := slices.SortedFunc(
 		maps.Keys(usedModuleExtensions),
 		func(a, b label.ModuleExtension) int { return strings.Compare(a.String(), b.String()) },
-	) {
-		value.AddModuleExtensions(usedModuleExtensions[name].message.Build())
+	)
+	moduleExtensions := make([]protorecord.Built[model_analysis_pb.ModuleExtensionView], 0, len(sortedNames))
+	for _, name := range sortedNames {
+		moduleExtensions = append(moduleExtensions, usedModuleExtensions[name].message.Build())
 	}
-	return model_core.NewPatchedMessage(value, options.patcher), nil
+	return model_core.NewPatchedMessage(
+		(&model_analysis_pb.UsedModuleExtensions_ValueBuilder{}).SetModuleExtensions(protorecord.BuildRepeatedMessage(moduleExtensions...)),
+		options.patcher,
+	), nil
 }

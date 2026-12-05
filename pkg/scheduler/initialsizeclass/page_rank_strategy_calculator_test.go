@@ -95,15 +95,15 @@ func TestPageRankStrategyCalculatorSingleRunSuccess(t *testing.T) {
 	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(1).Build()).Build()),
+					SetSeconds(1).Build()).Build())),
 		2: {},
 		4: {},
 		8: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(1).Build()).Build()),
+					SetSeconds(1).Build()).Build())),
 	}, []uint32{1, 2, 4, 8}, 15*time.Minute)
 	requireEqualStrategies(
 		t,
@@ -133,14 +133,14 @@ func TestPageRankStrategyCalculatorSingleRunFailure(t *testing.T) {
 	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-				SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()),
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+				SetFailed((&wellknown.EmptyBuilder{}).Build()).Build())),
 		2: {},
 		4: {},
 		8: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(1).Build()).Build()),
+					SetSeconds(1).Build()).Build())),
 	}, []uint32{1, 2, 4, 8}, 15*time.Minute)
 	requireEqualStrategies(
 		t,
@@ -168,163 +168,125 @@ func TestPageRankStrategyCalculatorCloseToTimeout(t *testing.T) {
 	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
 					SetSeconds(7).
-					SetNanos(500000000).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(500000000).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()),
+					SetSeconds(900).Build()).Build())),
 		2: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()),
+					SetSeconds(900).Build()).Build())),
 		4: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(744).
-					SetNanos(745171748).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(745171748).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(736).
-					SetNanos(585305066).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(585305066).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(786).
-					SetNanos(526637558).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(526637558).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetTimedOut((&wellknown.DurationBuilder{}).
-					SetSeconds(900).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(900).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(773).
-					SetNanos(860202581).Build()).Build()),
+					SetNanos(860202581).Build()).Build())),
 		8: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(652).
-					SetNanos(236376306).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(236376306).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(624).
-					SetNanos(11911117).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(11911117).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(630).
-					SetNanos(320095712).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(320095712).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(627).
-					SetNanos(102638899).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(102638899).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(651).
-					SetNanos(795797310).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(795797310).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(655).
-					SetNanos(97161482).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(97161482).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(649).
-					SetNanos(54963830).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(54963830).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(653).
-					SetNanos(183883239).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(183883239).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(648).
-					SetNanos(783209241).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(783209241).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(666).
-					SetNanos(485370182).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(485370182).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(640).
-					SetNanos(917318827).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(917318827).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(636).
-					SetNanos(910996040).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(910996040).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(669).
-					SetNanos(358977129).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(358977129).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(638).
-					SetNanos(876466482).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(876466482).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(667).
-					SetNanos(615625730).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(615625730).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(639).
-					SetNanos(109428595).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(109428595).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(645).
-					SetNanos(421212352).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(421212352).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(659).
-					SetNanos(724568628).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(724568628).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(645).
-					SetNanos(199012224).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(199012224).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(623).
-					SetNanos(819328226).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(819328226).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(642).
-					SetNanos(84340620).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(84340620).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(633).
-					SetNanos(645871363).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(645871363).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
 					SetSeconds(692).
-					SetNanos(204251786).Build()).Build()),
+					SetNanos(204251786).Build()).Build())),
 	}, []uint32{1, 2, 4, 8}, 15*time.Minute)
 	requireEqualStrategies(
 		t,
@@ -353,102 +315,74 @@ func TestPageRankStrategyCalculatorUntestedSizeClass(t *testing.T) {
 	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 0.5, 1.5, 0.001)
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(19941089).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(19941089).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(20017118).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(20017118).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(21509286).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(21509286).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(31062553).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(31062553).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(32028792).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(32028792).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(56637488).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(56637488).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(20011641).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(20011641).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(32338320).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(32338320).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(21190311).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(21190311).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(19520433).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(19520433).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(19496810).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(19496810).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(34248944).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(34248944).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(39543182).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(39543182).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(21466694).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(21466694).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(20287814).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(20287814).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(20572146).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(20572146).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(20582404).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(20582404).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(21701414).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(21701414).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(21688507).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(21688507).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(20296545).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(20296545).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(19621454).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(19621454).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(41513823).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(41513823).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(22492816).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(22492816).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(20089137).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(20089137).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(36233309).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(36233309).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(21063001).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(21063001).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(37055862).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(37055862).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(18909835).Build()).Build()),
+					SetNanos(18909835).Build()).Build())),
 		2: {},
 		4: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(19648577).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetNanos(19648577).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(26058621).Build()).Build()),
+					SetNanos(26058621).Build()).Build())),
 		8: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetNanos(21127338).Build()).Build()),
+					SetNanos(21127338).Build()).Build())),
 	}, []uint32{1, 2, 4, 8}, 15*time.Minute)
 	requireEqualStrategies(
 		t,
@@ -476,161 +410,103 @@ func TestPageRankStrategyCalculatorUntestedSizeClass(t *testing.T) {
 func TestPageRankStrategyCalculatorExtremelyHighProbability(t *testing.T) {
 	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 1.0, 1.5, 0.001)
 	thirtyFailures := (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()).
-		AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
-			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build())
+		SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetFailed((&wellknown.EmptyBuilder{}).Build()).Build()))
 	strategies := strategyCalculator.GetStrategies(map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		1: thirtyFailures,
 		2: thirtyFailures,
 		4: thirtyFailures,
 		8: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(14).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(14).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(15).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(15).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(16).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(16).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(16).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(16).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(16).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(16).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(16).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(16).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+					SetSeconds(16).Build()).Build(), (&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(16).Build()).Build()),
+					SetSeconds(16).Build()).Build())),
 	}, []uint32{1, 2, 4, 8}, 15*time.Minute)
 	requireEqualStrategies(
 		t,
@@ -661,9 +537,9 @@ func TestPageRankStrategyCalculatorExecutionTimesLargerThanTimeout(t *testing.T)
 	strategyCalculator := newTestPageRankStrategyCalculator(5*time.Second, 1.0, 1.5, 0.001)
 	stats := map[uint32]*model_initialsizeclass_pb.PerSizeClassStatsBuilder{
 		8: (&model_initialsizeclass_pb.PerSizeClassStatsBuilder{}).
-			AddPreviousExecutions((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
+			SetPreviousExecutions(protorecord.BuildRepeatedMessage((&model_initialsizeclass_pb.PreviousExecutionBuilder{}).
 				SetSucceeded((&wellknown.DurationBuilder{}).
-					SetSeconds(151).Build()).Build()),
+					SetSeconds(151).Build()).Build())),
 	}
 
 	requireEqualStrategies(

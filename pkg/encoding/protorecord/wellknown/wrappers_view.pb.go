@@ -14,54 +14,51 @@ type DoubleValueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (DoubleValueView) FromValidatedMessage(m protorecord.Message) DoubleValueView {
-	return DoubleValueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (DoubleValueView) FromValidatedRegion(r protorecord.Region) DoubleValueView {
+	return DoubleValueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.DoubleValue. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (DoubleValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("DoubleValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("DoubleValue").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.DoubleValue,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.DoubleValue
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v DoubleValueView) Parse(b []byte, maximumDepth, linkTableSize int) (DoubleValueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v DoubleValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (DoubleValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return DoubleValueView{}, err
 	}
-	return DoubleValueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return DoubleValueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.DoubleValue.
-func (DoubleValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (DoubleValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.DoubleValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedFloat(value, 64)
@@ -71,7 +68,7 @@ func (DoubleValueView) validate(b []byte, maximumDepth, linkTableSize int) error
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -81,28 +78,27 @@ func (DoubleValueView) validate(b []byte, maximumDepth, linkTableSize int) error
 
 // GetValue returns the value of field value.
 func (v DoubleValueView) GetValue() float64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return protorecord.DecodeFloat(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v DoubleValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v DoubleValueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v DoubleValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -121,54 +117,51 @@ type FloatValueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (FloatValueView) FromValidatedMessage(m protorecord.Message) FloatValueView {
-	return FloatValueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (FloatValueView) FromValidatedRegion(r protorecord.Region) FloatValueView {
+	return FloatValueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.FloatValue. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (FloatValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("FloatValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("FloatValue").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.FloatValue,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.FloatValue
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v FloatValueView) Parse(b []byte, maximumDepth, linkTableSize int) (FloatValueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v FloatValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (FloatValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return FloatValueView{}, err
 	}
-	return FloatValueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return FloatValueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.FloatValue.
-func (FloatValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (FloatValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.FloatValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthFloat, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthFloat, func(value []byte) error {
 				return protorecord.ValidateFloat(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedFloat(value, 32)
@@ -178,7 +171,7 @@ func (FloatValueView) validate(b []byte, maximumDepth, linkTableSize int) error 
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -188,28 +181,27 @@ func (FloatValueView) validate(b []byte, maximumDepth, linkTableSize int) error 
 
 // GetValue returns the value of field value.
 func (v FloatValueView) GetValue() float32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return protorecord.NarrowFloat64(protorecord.DecodeFloat(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v FloatValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v FloatValueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v FloatValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -228,54 +220,51 @@ type Int64ValueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Int64ValueView) FromValidatedMessage(m protorecord.Message) Int64ValueView {
-	return Int64ValueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (Int64ValueView) FromValidatedRegion(r protorecord.Region) Int64ValueView {
+	return Int64ValueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.Int64Value. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Int64ValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Int64Value").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Int64Value").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.Int64Value,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.Int64Value
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v Int64ValueView) Parse(b []byte, maximumDepth, linkTableSize int) (Int64ValueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v Int64ValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (Int64ValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return Int64ValueView{}, err
 	}
-	return Int64ValueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return Int64ValueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.Int64Value.
-func (Int64ValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (Int64ValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.Int64Value", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 64)
@@ -285,7 +274,7 @@ func (Int64ValueView) validate(b []byte, maximumDepth, linkTableSize int) error 
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -295,28 +284,27 @@ func (Int64ValueView) validate(b []byte, maximumDepth, linkTableSize int) error 
 
 // GetValue returns the value of field value.
 func (v Int64ValueView) GetValue() int64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return int64(protorecord.DecodeInt(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Int64ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v Int64ValueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Int64ValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -335,54 +323,51 @@ type UInt64ValueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (UInt64ValueView) FromValidatedMessage(m protorecord.Message) UInt64ValueView {
-	return UInt64ValueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (UInt64ValueView) FromValidatedRegion(r protorecord.Region) UInt64ValueView {
+	return UInt64ValueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.UInt64Value. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (UInt64ValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UInt64Value").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("UInt64Value").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.UInt64Value,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.UInt64Value
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v UInt64ValueView) Parse(b []byte, maximumDepth, linkTableSize int) (UInt64ValueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v UInt64ValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (UInt64ValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return UInt64ValueView{}, err
 	}
-	return UInt64ValueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return UInt64ValueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.UInt64Value.
-func (UInt64ValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (UInt64ValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.UInt64Value", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 64)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 64)
@@ -392,7 +377,7 @@ func (UInt64ValueView) validate(b []byte, maximumDepth, linkTableSize int) error
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -402,28 +387,27 @@ func (UInt64ValueView) validate(b []byte, maximumDepth, linkTableSize int) error
 
 // GetValue returns the value of field value.
 func (v UInt64ValueView) GetValue() uint64 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return uint64(protorecord.DecodeUint(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UInt64ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v UInt64ValueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v UInt64ValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -442,54 +426,51 @@ type Int32ValueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (Int32ValueView) FromValidatedMessage(m protorecord.Message) Int32ValueView {
-	return Int32ValueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (Int32ValueView) FromValidatedRegion(r protorecord.Region) Int32ValueView {
+	return Int32ValueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.Int32Value. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (Int32ValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("Int32Value").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("Int32Value").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.Int32Value,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.Int32Value
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v Int32ValueView) Parse(b []byte, maximumDepth, linkTableSize int) (Int32ValueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v Int32ValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (Int32ValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return Int32ValueView{}, err
 	}
-	return Int32ValueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return Int32ValueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.Int32Value.
-func (Int32ValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (Int32ValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.Int32Value", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateInt(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedInt(value, 32)
@@ -499,7 +480,7 @@ func (Int32ValueView) validate(b []byte, maximumDepth, linkTableSize int) error 
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -509,28 +490,27 @@ func (Int32ValueView) validate(b []byte, maximumDepth, linkTableSize int) error 
 
 // GetValue returns the value of field value.
 func (v Int32ValueView) GetValue() int32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return int32(protorecord.DecodeInt(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v Int32ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v Int32ValueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v Int32ValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -549,54 +529,51 @@ type UInt32ValueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (UInt32ValueView) FromValidatedMessage(m protorecord.Message) UInt32ValueView {
-	return UInt32ValueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (UInt32ValueView) FromValidatedRegion(r protorecord.Region) UInt32ValueView {
+	return UInt32ValueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.UInt32Value. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (UInt32ValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("UInt32Value").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("UInt32Value").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.UInt32Value,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.UInt32Value
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v UInt32ValueView) Parse(b []byte, maximumDepth, linkTableSize int) (UInt32ValueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v UInt32ValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (UInt32ValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return UInt32ValueView{}, err
 	}
-	return UInt32ValueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return UInt32ValueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.UInt32Value.
-func (UInt32ValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (UInt32ValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.UInt32Value", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidatePackedField(payload, field.Layout, protorecord.PackedWidthInteger, func(value []byte) error {
 				return protorecord.ValidateUint(value, 32)
 			}, func(value []byte) error {
 				return protorecord.ValidatePackedUint(value, 32)
@@ -606,7 +583,7 @@ func (UInt32ValueView) validate(b []byte, maximumDepth, linkTableSize int) error
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -616,28 +593,27 @@ func (UInt32ValueView) validate(b []byte, maximumDepth, linkTableSize int) error
 
 // GetValue returns the value of field value.
 func (v UInt32ValueView) GetValue() uint32 {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return uint32(protorecord.DecodeUint(payload))
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v UInt32ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v UInt32ValueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v UInt32ValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -656,64 +632,57 @@ type BoolValueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (BoolValueView) FromValidatedMessage(m protorecord.Message) BoolValueView {
-	return BoolValueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (BoolValueView) FromValidatedRegion(r protorecord.Region) BoolValueView {
+	return BoolValueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.BoolValue. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BoolValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BoolValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("BoolValue").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.BoolValue,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.BoolValue
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v BoolValueView) Parse(b []byte, maximumDepth, linkTableSize int) (BoolValueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v BoolValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (BoolValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return BoolValueView{}, err
 	}
-	return BoolValueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return BoolValueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.BoolValue.
-func (BoolValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (BoolValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.BoolValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidatePackedField(payload, field.LinkKind, protorecord.PackedWidthInteger, func(value []byte) error {
-				return protorecord.ValidateBool(value)
-			}, func(value []byte) error {
-				return protorecord.ValidatePackedUint(value, 1)
-			}); err != nil {
+			payload := field.Region.Raw()
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
 				return protorecord.FieldError("google.protobuf.BoolValue", "value", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -723,28 +692,27 @@ func (BoolValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
 
 // GetValue returns the value of field value.
 func (v BoolValueView) GetValue() bool {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
-	return protorecord.DecodeUint(payload) != 0
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
+	return protorecord.DecodeLastBool(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BoolValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v BoolValueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v BoolValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -763,65 +731,61 @@ type StringValueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (StringValueView) FromValidatedMessage(m protorecord.Message) StringValueView {
-	return StringValueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (StringValueView) FromValidatedRegion(r protorecord.Region) StringValueView {
+	return StringValueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.StringValue. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (StringValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("StringValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("StringValue").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.StringValue,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.StringValue
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v StringValueView) Parse(b []byte, maximumDepth, linkTableSize int) (StringValueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v StringValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (StringValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return StringValueView{}, err
 	}
-	return StringValueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return StringValueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.StringValue.
-func (StringValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (StringValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.StringValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
-				return protorecord.ValidateUTF8(element)
+				return protorecord.ValidateUTF8(element.Raw())
 			}); err != nil {
 				return protorecord.FieldError("google.protobuf.StringValue", "value", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -831,28 +795,27 @@ func (StringValueView) validate(b []byte, maximumDepth, linkTableSize int) error
 
 // GetValue returns the value of field value.
 func (v StringValueView) GetValue() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return protorecord.StringFromBytes(payload)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v StringValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v StringValueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v StringValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data
@@ -871,54 +834,50 @@ type BytesValueView struct {
 	protorecord.Message
 }
 
-// FromValidatedMessage creates a view of a message that has already
-// been validated. It is provided, so that generic code can create
-// views of a given type.
-func (BytesValueView) FromValidatedMessage(m protorecord.Message) BytesValueView {
-	return BytesValueView{Message: m}
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (BytesValueView) FromValidatedRegion(r protorecord.Region) BytesValueView {
+	return BytesValueView{Message: r.ValidatedMessage()}
 }
 
 // Type returns the type of message google.protobuf.BytesValue. It is provided,
 // so that generic code can describe the format of payloads
 // containing views of a given type.
 func (BytesValueView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").AddMessages((&messagetype.Type_MessageBuilder{}).SetName("BytesValue").Build()).Build()
+	return (&messagetype.TypeBuilder{}).SetPackage("google.protobuf").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("BytesValue").Build())).Build()
 }
 
-// Parse validates the marshaled form of message google.protobuf.BytesValue,
-// and returns a view of it. The view refers to the data provided,
-// which must therefore not be modified while the view is in use. As
-// it has a value receiver, it can be called against the zero value of
-// the view.
+// Parse validates the marshaled form of message google.protobuf.BytesValue
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
 //
 // The message may contain up to maximumDepth levels of nested
 // messages. All links contained in the message must have an index
 // below linkTableSize, which is the number of entries in the table
 // that links refer to.
-func (v BytesValueView) Parse(b []byte, maximumDepth, linkTableSize int) (BytesValueView, error) {
-	if err := v.validate(b, maximumDepth, linkTableSize); err != nil {
+func (v BytesValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (BytesValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
 		return BytesValueView{}, err
 	}
-	return BytesValueView{Message: protorecord.NewValidatedMessage(b)}, nil
+	return BytesValueView{Message: r.ValidatedMessage()}, nil
 }
 
 // validate validates the marshaled form of message google.protobuf.BytesValue.
-func (BytesValueView) validate(b []byte, maximumDepth, linkTableSize int) error {
+func (BytesValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
 	if err := protorecord.CheckDepth(maximumDepth); err != nil {
 		return err
 	}
-	r, err := protorecord.ParseRecord(b)
+	record, err := protorecord.ParseRecord(r)
 	if err != nil {
 		return err
 	}
-	for num, field := range r.Fields() {
-		payload := field.Payload
+	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if field.LinkKind == protorecord.LinkKindNone && len(payload) == 0 {
-				return protorecord.FieldError("google.protobuf.BytesValue", "value", protorecord.ErrImplicitZeroPresent)
-			}
-			if err := protorecord.ValidateFieldElements(payload, field.LinkKind, func(_ int, element []byte, flagged bool) error {
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
 					return protorecord.ErrLinkFlagMismatch
 				}
@@ -929,7 +888,7 @@ func (BytesValueView) validate(b []byte, maximumDepth, linkTableSize int) error 
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
-			if err := protorecord.ValidateLinksOfKind(payload, field.LinkKind, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return err
 			}
 		}
@@ -939,28 +898,27 @@ func (BytesValueView) validate(b []byte, maximumDepth, linkTableSize int) error 
 
 // GetValue returns the value of field value.
 func (v BytesValueView) GetValue() []byte {
-	payload, _ := protorecord.GetRecordSingularField(v.Raw(), 1)
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
 	return payload
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BytesValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	dst = protorecord.AppendRecordLinkSlots(dst, v.Raw(), offset)
-	return dst
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
 }
 
 // ContainsLinks returns whether the message contains any links,
 // including those contained in fields that are unknown to the schema.
 func (v BytesValueView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Raw())
+	return protorecord.RecordHasLinks(v.Region())
 }
 
 // HasUnknownFields returns whether the message contains fields that
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v BytesValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Raw(), 0x4, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0, nil)
 }
 
 // ToProto converts the view to a regular message, copying all data

@@ -13,6 +13,7 @@ import (
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
 	model_core_btree_pb "bonanza.build/pkg/proto/model/core/btree"
 	model_filesystem_pb "bonanza.build/pkg/proto/model/filesystem"
@@ -221,7 +222,7 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 			/* pool = */ nil,
 			createdObjectReader{},
 		),
-		model_parser.NewProtoListObjectParser[model_core.CreatedObjectTree, model_filesystem_pb.DirectoryEntryView](),
+		model_parser.NewProtoObjectParser[model_core.CreatedObjectTree, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]](),
 	)
 
 	t.Run("AllNodes", func(t *testing.T) {
@@ -305,8 +306,8 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 		// consistent with the entries stored in the objects
 		// they reference.
 		parentsSeen := 0
-		var checkPage func(page model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
-		checkPage = func(page model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
+		var checkPage func(page model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree])
+		checkPage = func(page model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree]) {
 			for entry := range page.Message.Values() {
 				switch leaf := entry.GetLeaf(); {
 				case entry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
@@ -318,7 +319,7 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 
 					var leafNodes, directoryNodes, directoryContents uint32
 					var firstName string
-					for i, childEntry := range child.Message.All() {
+					for i, childEntry := range child.Message.GetElements().All() {
 						switch childLeaf := childEntry.GetLeaf(); {
 						case childEntry.WhichLevel() == model_core_btree_pb.Node_Parent_case:
 							childParent := childEntry.GetParent()
@@ -347,7 +348,7 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 					require.Equal(t, directoryContents, parent.GetSummary().GetDirectoryContentsCount())
 					require.Equal(t, firstName, parent.GetSummary().GetFirstName())
 
-					escapementLevels, err := model_filesystem.GetDirectoryMaximumSymlinkEscapementLevels(child.Message)
+					escapementLevels, err := model_filesystem.GetDirectoryMaximumSymlinkEscapementLevels(child.Message.GetElements())
 					require.NoError(t, err)
 					if parent.GetSummary().HasMaximumSymlinkEscapementLevels() {
 						require.NotNil(t, escapementLevels)
@@ -356,7 +357,7 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 						require.Nil(t, escapementLevels)
 					}
 
-					checkPage(child)
+					checkPage(model_core.Nested(child, child.Message.GetElements()))
 				case leaf.WhichKind() == model_filesystem_pb.DirectoryLeaf_DirectoryContents_case:
 					checkPage(model_core.Nested(page, leaf.GetDirectoryContents().GetElements()))
 				}

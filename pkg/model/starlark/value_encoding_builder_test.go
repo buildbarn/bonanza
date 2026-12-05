@@ -4,6 +4,7 @@ import (
 	"math/big"
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/protorecordtest"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/model/chunking"
@@ -49,20 +50,19 @@ func TestEncodeValueMatchesProto(t *testing.T) {
 			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).Build())},
 		{"NestedTuple", eval.NewTuple([]eval.Value{eval.False, eval.NewTuple([]eval.Value{eval.None})}), (&model_starlark_pb.ValueBuilder{}).
 			SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-				AddElements((&model_starlark_pb.ValueListBuilder{}).
+				SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
-						SetBool(false).Build()).Build()).
-				AddElements((&model_starlark_pb.ValueListBuilder{}).
+						SetBool(false).Build()).Build(), (&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
 						SetTuple((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-							AddElements((&model_starlark_pb.ValueListBuilder{}).
+							SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 								SetLeaf((&model_starlark_pb.ValueBuilder{}).
-									SetNone((&wellknown.EmptyBuilder{}).Build()).Build()).Build()).Build()).Build()).Build()).Build())},
+									SetNone((&wellknown.EmptyBuilder{}).Build()).Build()).Build())).Build()).Build()).Build())).Build())},
 		{"ListOfFalse", eval.NewList([]eval.Value{eval.False}), (&model_starlark_pb.ValueBuilder{}).
 			SetList((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-				AddElements((&model_starlark_pb.ValueListBuilder{}).
+				SetElements(protorecord.BuildRepeatedMessage((&model_starlark_pb.ValueListBuilder{}).
 					SetLeaf((&model_starlark_pb.ValueBuilder{}).
-						SetBool(false).Build()).Build()).Build())},
+						SetBool(false).Build()).Build())).Build())},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			encoded, err := model_starlark.EncodeValue(newTestThread(t), tc.value, nil, nil, options)

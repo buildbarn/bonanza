@@ -9,7 +9,7 @@ pr_library(
     deps = [
         "//pkg/proto/encoding/protorecord/list:list_pr",
         "//pkg/proto/model/chunking:chunking_proto",
-        "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core:core_pr",
         "//pkg/proto/model/core/btree:btree_pr",
         "//pkg/proto/model/encoding:encoding_proto",
         "@protobuf//:empty_proto",

@@ -90,7 +90,7 @@ type filesUnderDirectoryReporter[TReference object.BasicReference, TMetadata mod
 	directoryFile    *model_starlark.File[TReference, TMetadata]
 
 	// Mutable fields.
-	directoriesStack []model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]
+	directoriesStack []model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]
 }
 
 func (r *filesUnderDirectoryReporter[TReference, TMetadata]) yieldFilesUnderCurrentDirectory(trace *path.Trace) (bool, error) {
@@ -148,7 +148,7 @@ func (r *filesUnderDirectoryReporter[TReference, TMetadata]) yieldFilesUnderCurr
 					return nil, errors.New("path escapes the input root")
 				},
 				model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
-				append([]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference](nil), r.directoriesStack...),
+				append([]model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference](nil), r.directoriesStack...),
 			)
 			if err := path.Resolve(
 				path.UNIXFormat.NewParser(node.Message.GetSymlink().GetTarget()),
@@ -221,7 +221,7 @@ func expandFileIfDirectory[TReference object.BasicReference, TMetadata model_cor
 			return nil, errors.New("path escapes the input root")
 		},
 		model_core.Message[model_filesystem_pb.DirectoryReferenceView, TReference]{},
-		[]model_core.Message[protorecord.Repeated[model_filesystem_pb.DirectoryEntryView], TReference]{
+		[]model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], TReference]{
 			model_core.Nested(fileRoot, fileRoot.Message.GetRootDirectory()),
 		},
 	)
@@ -306,7 +306,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	if !gotAnalysisReaders || !gotStarlarkValueEncoders {
 		return PatchedTargetActionCommandValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
-	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames())
+	thread, err := c.newStarlarkThread(ctx, e, starlarkValueEncoders, allBuiltinsModulesNames.Message.GetBuiltinsModuleNames().ToSlice())
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, err
 	}
@@ -591,12 +591,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 	if err != nil {
 		return PatchedTargetActionCommandValue[TMetadata]{}, fmt.Errorf("failed to get environment variables: %w", err)
 	}
-	environmentVariablesPatcher := model_core.NewReferenceMessagePatcher[TMetadata]()
-	var environmentVariables []protorecord.Built[model_command_pb.EnvironmentVariableListView]
-	createEnvironmentMetadata := model_core.NewExistingObjectMetadataCreator(env.OutgoingReferences, e)
-	for variable := range env.Message.Values() {
-		environmentVariables = append(environmentVariables, model_core.EmbedView(environmentVariablesPatcher, model_core.Nested(env, variable), createEnvironmentMetadata))
-	}
+	environmentVariablesPatcher := model_core.NewReferencePatcher[TMetadata]()
+	environmentVariables := model_core.EmbedView(environmentVariablesPatcher, env, model_core.NewExistingObjectMetadataCreator(env.OutgoingReferences, e))
 
 	// The provided output path pattern is relative to the output
 	// directory of the current configuration and package. Prepend
@@ -654,9 +650,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		referenceFormat,
 		e,
 		(&model_command_pb.CommandBuilder{}).
-			SetDirectoryCreationParameters(model_core.EmbedViewWithoutReferences(directoryCreationParametersMessage.Message.GetDirectoryCreationParameters())).
-			SetFileCreationParameters(model_core.EmbedViewWithoutReferences(fileCreationParametersMessage.Message.GetFileCreationParameters())).
 			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
+		model_core.Nested(directoryCreationParametersMessage, directoryCreationParametersMessage.Message.GetDirectoryCreationParameters()),
+		model_core.Nested(fileCreationParametersMessage, fileCreationParametersMessage.Message.GetFileCreationParameters()),
 		buildAllPatched(argumentsList),
 		model_core.NewPatchedMessage(environmentVariables, environmentVariablesPatcher),
 		outputPathPattern,
@@ -670,7 +666,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTargetActionCommandValue(ct
 		actionEncoders.Encoder,
 	)
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.TargetActionCommand_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.TargetActionCommand_ValueBuilder, error) {
 		capturedCommand, err := createdCommand.Value.Capture(ctx, e)
 		if err != nil {
 			return nil, err

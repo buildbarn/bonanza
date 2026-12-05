@@ -1,6 +1,7 @@
 // Templates that are used to test the code generated for templates.
 package bonanza.encoding.protorecord.testtemplates;
 
+import "bonanza.build/pkg/proto/encoding/protorecord/testlinks/testlinks.pr";
 import "bonanza.build/pkg/proto/encoding/protorecord/testmessages/testmessages.proto";
 
 // A pair of messages of arbitrary types.
@@ -15,7 +16,7 @@ message Tree<TLeaf, TSummary> {
   message Parent {
     repeated Tree<TLeaf, TSummary> children = 1;
     TSummary summary = 2;
-    testmessages.Link link = 3;
+    testlinks.Link link = 3;
   }
 
   oneof level {

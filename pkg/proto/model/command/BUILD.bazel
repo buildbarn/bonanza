@@ -8,7 +8,7 @@ pr_library(
     visibility = ["//visibility:public"],
     deps = [
         "//pkg/proto/encoding/protorecord/list:list_pr",
-        "//pkg/proto/model/core:core_proto",
+        "//pkg/proto/model/core:core_pr",
         "//pkg/proto/model/core/btree:btree_pr",
         "//pkg/proto/model/core/spill:spill_pr",
         "//pkg/proto/model/filesystem:filesystem_pr",

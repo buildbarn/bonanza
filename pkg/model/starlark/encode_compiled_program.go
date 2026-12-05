@@ -95,14 +95,14 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 
 	// Keys of globals are stored next to their values, so that
 	// they are spilled together.
-	globalsFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(globalsKeys)
-	AddListElements(globalsValues.Message, globalsFields.AddValues)
+	globalsFields := (&model_starlark_pb.Struct_FieldsBuilder{}).SetKeys(protorecord.BuildRepeatedString(globalsKeys...)).
+		SetValues(BuildListElements(globalsValues.Message))
 
 	return spill.Build(
 		options.Context,
 		options.spillOptions(),
 		model_core.NewSimplePatchedMessage[TMetadata](
-			(&model_starlark_pb.CompiledProgramBuilder{}).SetTopLevelFunctionLines(lines),
+			(&model_starlark_pb.CompiledProgramBuilder{}).SetTopLevelFunctionLines(protorecord.BuildRepeatedInt[uint32](lines...)),
 		),
 		spill.NewField((*model_starlark_pb.CompiledProgramBuilder).SetGlobals, model_core.NewPatchedMessage(globalsFields.Build(), globalsValues.Patcher)),
 		spill.NewListField(
@@ -110,6 +110,14 @@ func EncodeCompiledProgram[TReference any, TMetadata model_core.ReferenceMetadat
 			model_core.NewPatchedMessage(btree.BuildAll(functions.Message), functions.Patcher),
 		),
 	)
+}
+
+// noReferences can be provided to protorecord.NewEmbedded() to embed
+// messages that cannot contain any references, either because they are
+// lists of scalars, or because it has been checked that they don't
+// contain any links.
+func noReferences(int) *int {
+	panic("message that cannot contain references contains references")
 }
 
 // compiledFunctionSummary is the native representation of the summary
@@ -140,16 +148,35 @@ func (compiledFunctionSummarizer) Build(summary compiledFunctionSummary) protore
 		Build()
 }
 
+// embedFunctionName copies the name of a function into a summary. As
+// summaries are stored in parent nodes of the B-tree, which have a
+// different table of outgoing references, names containing links
+// cannot be copied.
+func embedFunctionName(name model_starlark_pb.Function_NameView) (protorecord.Built[model_starlark_pb.Function_NameView], error) {
+	if name.ContainsLinks() {
+		return protorecord.Built[model_starlark_pb.Function_NameView]{}, errors.New("function name contains links")
+	}
+	return protorecord.NewEmbedded(name, noReferences), nil
+}
+
 func (compiledFunctionSummarizer) LeafFromView(entry model_starlark_pb.CompiledProgram_FunctionEntryView) (compiledFunctionSummary, error) {
+	firstName, err := embedFunctionName(entry.GetName())
+	if err != nil {
+		return compiledFunctionSummary{}, err
+	}
 	return compiledFunctionSummary{
-		firstName: protorecord.EmbedVerbatim(entry.GetName()),
+		firstName: firstName,
 		count:     1,
 	}, nil
 }
 
 func (compiledFunctionSummarizer) ParentFromView(summary model_starlark_pb.CompiledProgramFunctionListSummaryView) (compiledFunctionSummary, error) {
+	firstName, err := embedFunctionName(summary.GetFirstName())
+	if err != nil {
+		return compiledFunctionSummary{}, err
+	}
 	return compiledFunctionSummary{
-		firstName: protorecord.EmbedVerbatim(summary.GetFirstName()),
+		firstName: firstName,
 		count:     summary.GetFunctionCount(),
 	}, nil
 }
@@ -252,7 +279,7 @@ func DecodeAttrType[TReference object.BasicReference, TMetadata model_core.Refer
 	case model_starlark_pb.Attr_Bool_case:
 		return NewBoolAttrType[TReference, TMetadata](), nil
 	case model_starlark_pb.Attr_Int_case:
-		return NewIntAttrType[TReference, TMetadata](v.GetInt().GetValues()), nil
+		return NewIntAttrType[TReference, TMetadata](v.GetInt().GetValues().ToSlice()), nil
 	case model_starlark_pb.Attr_IntList_case:
 		return NewIntListAttrType[TReference, TMetadata](v.GetIntList().GetListOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_Label_case:
@@ -286,7 +313,7 @@ func DecodeAttrType[TReference object.BasicReference, TMetadata model_core.Refer
 	case model_starlark_pb.Attr_OutputList_case:
 		return NewOutputListAttrType[TReference, TMetadata](v.GetOutputList().GetListOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_String__case:
-		return NewStringAttrType[TReference, TMetadata](v.GetString_().GetValues()), nil
+		return NewStringAttrType[TReference, TMetadata](v.GetString_().GetValues().ToSlice()), nil
 	case model_starlark_pb.Attr_StringDict_case:
 		return NewStringDictAttrType[TReference, TMetadata](v.GetStringDict().GetDictOptions().GetAllowEmpty()), nil
 	case model_starlark_pb.Attr_StringKeyedLabelDict_case:

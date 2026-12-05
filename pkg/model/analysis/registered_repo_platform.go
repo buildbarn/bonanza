@@ -16,6 +16,7 @@ import (
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
@@ -215,8 +216,8 @@ type repoPlatformEnvironEnvironment[TReference any] interface {
 // repoPlatformEnviron provides access to the environment variables
 // of the registered repo platform.
 type repoPlatformEnviron[TReference any] struct {
-	root   model_core.Message[protorecord.Repeated[model_command_pb.EnvironmentVariableListView], TReference]
-	reader model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_command_pb.EnvironmentVariableListView]]
+	root   model_core.Message[protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView], TReference]
+	reader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_command_pb.EnvironmentVariableListView]]
 }
 
 // getRepoPlatformEnviron obtains the root of the B-tree containing the
@@ -254,16 +255,16 @@ func (rpe *repoPlatformEnviron[TReference]) toMap(ctx context.Context) (map[stri
 	return environment, errIter
 }
 
-// embed returns the environment variables of the repo platform in a
-// form that can be embedded into commands. As the B-tree is created
-// using the action encoder and is in normal form, its root can be
-// copied as is.
-func embedRepoPlatformEnviron[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](rpe repoPlatformEnviron[TReference], capturer model_core.ExistingObjectCapturer[TReference, TMetadata]) model_core.PatchedMessage[[]protorecord.Built[model_command_pb.EnvironmentVariableListView], TMetadata] {
-	patcher := model_core.NewReferenceMessagePatcher[TMetadata]()
+// embedRepoPlatformEnviron returns the environment variables of the
+// repo platform in a form that can be embedded into commands. As the
+// B-tree is created using the action encoder and is in normal form,
+// its root can be copied as is.
+func embedRepoPlatformEnviron[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](rpe repoPlatformEnviron[TReference], capturer model_core.ExistingObjectCapturer[TReference, TMetadata]) model_core.PatchedMessage[protorecord.Built[protorecord.RepeatedMessage[model_command_pb.EnvironmentVariableListView]], TMetadata] {
+	patcher := model_core.NewReferencePatcher[TMetadata]()
 	createMetadata := model_core.NewExistingObjectMetadataCreator(rpe.root.OutgoingReferences, capturer)
 	var environmentVariables []protorecord.Built[model_command_pb.EnvironmentVariableListView]
 	for variable := range rpe.root.Message.Values() {
 		environmentVariables = append(environmentVariables, model_core.EmbedView(patcher, model_core.Nested(rpe.root, variable), createMetadata))
 	}
-	return model_core.NewPatchedMessage(environmentVariables, patcher)
+	return model_core.NewPatchedMessage(protorecord.BuildRepeatedMessage(environmentVariables...), patcher)
 }

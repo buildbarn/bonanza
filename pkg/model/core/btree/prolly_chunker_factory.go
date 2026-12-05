@@ -54,8 +54,11 @@ type prollyChunkerFactory[TNode builderNode, TMetadata model_core.ReferenceMetad
 // more nodes before objects can be emitted.
 //
 // The size computation that is used by this type assumes that the
-// resulting nodes are stored in an object using the list layout (see
-// protorecord.AppendList). The per-node overhead of that layout depends
+// resulting nodes are stored in an object containing a
+// bonanza.encoding.protorecord.list.List<T> message, whose elements are
+// stored in the list layout (see protorecord.AppendList). The header of
+// that message is ignored, as its size is small and independent of the
+// nodes. The per-node overhead of the list layout depends
 // on the size of the object as a whole. As objects are generally at
 // most twice the minimum size, the overhead of an object of that size
 // is used.
@@ -143,7 +146,8 @@ func (c *prollyChunker[TNode, TMetadata]) PushSingle(node model_core.PatchedMess
 	// cuts are placed at the most optimal position, and the final
 	// object on this level respects the minimum number of objects
 	// and size.
-	messageSizeBytes := messageSizeBytes(node.Message)
+	messageSizeBytes32, _ := node.Message.ComputeSize()
+	messageSizeBytes := int(messageSizeBytes32)
 	sizeBytes := node.Patcher.GetReferencesSizeBytes() + c.factory.elementOverheadBytes + messageSizeBytes
 	c.nodes = append(c.nodes, node)
 	c.cumulativeSizesBytes = append(c.cumulativeSizesBytes, c.cumulativeSizesBytes[len(c.cumulativeSizesBytes)-1]+sizeBytes)
@@ -310,10 +314,4 @@ func (c *prollyChunker[TNode, TMetadata]) PopMultiple(threshold PopThreshold) mo
 
 func (c *prollyChunker[TNode, TMetadata]) Discard() {
 	c.nodes.Discard()
-}
-
-// messageSizeBytes returns the size of the marshaled form of a node.
-func messageSizeBytes(m protorecord.MessageBuilder) int {
-	sizeBytes, _ := m.ComputeSize()
-	return sizeBytes
 }

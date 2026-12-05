@@ -2,6 +2,8 @@ load("@protobuf//bazel:proto_library.bzl", "proto_library")
 load("@rules_go//go:def.bzl", "go_library")
 load("@rules_go//proto:def.bzl", "go_proto_library")
 
+# gazelle:go_proto_compilers @rules_go//proto:go_proto,//cmd/protoc-gen-go-view:go_view,//cmd/protoc-gen-go-builder:go_builder
+
 proto_library(
     name = "browser_proto",
     srcs = ["browser.proto"],
@@ -15,6 +17,11 @@ proto_library(
 
 go_proto_library(
     name = "browser_go_proto",
+    compilers = [
+        "@rules_go//proto:go_proto",
+        "//cmd/protoc-gen-go-view:go_view",
+        "//cmd/protoc-gen-go-builder:go_builder",
+    ],
     importpath = "bonanza.build/pkg/proto/browser",
     proto = ":browser_proto",
     visibility = ["//visibility:public"],

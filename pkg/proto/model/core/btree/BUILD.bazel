@@ -6,7 +6,10 @@ pr_library(
     import_prefix = "bonanza.build",
     importpath = "bonanza.build/pkg/proto/model/core/btree",
     visibility = ["//visibility:public"],
-    deps = ["//pkg/proto/model/core:core_proto"],
+    deps = [
+        "//pkg/proto/encoding/protorecord/list:list_pr",
+        "//pkg/proto/model/core:core_pr",
+    ],
 )
 
 go_pr_library(
@@ -14,5 +17,8 @@ go_pr_library(
     importpath = "bonanza.build/pkg/proto/model/core/btree",
     pr = ":btree_pr",
     visibility = ["//visibility:public"],
-    deps = ["//pkg/proto/model/core"],
+    deps = [
+        "//pkg/proto/encoding/protorecord/list",
+        "//pkg/proto/model/core",
+    ],
 )

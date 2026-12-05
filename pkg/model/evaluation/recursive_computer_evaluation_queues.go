@@ -60,7 +60,7 @@ type simpleRecursiveComputerEvaluationQueues[TReference object.BasicReference, T
 	concurrency uint32
 }
 
-func (q *simpleRecursiveComputerEvaluationQueues[TReference, TMetadata]) PickQueue(keyFormat model_format.Format) *RecursiveComputerEvaluationQueue[TReference, TMetadata] {
+func (q *simpleRecursiveComputerEvaluationQueues[TReference, TMetadata]) PickQueue(keyFormat model_format.Format, isCacheLookup bool) *RecursiveComputerEvaluationQueue[TReference, TMetadata] {
 	return q.queue
 }
 

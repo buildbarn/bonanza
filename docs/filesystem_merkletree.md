@@ -183,9 +183,9 @@ be added later).
 We deal with this problem by deferring the assignment of the index inside the core.Reference message.
 We assign a temporary index of MaxInt. We store a pointer to the index inside the message so we can set it later.
 We also remember the actual full 320bit reference of the outgoing reference, so it can later be written to the file.
-This bookkeeping happens in ReferenceMessagePatcher. It has an AddReference() method, that takes a full 320bit outgoing
+This bookkeeping happens in ReferencePatcher. It has an AddReference() method, that takes a full 320bit outgoing
 reference, and gives you back a core.Reference message that you can use, whose .index will later on be set for you by
-the ReferenceMessagePatcher. This is the only way you should ever construct a core.Reference message.
+the ReferencePatcher. This is the only way you should ever construct a core.Reference message.
 
 The .AddReference() method also allows you to provide additional information about the outgoing reference.
 Sometimes this is used to store the actual payload that the outgoing reference is pointing to. Sometimes this

@@ -194,11 +194,6 @@ var commonFlags = []flag{
 		description: "A label of a platform() target that is used to determine the platform that is used to execute repository rules and module extensions. If this argument is not provided, repository rules and module extensions cannot be evaluated.",
 		flagType:    stringFlagType{},
 	},
-	{
-		longName:    "xcode_version",
-		description: "If specified, uses Xcode of the given version for relevant build actions. If unspecified, uses the executor default version of Xcode.",
-		flagType:    buildSettingFlagType{},
-	},
 }
 
 var commands = map[string]command{
@@ -246,11 +241,6 @@ var commands = map[string]command{
 				flagType: boolFlagType{
 					defaultValue: false,
 				},
-			},
-			{
-				longName:    "protocopt",
-				description: "Additional options to pass to the protobuf compiler.",
-				flagType:    buildSettingFlagType{},
 			},
 			{
 				longName:    "output_groups",

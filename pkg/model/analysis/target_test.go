@@ -7,7 +7,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
-	model_format "bonanza.build/pkg/model/format"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 
@@ -91,12 +91,12 @@ func TestTarget(t *testing.T) {
 	expectPackage := func(e *MockTargetEnvironmentForTesting, d declarations) {
 		e.EXPECT().GetPackageValue(
 			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo")),
-		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestProtoMessages(addTestFields(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).AddTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts))))
+		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(setTestMessages(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).SetTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts))))
 	}
 	expectMacroInstance := func(e *MockTargetEnvironmentForTesting, macroInstanceNameSuffixes []string, d declarations) {
 		e.EXPECT().GetPackageValue(
-			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(macroInstanceNameSuffixes)),
-		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](addTestProtoMessages(addTestFields(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).AddTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts))))
+			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString(macroInstanceNameSuffixes...))),
+		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](setTestMessages(setTestMessages(&model_analysis_pb.Package_ValueBuilder{}, d.targets, (*model_analysis_pb.Package_ValueBuilder).SetTargets), d.macroExpansionContexts, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts))))
 	}
 	// getRuleIdentifier returns the identifier of the rule of a
 	// target. Targets that don't exist are reported as an error.
@@ -175,11 +175,11 @@ func TestTarget(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		e.EXPECT().GetPackageValue(
 			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo")),
-		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](newMessage(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
-			return addTestProtoMessages(&model_analysis_pb.Package_ValueBuilder{}, []*model_starlark_pb.MacroExpansionContextListBuilder{
+		).Return(testMessageBuilderView[model_analysis_pb.Package_ValueView](newMessage(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) *model_analysis_pb.Package_ValueBuilder {
+			return setTestMessages(&model_analysis_pb.Package_ValueBuilder{}, []*model_starlark_pb.MacroExpansionContextListBuilder{
 				newMacroExpansionContextsParent(patcher, "a", "bar"),
 				newMacroExpansionContextsParent(patcher, "bar0", "qux"),
-			}, (*model_analysis_pb.Package_ValueBuilder).AddMacroExpansionContexts)
+			}, (*model_analysis_pb.Package_ValueBuilder).SetMacroExpansionContexts)
 		})))
 		expectMacroInstance(e, []string{"bar"}, newDeclarations(
 			newRuleTargetDeclaration("bar_x", "@@rules+//:defs.bzl%in_macro"),
@@ -266,7 +266,7 @@ func TestTarget(t *testing.T) {
 		e.EXPECT().GetAnalysisEncodersObject(gomock.Any()).Return(bct.newAnalysisEncoders(), true).AnyTimes()
 		expectPackage(e, newDeclarations().withMacroExpansionContexts("a"))
 		e.EXPECT().GetPackageValue(
-			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName([]string{"a"})),
+			eqKey((&model_analysis_pb.Package_KeyBuilder{}).SetLabel("@@main+//foo").SetMacroInstanceName(protorecord.BuildRepeatedString("a"))),
 		).Return(model_core.Message[model_analysis_pb.Package_ValueView, model_core.CreatedObjectTree]{})
 
 		_, err := getRuleIdentifier(t, "@@main+//foo:a_b_c", e)
@@ -302,15 +302,15 @@ func TestTarget(t *testing.T) {
 // newMacroExpansionContextsParent creates a parent node in a list of
 // macro expansion contexts, whose children are stored in a separate
 // object.
-func newMacroExpansionContextsParent(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroExpansionContextListBuilder {
+func newMacroExpansionContextsParent(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroExpansionContextListBuilder {
 	children := make([]*model_starlark_pb.MacroExpansionContextListBuilder, 0, len(nameSuffixes))
 	for _, nameSuffix := range nameSuffixes {
 		children = append(children, newMacroExpansionContextDeclaration(nameSuffix))
 	}
 	return (&model_starlark_pb.MacroExpansionContextListBuilder{}).
 		SetParent((&model_starlark_pb.MacroExpansionContextList_ParentBuilder{}).
-			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
-				return model_format.MessageListMarshaler[*model_starlark_pb.MacroExpansionContextListBuilder]{}.NewMarshaler(children)
+			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+				return (&list_pb.ListBuilder[model_starlark_pb.MacroExpansionContextListView]{}).SetElements(protorecord.BuildAll[model_starlark_pb.MacroExpansionContextListView](children))
 			})).Build()).
 			SetSummary((&model_starlark_pb.MacroExpansionContextListSummaryBuilder{}).SetFirstNameSuffix(nameSuffixes[0]).Build()).Build())
 }
@@ -328,14 +328,14 @@ func newMacroInstanceEntry(nameSuffix string) *model_starlark_pb.MacroExpansionC
 
 // newMacroInstancesParent creates a parent node in a list of macro
 // instances, whose children are stored in a separate object.
-func newMacroInstancesParent(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
+func newMacroInstancesParent(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree], nameSuffixes ...string) *model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder {
 	children := make([]*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder, 0, len(nameSuffixes))
 	for _, nameSuffix := range nameSuffixes {
 		children = append(children, newMacroInstanceEntry(nameSuffix))
 	}
 	return (&model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder{}).
 		SetParent((&model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNode_ParentBuilder{}).
-			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferenceMessagePatcher[model_core.CreatedObjectTree]) protorecord.MessageBuilder {
-				return model_format.MessageListMarshaler[*model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeBuilder]{}.NewMarshaler(children)
+			SetReference(attachObject(patcher, newObject(func(patcher *model_core.ReferencePatcher[model_core.CreatedObjectTree]) protorecord.PayloadBuilder {
+				return (&list_pb.ListBuilder[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView]{}).SetElements(protorecord.BuildAll[model_starlark_pb.MacroExpansionContext_Definition_MacroInstanceNodeView](children))
 			})).Build()).Build())
 }

@@ -18,6 +18,7 @@ go_library(
         "//pkg/model/parser",
         "//pkg/model/render",
         "//pkg/model/starlark",
+        "//pkg/proto/encoding/protorecord/list",
         "//pkg/proto/model/analysis",
         "//pkg/proto/model/core",
         "//pkg/proto/model/starlark",

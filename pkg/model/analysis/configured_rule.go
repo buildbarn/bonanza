@@ -91,7 +91,7 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 	configuration *labelAttrConfiguration[TReference],
 	defaultValue model_core.Message[model_starlark_pb.ValueView, TReference],
 	visibilityFromPackage label.CanonicalPackage,
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) (*model_analysis_pb.ConfiguredLabelAttrBuilder, error) {
 	// Gather all labels contained in the default value.
 	var originalLabels []string
@@ -105,7 +105,7 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 
 	// Resolve the labels in each of the output configurations.
 	missingDependencies := false
-	result := &model_analysis_pb.ConfiguredLabelAttrBuilder{}
+	entries := make([]protorecord.Built[model_analysis_pb.ConfiguredLabelAttr_EntryView], 0, len(configuration.entries))
 	for _, entry := range configuration.entries {
 		resolvedLabels := make([]string, 0, len(originalLabels))
 		for _, originalLabel := range originalLabels {
@@ -125,13 +125,15 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 			}
 			resolvedLabels = append(resolvedLabels, resolvedLabelValue.Message.GetLabel())
 		}
-		result.AddEntries((&model_analysis_pb.ConfiguredLabelAttr_EntryBuilder{}).SetKey(entry.key).SetOutputConfigurationReference(model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher)).SetResolvedLabels(resolvedLabels).Build())
+		entries = append(entries, (&model_analysis_pb.ConfiguredLabelAttr_EntryBuilder{}).SetKey(entry.key).SetOutputConfigurationReference(model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher)).SetResolvedLabels(protorecord.BuildRepeatedString(resolvedLabels...)).Build())
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency
 	}
 
-	return result.SetDefaultValueLabelsResolved(true), nil
+	return (&model_analysis_pb.ConfiguredLabelAttrBuilder{}).
+		SetEntries(protorecord.BuildRepeatedMessage(entries...)).
+		SetDefaultValueLabelsResolved(true), nil
 }
 
 // newConfiguredLabelAttrWithoutLabels creates a ConfiguredLabelAttr
@@ -140,13 +142,13 @@ func configureDefaultLabelAttr[TReference object.BasicReference, TMetadata model
 func newConfiguredLabelAttrWithoutLabels[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
 	e model_core.ObjectManager[TReference, TMetadata],
 	configuration *labelAttrConfiguration[TReference],
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) *model_analysis_pb.ConfiguredLabelAttrBuilder {
-	result := &model_analysis_pb.ConfiguredLabelAttrBuilder{}
+	entries := make([]protorecord.Built[model_analysis_pb.ConfiguredLabelAttr_EntryView], 0, len(configuration.entries))
 	for _, entry := range configuration.entries {
-		result.AddEntries((&model_analysis_pb.ConfiguredLabelAttr_EntryBuilder{}).SetKey(entry.key).SetOutputConfigurationReference(model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher)).Build())
+		entries = append(entries, (&model_analysis_pb.ConfiguredLabelAttr_EntryBuilder{}).SetKey(entry.key).SetOutputConfigurationReference(model_core.Patch(e, entry.outputConfigurationReference).Merge(patcher)).Build())
 	}
-	return result
+	return (&model_analysis_pb.ConfiguredLabelAttrBuilder{}).SetEntries(protorecord.BuildRepeatedMessage(entries...))
 }
 
 type configureRuleLabelAttrEnvironment[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] interface {
@@ -173,7 +175,7 @@ func (c *baseComputer[TReference, TMetadata]) configureRuleLabelAttr(
 	transitionAttr *ruleUsageTransitionAttr[TReference, TMetadata],
 	execGroupPlatformLabels map[string]string,
 	resolveDefaultValue bool,
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) (*model_analysis_pb.ConfiguredLabelAttrBuilder, error) {
 	transitionResult, mayHaveMultipleConfigurations, err := c.performTransition(
 		ctx,
@@ -260,13 +262,13 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 	e configureExecGroupsEnvironment[TReference, TMetadata],
 	valueReaders *model_starlark.ValueReaders[TReference],
 	definingPackage label.CanonicalPackage,
-	namedExecGroups protorecord.Repeated[model_starlark_pb.NamedExecGroupView],
+	namedExecGroups model_core.Message[protorecord.RepeatedMessage[model_starlark_pb.NamedExecGroupView], TReference],
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 ) ([]*model_analysis_pb.ConfiguredExecGroupBuilder, map[string]string, error) {
 	missingDependencies := false
-	execGroups := make([]*model_analysis_pb.ConfiguredExecGroupBuilder, 0, namedExecGroups.Len())
-	execGroupPlatformLabels := make(map[string]string, namedExecGroups.Len())
-	for namedExecGroup := range namedExecGroups.Values() {
+	execGroups := make([]*model_analysis_pb.ConfiguredExecGroupBuilder, 0, namedExecGroups.Message.Len())
+	execGroupPlatformLabels := make(map[string]string, namedExecGroups.Message.Len())
+	for namedExecGroup := range namedExecGroups.Message.Values() {
 		execGroupDefinition := namedExecGroup.GetExecGroup()
 		if !execGroupDefinition.IsSet() {
 			return nil, nil, fmt.Errorf("missing definition of exec group %#v", namedExecGroup.GetName())
@@ -276,7 +278,7 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 			e,
 			valueReaders,
 			definingPackage,
-			execGroupDefinition.GetExecCompatibleWith(),
+			execGroupDefinition.GetExecCompatibleWith().ToSlice(),
 		)
 		if err != nil {
 			if errors.Is(err, evaluation.ErrMissingDependency) {
@@ -288,22 +290,20 @@ func configureExecGroups[TReference object.BasicReference, TMetadata model_core.
 		patchedConfigurationReference := model_core.Patch(e, configurationReference)
 		key := (&model_analysis_pb.ResolvedToolchains_KeyBuilder{}).
 			SetConfigurationReference(patchedConfigurationReference.Message)
-		addConstraints(execCompatibleWith, key.AddExecCompatibleWith)
+		key.SetExecCompatibleWith(protorecord.BuildAll(execCompatibleWith))
 		toolchains := execGroupDefinition.GetToolchains()
-		for toolchain := range toolchains.Values() {
-			key.AddToolchains(model_core.EmbedViewWithoutReferences(toolchain))
-		}
+		key.SetToolchains(model_core.Patch(e, model_core.Nested(namedExecGroups, toolchains)).Merge(patchedConfigurationReference.Patcher))
 		resolvedToolchains := e.GetResolvedToolchainsValue(model_core.NewPatchedMessage(key, patchedConfigurationReference.Patcher))
 		if !resolvedToolchains.IsSet() {
 			missingDependencies = true
 			continue
 		}
 		toolchainIdentifiers := resolvedToolchains.Message.GetToolchainIdentifiers()
-		if actual, expected := len(toolchainIdentifiers), toolchains.Len(); actual != expected {
+		if actual, expected := toolchainIdentifiers.Len(), toolchains.Len(); actual != expected {
 			return nil, nil, fmt.Errorf("obtained %d resolved toolchains, while exec group %#v depends on %d toolchains", actual, namedExecGroup.GetName(), expected)
 		}
 		execGroups = append(execGroups, (&model_analysis_pb.ConfiguredExecGroupBuilder{}).
-			SetToolchainIdentifiers(toolchainIdentifiers).
+			SetToolchainIdentifiers(protorecord.NewEmbedded(toolchainIdentifiers, noReferences)).
 			SetPlatformLabel(resolvedToolchains.Message.GetPlatformLabel()).
 			SetPlatformPkixPublicKey(resolvedToolchains.Message.GetPlatformPkixPublicKey()))
 		execGroupPlatformLabels[namedExecGroup.GetName()] = resolvedToolchains.Message.GetPlatformLabel()
@@ -339,7 +339,7 @@ func getSubruleDefinitions[TReference any](e CompiledBzlFileGlobalValueGetter[TR
 			return nil, err
 		}
 		subruleDefinitions[subruleIdentifier] = subruleDefinition
-		pendingSubruleIdentifiers = append(pendingSubruleIdentifiers, subruleDefinition.Message.GetSubruleIdentifiers()...)
+		pendingSubruleIdentifiers = append(pendingSubruleIdentifiers, subruleDefinition.Message.GetSubruleIdentifiers().ToSlice()...)
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency
@@ -367,7 +367,7 @@ func configureBuiltinTransitionLabelAttr[TReference object.BasicReference, TMeta
 	visibilityFromPackage label.CanonicalPackage,
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	execGroupPlatformLabels map[string]string,
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) (*model_analysis_pb.ConfiguredLabelAttrBuilder, error) {
 	transitionResult, err := performBuiltinTransition(e, cfg, configurationReference, execGroupPlatformLabels)
 	if err != nil {
@@ -399,7 +399,7 @@ func configureSubrules[TReference object.BasicReference, TMetadata model_core.Re
 	subruleDefinitions map[string]model_core.Message[model_starlark_pb.Subrule_DefinitionView, TReference],
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	execGroupPlatformLabels map[string]string,
-	patcher *model_core.ReferenceMessagePatcher[TMetadata],
+	patcher *model_core.ReferencePatcher[TMetadata],
 ) ([]*model_analysis_pb.ConfiguredSubruleBuilder, error) {
 	missingDependencies := false
 	sortedSubruleIdentifiers := slices.Sorted(maps.Keys(subruleDefinitions))
@@ -411,7 +411,7 @@ func configureSubrules[TReference object.BasicReference, TMetadata model_core.Re
 		}
 		subruleDefinition := subruleDefinitions[subruleIdentifierStr]
 		subrulePackage := subruleIdentifier.GetCanonicalLabel().GetCanonicalPackage()
-		subrule := (&model_analysis_pb.ConfiguredSubruleBuilder{}).SetIdentifier(subruleIdentifierStr)
+		var attrs []*model_analysis_pb.ConfiguredLabelAttrBuilder
 		for namedAttr := range subruleDefinition.Message.GetAttrs().Values() {
 			labelOptions, _, isLabelAttr := getLabelAttrOptions(namedAttr.GetAttr())
 			if !isLabelAttr || !labelOptions.IsSet() {
@@ -439,9 +439,11 @@ func configureSubrules[TReference object.BasicReference, TMetadata model_core.Re
 				}
 				return nil, fmt.Errorf("attr %#v of subrule %#v: %w", namedAttr.GetName(), subruleIdentifierStr, err)
 			}
-			subrule.AddAttrs(configuredAttr.Build())
+			attrs = append(attrs, configuredAttr)
 		}
-		subrules = append(subrules, subrule)
+		subrules = append(subrules, (&model_analysis_pb.ConfiguredSubruleBuilder{}).
+			SetIdentifier(subruleIdentifierStr).
+			SetAttrs(protorecord.BuildAll(attrs)))
 	}
 	if missingDependencies {
 		return nil, evaluation.ErrMissingDependency
@@ -474,10 +476,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 		e,
 		valueReaders,
 		ruleIdentifier.GetCanonicalLabel().GetCanonicalPackage(),
-		ruleDefinition.Message.GetExecGroups(),
+		model_core.Nested(ruleDefinition, ruleDefinition.Message.GetExecGroups()),
 		configurationReference,
 	)
-	subruleDefinitions, subrulesErr := getSubruleDefinitions(e, ruleDefinition.Message.GetSubruleIdentifiers())
+	subruleDefinitions, subrulesErr := getSubruleDefinitions(e, ruleDefinition.Message.GetSubruleIdentifiers().ToSlice())
 	for _, err := range []error{execGroupsErr, subrulesErr} {
 		if err != nil && !errors.Is(err, evaluation.ErrMissingDependency) {
 			return PatchedConfiguredRuleValue[TMetadata]{}, err
@@ -487,7 +489,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 		return PatchedConfiguredRuleValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferenceMessagePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRule_ValueBuilder, error) {
+	return model_core.BuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) (*model_analysis_pb.ConfiguredRule_ValueBuilder, error) {
 		missingDependencies := false
 		subrules, err := configureSubrules(
 			ctx,
@@ -560,15 +562,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeConfiguredRuleValue(ctx con
 		}
 
 		value := &model_analysis_pb.ConfiguredRule_ValueBuilder{}
-		for _, execGroup := range execGroups {
-			value.AddExecGroups(execGroup.Build())
-		}
-		for _, subrule := range subrules {
-			value.AddSubrules(subrule.Build())
-		}
-		for _, attr := range labelAttrs {
-			value.AddLabelAttrs(attr.Build())
-		}
+		value.SetExecGroups(protorecord.BuildAll(execGroups))
+		value.SetSubrules(protorecord.BuildAll(subrules))
+		value.SetLabelAttrs(protorecord.BuildAll(labelAttrs))
 		return value, nil
 	})
 }

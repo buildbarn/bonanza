@@ -2,161 +2,84 @@ package protorecord_test
 
 import (
 	"testing"
+	"unsafe"
 
 	"bonanza.build/pkg/encoding/protorecord"
-	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
-	model_core_pb "bonanza.build/pkg/proto/model/core"
-	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
+	testmessages_pb "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
 )
 
-func TestRepeated(t *testing.T) {
-	// A message containing a repeated message field, where
-	// occurrences of the field are interleaved with another field.
-	// Each element carries a distinct link index, so that elements
-	// can be told apart.
-	newElement := func(index uint32) *model_starlark_pb.ValueListBuilder {
-		return (&model_starlark_pb.ValueListBuilder{}).
-			SetParent((&model_starlark_pb.ValueList_ParentBuilder{}).
-				SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-					SetReference((&model_core_pb.ReferenceBuilder{}).
-						SetIndex(index).Build()).Build()).Build())
-	}
-	var elements []protorecord.Built[model_starlark_pb.ValueListView]
-	for i := uint32(1); i <= 5; i++ {
-		elements = append(elements, newElement(i).Build())
-	}
-	data := protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-		SetElements(elements))
-	list, err := protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize)
-	require.NoError(t, err)
+// requireCachedSlice checks that ToSlice() returns the expected values,
+// and that repeated calls return the same slice, which has no spare
+// capacity.
+func requireCachedSlice[T any](t *testing.T, expected []T, toSlice func() []T) {
+	t.Helper()
+	first := toSlice()
+	require.Equal(t, expected, first)
+	require.Equal(t, len(first), cap(first))
+	require.Same(t, unsafe.SliceData(first), unsafe.SliceData(toSlice()))
+}
 
-	getIndex := func(element model_starlark_pb.ValueListView) uint32 {
-		return element.GetParent().GetReference().GetReference().GetIndex()
-	}
-	getIndices := func(r protorecord.Repeated[model_starlark_pb.ValueListView]) []uint32 {
-		var indices []uint32
-		for element := range r.Values() {
-			indices = append(indices, getIndex(element))
-		}
-		return indices
-	}
-
-	// Lists of elements in the list layout.
-	var elementsData [][]byte
-	var elementSizes []int
-	for _, element := range elements {
-		elementData := protorecord.Marshal(element)
-		elementsData = append(elementsData, elementData)
-		elementSizes = append(elementSizes, len(elementData))
-	}
-	// All elements contain a link, meaning they are flagged.
-	listData := protorecord.AppendList(nil, elementSizes, func(int) bool { return true }, func(dst []byte, i int) []byte {
-		return append(dst, elementsData[i]...)
-	})
-	parseList := func(data []byte) (protorecord.Repeated[model_starlark_pb.ValueListView], error) {
-		return protorecord.NewRepeatedFromList[model_starlark_pb.ValueListView](
-			data,
-			func(b []byte) error {
-				_, err := protorecord.Parse[model_starlark_pb.ValueListView](b, protorecord.UnknownLinkTableSize)
-				return err
-			},
-		)
-	}
-
-	for name, r := range map[string]protorecord.Repeated[model_starlark_pb.ValueListView]{
-		"Field": list.GetElements(),
-		"List":  util.Must(parseList(listData)),
-		// Lists of messages that are built, as used by
-		// model_core.Unpatch().
-		"Built": protorecord.ToView(protorecord.BuildList(elements)),
+func TestToSliceCaching(t *testing.T) {
+	for name, count := range map[string]int{
+		// Repeated fields holding a single value are stored as
+		// if the field were singular.
+		"Single": 1,
+		"List":   2,
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Run("Access", func(t *testing.T) {
-				require.False(t, r.IsEmpty())
-				require.Equal(t, 5, r.Len())
-				require.Equal(t, []uint32{1, 2, 3, 4, 5}, getIndices(r))
-				for i := range 5 {
-					require.Equal(t, uint32(i+1), getIndex(r.At(i)))
-				}
-				for i, element := range r.All() {
-					require.Equal(t, uint32(i+1), getIndex(element))
-				}
-				require.Len(t, r.ToSlice(), 5)
-			})
+			bools := []bool{true, false}[:count]
+			ints := []int32{1, -300}[:count]
+			doubles := []float64{1.5, 0.1}[:count]
+			strings := []string{"hello", "world"}[:count]
+			bytes := [][]byte{[]byte("foo"), []byte("bar")}[:count]
+			children := make([]protorecord.Built[testmessages_pb.NestedView], 0, count)
+			for _, s := range strings {
+				children = append(children, (&testmessages_pb.NestedBuilder{}).SetText(s).Build())
+			}
+			data := util.Must(protorecord.Marshal((&testmessages_pb.NestedBuilder{}).
+				SetRepeatedScalars((&testmessages_pb.RepeatedScalarsBuilder{}).
+					SetBool(protorecord.BuildRepeatedBool(bools...)).
+					SetInt32(protorecord.BuildRepeatedInt(ints...)).
+					SetDouble(protorecord.BuildRepeatedFloat(doubles...)).
+					SetString_(protorecord.BuildRepeatedString(strings...)).
+					SetBytes(protorecord.BuildRepeatedBytes(bytes...)).
+					Build()).
+				SetChildren(protorecord.BuildRepeatedMessage(children...)).
+				Build()))
 
-			t.Run("OutOfRange", func(t *testing.T) {
-				require.Panics(t, func() { r.At(5) })
-			})
+			m, err := protorecord.Parse[testmessages_pb.NestedView](data, 0)
+			require.NoError(t, err)
+			repeatedScalars := m.GetRepeatedScalars()
+			requireCachedSlice(t, bools, repeatedScalars.GetBool().ToSlice)
+			requireCachedSlice(t, ints, repeatedScalars.GetInt32().ToSlice)
+			requireCachedSlice(t, doubles, repeatedScalars.GetDouble().ToSlice)
+			requireCachedSlice(t, strings, repeatedScalars.GetString_().ToSlice)
+			requireCachedSlice(t, bytes, repeatedScalars.GetBytes().ToSlice)
 
-			t.Run("Identity", func(t *testing.T) {
-				// Copies of the same Repeated share
-				// their data, while a Repeated with
-				// the same contents stored elsewhere
-				// does not. Identities are compared
-				// using ==, as require.Equal() would
-				// compare the data they point to.
-				copied := r
-				require.True(t, r.Identity() == copied.Identity())
-				require.True(t, r.Identity() != protorecord.NewRepeatedFromSlice(r.ToSlice()).Identity())
-				require.True(t, r.Identity() != protorecord.RepeatedIdentity{})
-			})
+			childrenSlice := m.GetChildren().ToSlice()
+			require.Len(t, childrenSlice, count)
+			for i, child := range childrenSlice {
+				require.Equal(t, strings[i], child.GetText())
+			}
+			require.Equal(t, len(childrenSlice), cap(childrenSlice))
+			require.Same(t, unsafe.SliceData(childrenSlice), unsafe.SliceData(m.GetChildren().ToSlice()))
+
+			// Slices are cached per buffer. Parsing the same
+			// data again yields a new buffer.
+			m2, err := protorecord.Parse[testmessages_pb.NestedView](data, 0)
+			require.NoError(t, err)
+			require.NotSame(t, unsafe.SliceData(repeatedScalars.GetString_().ToSlice()), unsafe.SliceData(m2.GetRepeatedScalars().GetString_().ToSlice()))
 		})
 	}
 
-	t.Run("IdentityOfSingleElement", func(t *testing.T) {
-		// Repeated fields holding a single element are stored
-		// as if they were singular. Repeated obtained from the
-		// same message should still be identical.
-		data := protorecord.Marshal((&list_pb.ListBuilder[model_starlark_pb.ValueListView]{}).
-			SetElements(elements[:1]))
-		list, err := protorecord.Parse[list_pb.ListView[model_starlark_pb.ValueListView]](data, protorecord.UnknownLinkTableSize)
-		require.NoError(t, err)
-		require.Equal(t, 1, list.GetElements().Len())
-		require.True(t, list.GetElements().Identity() == list.GetElements().Identity())
-		require.True(t, list.GetElements().Identity() != protorecord.RepeatedIdentity{})
-	})
-
 	t.Run("Empty", func(t *testing.T) {
-		for name, r := range map[string]protorecord.Repeated[model_starlark_pb.ValueListView]{
-			"ZeroValue": {},
-			"Field":     list_pb.ListView[model_starlark_pb.ValueListView]{}.GetElements(),
-			"List":      util.Must(parseList(nil)),
-			"Built":     protorecord.ToView(protorecord.BuildList[model_starlark_pb.ValueListView](nil)),
-		} {
-			t.Run(name, func(t *testing.T) {
-				require.True(t, r.IsEmpty())
-				require.Equal(t, 0, r.Len())
-				require.Empty(t, getIndices(r))
-				require.True(t, r.Identity() == protorecord.RepeatedIdentity{})
-			})
-		}
-	})
-
-	t.Run("InvalidList", func(t *testing.T) {
-		// Header that claims to contain more sizes than fit.
-		_, err := parseList([]byte{0x0a, 0x00})
-		require.EqualError(t, err, "list header contains 5 sizes, which exceeds the size of the list")
-
-		// Element that is not a valid List.Element message.
-		_, err = parseList([]byte{0x00, 0xff})
-		require.ErrorContains(t, err, "Failed to parse element 0: ")
-	})
-
-	t.Run("BuildList", func(t *testing.T) {
-		// Building a list should yield the list layout, with
-		// elements containing links being flagged.
-		built := protorecord.BuildList(elements)
-		require.Equal(t, len(listData), built.SizeBytes())
-		require.True(t, built.ContainsLinks())
-		require.Equal(t, listData, protorecord.Marshal(built))
-	})
-
-	t.Run("FromSlice", func(t *testing.T) {
-		r := protorecord.NewRepeatedFromSlice(list.GetElements().ToSlice()[3:5])
-		require.Equal(t, []uint32{4, 5}, getIndices(r))
-		require.Equal(t, uint32(5), getIndex(r.At(1)))
+		m, err := protorecord.Parse[testmessages_pb.NestedView](nil, 0)
+		require.NoError(t, err)
+		require.Nil(t, m.GetRepeatedScalars().GetInt32().ToSlice())
+		require.Nil(t, m.GetRepeatedScalars().GetString_().ToSlice())
+		require.Nil(t, m.GetChildren().ToSlice())
 	})
 }

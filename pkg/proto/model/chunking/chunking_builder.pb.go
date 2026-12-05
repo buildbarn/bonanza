@@ -14,7 +14,7 @@ type ParametersBuilder struct {
 	state uint8
 }
 
-var _ protorecord.MessageBuilder = (*ParametersBuilder)(nil)
+var _ protorecord.PayloadBuilder = (*ParametersBuilder)(nil)
 
 // SetMinimumSizeBytes sets field minimum_size_bytes.
 func (b *ParametersBuilder) SetMinimumSizeBytes(value uint32) *ParametersBuilder {
@@ -42,17 +42,17 @@ func (b *ParametersBuilder) GetHorizonSizeBytes() uint32 {
 
 // ComputeSize returns the size of the marshaled message, and its
 // flags.
-func (b *ParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
+func (b *ParametersBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
-	payloadsSize := 0
+	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
 	if !(b.f1 == 0) {
 		mask |= 0x4
-		payloadsSize += protorecord.SizeUint(uint64(b.f1))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f1)))
 	}
 	if !(b.f2 == 0) {
 		mask |= 0x8
-		payloadsSize += protorecord.SizeUint(uint64(b.f2))
+		payloadsSize += uint64(protorecord.SizeUint(uint64(b.f2)))
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -61,7 +61,7 @@ func (b *ParametersBuilder) ComputeSize() (int, protorecord.PayloadFlags) {
 func (b *ParametersBuilder) AppendTo(dst []byte) []byte {
 	var mask uint64
 	var sizes [2]int
-	var kinds [2]protorecord.LinkKind
+	var layouts [2]protorecord.FieldLayout
 	n := 0
 	if !(b.f1 == 0) {
 		mask |= 0x4
@@ -76,7 +76,7 @@ func (b *ParametersBuilder) AppendTo(dst []byte) []byte {
 	if mask == 0 {
 		return dst
 	}
-	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], kinds[:n])
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
 	if mask&0x4 != 0 {
 		dst = protorecord.AppendUint(dst, uint64(b.f1))
 	}
@@ -96,5 +96,5 @@ func (b *ParametersBuilder) Build() protorecord.Built[ParametersView] {
 		return protorecord.Built[ParametersView]{}
 	}
 	b.state |= 0x1
-	return protorecord.NewBuilt[ParametersView](b)
+	return protorecord.BuildPayload[ParametersView](b)
 }

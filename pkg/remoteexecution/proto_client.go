@@ -17,7 +17,7 @@ import (
 )
 
 type protoClient[
-	TAction protorecord.MessageBuilder,
+	TAction protorecord.PayloadBuilder,
 	TEvent model_format.ViewParser[TEvent],
 	TResult model_format.ViewParser[TResult],
 ] struct {
@@ -35,7 +35,7 @@ type protoClient[
 // worker can reliably reject actions that are not the right type for
 // that kind of worker.
 func NewProtoClient[
-	TAction protorecord.MessageBuilder,
+	TAction protorecord.PayloadBuilder,
 	TEvent model_format.ViewParser[TEvent],
 	TResult model_format.ViewParser[TResult],
 ](base Client[[]byte, []byte, []byte], actionMessageType protorecord.Built[messagetype_pb.TypeView]) Client[TAction, TEvent, TResult] {
@@ -46,11 +46,14 @@ func NewProtoClient[
 }
 
 func (c *protoClient[TAction, TEvent, TResult]) RunAction(ctx context.Context, platformECDHPublicKey *ecdh.PublicKey, action TAction, actionAdditionalData *encryptedaction_pb.Action_AdditionalData, resultOut *TResult, errOut *error) iter.Seq[ExecutionUpdate[TEvent]] {
-	actionData := protorecord.Marshal(
-		(&model_core_pb.TopLevelAnyBuilder{}).
-			SetFormat(model_format.NewProtoFormat(c.actionMessageType).Built()).
-			SetValue(protorecord.Marshal(action)),
-	)
+	actionData, err := protorecord.Marshal((&model_core_pb.TopLevelAnyBuilder{}).
+		SetFormat(model_format.NewProtoFormat(c.actionMessageType).Built()).
+		SetValue(protorecord.BuildPayload[[]byte](action)).Build())
+	if err != nil {
+		return func(yield func(ExecutionUpdate[TEvent]) bool) {
+			*errOut = util.StatusWrapWithCode(err, codes.InvalidArgument, "Failed to marshal action")
+		}
+	}
 
 	var resultData []byte
 	var baseErr error

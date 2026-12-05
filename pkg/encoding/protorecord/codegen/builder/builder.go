@@ -75,6 +75,41 @@ func (gen *generator) builtType(field *schema.Field) string {
 	return gen.pv("Built") + "[" + gen.packages.GeneratedType(gen.g, field.Type(), "View") + "]"
 }
 
+// repeatedType returns the type through which views provide access to
+// the value of a repeated field, and the name of the function that
+// builds its value.
+func (gen *generator) repeatedType(field *schema.Field) (string, string, error) {
+	typeName, buildName, generic, err := codegen.RepeatedTypeName(field)
+	if err != nil {
+		return "", "", err
+	}
+	typeArguments := ""
+	if generic {
+		if codegen.IsLinkField(field) {
+			typeArguments = "[" + gen.packages.LinkType(gen.g, field.Message) + "]"
+		} else if field.Kind == protoreflect.MessageKind {
+			typeArguments = "[" + gen.packages.GeneratedType(gen.g, field.Type(), "View") + "]"
+		} else {
+			s, err := gen.fieldScalar(field)
+			if err != nil {
+				return "", "", err
+			}
+			typeArguments = "[" + s.goType + "]"
+		}
+	}
+	return gen.pv(typeName) + typeArguments, gen.pv(buildName), nil
+}
+
+// builtListType returns the type of a list that has been built, which
+// can be stored in a repeated field.
+func (gen *generator) builtListType(field *schema.Field) (string, error) {
+	repeatedType, _, err := gen.repeatedType(field)
+	if err != nil {
+		return "", err
+	}
+	return gen.pv("Built") + "[" + repeatedType + "]", nil
+}
+
 // checkMutable emits code that panics if a setter is called after
 // Build().
 func (gen *generator) checkMutable() {
@@ -102,10 +137,13 @@ func isRealOneof(field *schema.Field) bool {
 // single field, as opposed to having a field of their own. Accesses to
 // these fields are guarded by the number of the member that is set.
 // Messages share a single field regardless of their type, as they are
-// all stored as a BuiltPayload.
+// all stored as a Built[[]byte].
 func oneofSlotSuffix(field *schema.Field) string {
 	switch field.Kind {
 	case protoreflect.MessageKind:
+		if codegen.IsLinkField(field) {
+			return "Link" + field.Message.GoIdent.GoName
+		}
 		return "Payload"
 	case protoreflect.BytesKind:
 		if field.DeferredPayload {
@@ -137,7 +175,7 @@ func oneofSlotSuffix(field *schema.Field) string {
 
 // builtBit is the bit in the state of a builder that indicates that
 // Build() has been called. It corresponds to the bits that hold the
-// link kind of the first field in the presence mask of a record, which
+// field layout of the first field in the presence mask of a record, which
 // are not used by any field.
 const builtBit = "0x1"
 
@@ -145,7 +183,7 @@ const builtBit = "0x1"
 // state. Builders of messages that have no fields can't be modified,
 // meaning there is no need to track whether Build() has been called.
 func hasState(message *schema.Message) bool {
-	return len(message.Fields) > 0 || message.IsLink || message.IsLinkSet
+	return len(message.Fields) > 0
 }
 
 // stateType returns the type of the field of a builder that holds its
@@ -333,7 +371,7 @@ func (gen *generator) scalarOf(field *schema.Field, enumType string) (scalar, er
 		if field.DeferredPayload {
 			// Payloads that may be provided before being
 			// marshaled are stored as built payloads.
-			return scalar{goType: gen.pv("BuiltPayload"), isZeroExpr: func(v string) string { return v + ".SizeBytes() == 0" }}, nil
+			return scalar{goType: gen.pv("Built") + "[[]byte]", isZeroExpr: func(v string) string { return v + ".SizeBytes() == 0" }}, nil
 		}
 		return scalar{goType: "[]byte", isZeroExpr: func(v string) string { return "len(" + v + ") == 0" }}, nil
 	default:
@@ -351,6 +389,11 @@ func (gen *generator) fieldScalar(field *schema.Field) (scalar, error) {
 
 func (gen *generator) generateMessage(message *schema.Message) error {
 	g := gen.g
+	if message.IsLink {
+		// Links are set by providing pointers to their indices,
+		// whose type is emitted alongside the views.
+		return nil
+	}
 	// Templates and messages nested in them are lowered to generic
 	// types. builderName is the name of the type, while builderType
 	// is the type instantiated with its own type parameters, as used
@@ -378,12 +421,6 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 		stateType := stateType(message)
 		fields = append(fields, structField{name: "state", goType: stateType, alignment: typeAlignment(stateType)})
 	}
-	switch {
-	case message.IsLink:
-		fields = append(fields, structField{name: "index", goType: "uint32", alignment: 4})
-	case message.IsLinkSet:
-		fields = append(fields, structField{name: "indices", goType: "[]uint32", alignment: 8})
-	}
 	if boolsType := boolsType(message); boolsType != "" {
 		fields = append(fields, structField{name: "bools", goType: boolsType, alignment: typeAlignment(boolsType)})
 	}
@@ -409,7 +446,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 					continue
 				}
 				declared[name] = struct{}{}
-				goType := gen.pv("BuiltPayload")
+				goType := gen.pv("Built") + "[[]byte]"
 				if oneofSlotSuffix(field) != "Payload" {
 					var err error
 					if goType, err = gen.storageType(field); err != nil {
@@ -431,7 +468,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	g.P("}")
 	g.P()
 	if !isGeneric {
-		g.P("var _ ", gen.pv("MessageBuilder"), " = (*", builderName, ")(nil)")
+		g.P("var _ ", gen.pv("PayloadBuilder"), " = (*", builderName, ")(nil)")
 		g.P()
 	}
 
@@ -441,7 +478,6 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	if err := gen.generateGetters(message, builderType); err != nil {
 		return err
 	}
-	gen.generateLinkAccessors(message, builderType)
 	if err := gen.generateRecordComputeSize(message, builderType); err != nil {
 		return err
 	}
@@ -461,7 +497,7 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	if hasState(message) {
 		g.P("b.state |= ", builtBit)
 	}
-	g.P("return ", gen.pv("NewBuilt"), "[", viewType, "](b)")
+	g.P("return ", gen.pv("BuildPayload"), "[", viewType, "](b)")
 	g.P("}")
 	g.P()
 	if !gen.packages.OmitRegularMessages() {
@@ -472,72 +508,24 @@ func (gen *generator) generateMessage(message *schema.Message) error {
 	return nil
 }
 
-// generateLinkAccessors generates accessors for the indices stored in
-// messages that are links or sets of links. As the contents of these
-// messages are opaque, they don't declare any fields for which
-// accessors would otherwise be generated.
-func (gen *generator) generateLinkAccessors(message *schema.Message, builderName string) {
-	g := gen.g
-	switch {
-	case message.IsLink:
-		g.P("// SetIndex sets the index of the link.")
-		g.P("func (b *", builderName, ") SetIndex(value uint32) *", builderName, " {")
-		gen.checkMutable()
-		g.P("b.index = value")
-		g.P("return b")
-		g.P("}")
-		g.P()
-		g.P("// GetIndex returns the index of the link.")
-		g.P("func (b *", builderName, ") GetIndex() uint32 {")
-		g.P("return b.index")
-		g.P("}")
-		g.P()
-		g.P("// GetIndexPointer returns a pointer to the index of the link, so that")
-		g.P("// it can be assigned once the final value is known.")
-		g.P("func (b *", builderName, ") GetIndexPointer() *uint32 {")
-		g.P("return &b.index")
-		g.P("}")
-		g.P()
-	case message.IsLinkSet:
-		g.P("// AddIndices adds the index of a link to the set.")
-		g.P("func (b *", builderName, ") AddIndices(value uint32) *", builderName, " {")
-		gen.checkMutable()
-		g.P("b.indices = append(b.indices, value)")
-		g.P("return b")
-		g.P("}")
-		g.P()
-		g.P("// SetIndices sets the indices of the links contained in the set.")
-		g.P("// Indices need to be provided in strictly increasing order.")
-		g.P("func (b *", builderName, ") SetIndices(values []uint32) *", builderName, " {")
-		gen.checkMutable()
-		g.P("b.indices = values")
-		g.P("return b")
-		g.P("}")
-		g.P()
-		g.P("// GetIndices returns the indices of the links contained in the set.")
-		g.P("// Elements of the slice may be modified to update indices in place.")
-		g.P("func (b *", builderName, ") GetIndices() []uint32 {")
-		g.P("return b.indices")
-		g.P("}")
-		g.P()
-	}
-}
-
 // storageType returns the type of the struct field in which the value of
 // a field is stored.
 func (gen *generator) storageType(field *schema.Field) (string, error) {
+	if field.IsList {
+		return gen.builtListType(field)
+	}
+	if codegen.IsLinkField(field) {
+		// Links are stored as pointers to their indices, which
+		// are only read when marshaling. This permits indices
+		// to be assigned after the field is set.
+		return "*" + gen.packages.LinkType(gen.g, field.Message), nil
+	}
 	if field.Kind == protoreflect.MessageKind {
-		if field.IsList {
-			return "[]" + gen.builtType(field), nil
-		}
 		return gen.builtType(field), nil
 	}
 	s, err := gen.fieldScalar(field)
 	if err != nil {
 		return "", err
-	}
-	if field.IsList {
-		return "[]" + s.goType, nil
 	}
 	return s.goType, nil
 }
@@ -557,86 +545,84 @@ func (gen *generator) generateSetters(message *schema.Message, builderName strin
 			}
 		}
 		switch {
+		case codegen.IsLinkField(field) && !field.IsList:
+			linkType := gen.packages.LinkType(g, field.Message)
+			g.P("// Set", field.GoName, " sets field ", field.Name, ". Providing nil clears the field.")
+			g.P("// The index is not copied, as it is only read when the message is")
+			g.P("// marshaled. This permits it to be assigned after the field is set,")
+			g.P("// but also means that modifying it afterwards, even after Build() has")
+			g.P("// been called, affects the marshaled message.")
+			g.P("func (b *", builderName, ") Set", field.GoName, "(value *", linkType, ") *", builderName, " {")
+			gen.checkMutable()
+			if isRealOneof(field) {
+				g.P("if value != nil {")
+				g.P("b.", name, " = value")
+				setOneof()
+				g.P("} else {")
+				g.P("b.state &^= ", codegen.RecordFieldBit(field))
+				g.P("}")
+			} else {
+				g.P("b.", name, " = value")
+			}
+			g.P("return b")
+			g.P("}")
+			g.P()
+		case field.IsList:
+			// Lists can be built using functions such as
+			// BuildRepeatedMessage() and
+			// BuildRepeatedInt(), or be copied from views.
+			builtListType, err := gen.builtListType(field)
+			if err != nil {
+				return err
+			}
+			g.P("// Set", field.GoName, " sets repeated field ", field.Name, ". Providing an")
+			g.P("// unset value clears the field.")
+			g.P("func (b *", builderName, ") Set", field.GoName, "(value ", builtListType, ") *", builderName, " {")
+			gen.checkMutable()
+			g.P("b.", name, " = value")
+			g.P("return b")
+			g.P("}")
+			g.P()
 		case field.Kind == protoreflect.MessageKind:
 			builtType := gen.builtType(field)
-			if field.IsList {
-				g.P("// Add", field.GoName, " appends an element to repeated field ", field.Name, ".")
-				g.P("func (b *", builderName, ") Add", field.GoName, "(value ", builtType, ") *", builderName, " {")
-				gen.checkMutable()
-				g.P("b.", name, " = append(b.", name, ", value)")
-				g.P("return b")
+			// Providing an unset value clears the field, so
+			// that messages copied from absent fields of
+			// views remain absent.
+			g.P("// Set", field.GoName, " sets field ", field.Name, ". Providing an unset value clears the field.")
+			g.P("func (b *", builderName, ") Set", field.GoName, "(value ", builtType, ") *", builderName, " {")
+			gen.checkMutable()
+			if isRealOneof(field) {
+				// The payload is shared with the other
+				// members of the oneof. Accesses are
+				// guarded by the presence of the member,
+				// so the payload doesn't need to be
+				// cleared. Providing an unset value
+				// only clears this member.
+				g.P("if value.IsSet() {")
+				g.P("b.", name, " = value.Untyped()")
+				setOneof()
+				g.P("} else {")
+				g.P("b.state &^= ", codegen.RecordFieldBit(field))
 				g.P("}")
-				g.P()
-				g.P("// Set", field.GoName, " replaces the elements of repeated field ", field.Name, ".")
-				g.P("func (b *", builderName, ") Set", field.GoName, "(values []", builtType, ") *", builderName, " {")
-				gen.checkMutable()
-				g.P("b.", name, " = values")
-				g.P("return b")
-				g.P("}")
-				g.P()
 			} else {
-				// Providing an unset value clears the field, so
-				// that messages copied from absent fields of
-				// views remain absent.
-				g.P("// Set", field.GoName, " sets field ", field.Name, ". Providing an unset value clears the field.")
-				g.P("func (b *", builderName, ") Set", field.GoName, "(value ", builtType, ") *", builderName, " {")
-				gen.checkMutable()
-				if isRealOneof(field) {
-					// The payload is shared with the other
-					// members of the oneof. Accesses are
-					// guarded by the presence of the member,
-					// so the payload doesn't need to be
-					// cleared. Providing an unset value
-					// only clears this member.
-					g.P("if value.IsSet() {")
-					g.P("b.", name, " = value.BuiltPayload")
-					setOneof()
-					g.P("} else {")
-					g.P("b.state &^= ", codegen.RecordFieldBit(field))
-					g.P("}")
-				} else {
-					g.P("b.", name, " = value")
-				}
-				g.P("return b")
-				g.P("}")
-				g.P()
+				g.P("b.", name, " = value")
 			}
+			g.P("return b")
+			g.P("}")
+			g.P()
 		default:
 			s, err := gen.fieldScalar(field)
 			if err != nil {
 				return err
 			}
-			if field.IsList {
-				g.P("// Add", field.GoName, " appends an element to repeated field ", field.Name, ".")
-				g.P("func (b *", builderName, ") Add", field.GoName, "(value ", s.goType, ") *", builderName, " {")
-				gen.checkMutable()
-				g.P("b.", name, " = append(b.", name, ", value)")
-				g.P("return b")
-				g.P("}")
-				g.P()
-				g.P("// Set", field.GoName, " sets repeated field ", field.Name, ".")
-				g.P("func (b *", builderName, ") Set", field.GoName, "(values []", s.goType, ") *", builderName, " {")
-				gen.checkMutable()
-				g.P("b.", name, " = values")
-				g.P("return b")
-				g.P("}")
-				g.P()
-			} else if field.DeferredPayload {
-				g.P("// Set", field.GoName, " sets field ", field.Name, " to a payload that has")
-				g.P("// already been marshaled.")
-				g.P("func (b *", builderName, ") Set", field.GoName, "(value []byte) *", builderName, " {")
-				gen.checkMutable()
-				g.P("b.", name, " = ", gen.pv("BuildBytes"), "(value)")
-				setOneof()
-				g.P("return b")
-				g.P("}")
-				g.P()
-				g.P("// Set", field.GoName, "Deferred sets field ", field.Name, " to a payload that")
-				g.P("// has been built, but not marshaled yet. The payload is marshaled")
-				g.P("// when the enclosing message is marshaled, meaning that indices of")
-				g.P("// links contained in it may still be assigned afterwards. Links")
-				g.P("// contained in the payload are not flagged.")
-				g.P("func (b *", builderName, ") Set", field.GoName, "Deferred(value ", gen.pv("BuiltPayload"), ") *", builderName, " {")
+			if field.DeferredPayload {
+				g.P("// Set", field.GoName, " sets field ", field.Name, " to a payload. Payloads")
+				g.P("// that have already been marshaled can be provided using BuildBytes(),")
+				g.P("// while payloads that have been built can be provided using Untyped().")
+				g.P("// The payload is marshaled when the enclosing message is marshaled,")
+				g.P("// meaning that indices of links contained in it may still be assigned")
+				g.P("// afterwards. Links contained in the payload are not flagged.")
+				g.P("func (b *", builderName, ") Set", field.GoName, "(value ", gen.pv("Built"), "[[]byte]) *", builderName, " {")
 				gen.checkMutable()
 				g.P("b.", name, " = value")
 				setOneof()
@@ -682,6 +668,8 @@ func (gen *generator) isPresentExpr(field *schema.Field) (string, error) {
 	switch {
 	case isRealOneof(field), codegen.HasExplicitPresence(field):
 		return "b.state&" + codegen.RecordFieldBit(field) + " != 0", nil
+	case codegen.IsLinkField(field):
+		return name + " != nil", nil
 	case field.Kind == protoreflect.MessageKind:
 		return name + ".IsSet()", nil
 	case isStateBool(field):
@@ -720,19 +708,27 @@ func (gen *generator) generateFromProto(message *schema.Message, builderName str
 		switch {
 		case isRealOneof(field):
 			// Handled below.
-		case field.Kind == protoreflect.MessageKind:
-			suffix := ""
-			if field.IsList {
-				g.P("for _, element := range ", getter, " {")
-				g.P("b.Add", field.GoName, suffix, "(", convertMessage(field, "element"), ")")
-				g.P("}")
-			} else {
-				g.P("if value := ", getter, "; value != nil {")
-				g.P("b.Set", field.GoName, suffix, "(", convertMessage(field, "value"), ")")
-				g.P("}")
-			}
 		case field.IsList:
-			g.P("b.", fieldName(field), " = ", getter)
+			g.P("if elements := ", getter, "; len(elements) > 0 {")
+			switch field.Kind {
+			case protoreflect.MessageKind:
+				g.P("built := make([]", gen.builtType(field), ", 0, len(elements))")
+				g.P("for _, element := range elements {")
+				g.P("built = append(built, ", convertMessage(field, "element"), ")")
+				g.P("}")
+				g.P("b.Set", field.GoName, "(", gen.pv("BuildRepeatedMessage"), "(built...))")
+			default:
+				_, buildName, err := gen.repeatedType(field)
+				if err != nil {
+					return err
+				}
+				g.P("b.Set", field.GoName, "(", buildName, "(elements...))")
+			}
+			g.P("}")
+		case field.Kind == protoreflect.MessageKind:
+			g.P("if value := ", getter, "; value != nil {")
+			g.P("b.Set", field.GoName, "(", convertMessage(field, "value"), ")")
+			g.P("}")
 		case codegen.HasExplicitPresence(field) && accessors:
 			g.P("if m.", codegen.AccessorName(field, "Has"), "() {")
 			g.P("b.Set", field.GoName, "(", getter, ")")
@@ -746,7 +742,9 @@ func (gen *generator) generateFromProto(message *schema.Message, builderName str
 				g.P("b.Set", field.GoName, "(*", getter, ")")
 			}
 			g.P("}")
-		case field.DeferredPayload, isStateBool(field):
+		case field.DeferredPayload:
+			g.P("b.Set", field.GoName, "(", gen.pv("BuildBytes"), "(", getter, "))")
+		case isStateBool(field):
 			g.P("b.Set", field.GoName, "(", getter, ")")
 		default:
 			g.P("b.", fieldName(field), " = ", getter)
@@ -773,6 +771,8 @@ func (gen *generator) generateFromProto(message *schema.Message, builderName str
 				// A oneof member holding a nil message is
 				// marshaled as an empty message.
 				g.P("b.Set", field.GoName, "(", gen.pv("OrEmptyBuilder"), "(", g.QualifiedGoIdent(gen.fromProtoIdent(field.Message)), "(", value, ")).Build())")
+			} else if field.DeferredPayload {
+				g.P("b.Set", field.GoName, "(", gen.pv("BuildBytes"), "(", value, "))")
 			} else {
 				g.P("b.Set", field.GoName, "(", value, ")")
 			}

@@ -16,11 +16,11 @@ import (
 // Marshaler converts values of a given type to a payload, such as the
 // contents of an object or the value of a bonanza.model.core.Opaque.
 type Marshaler[T any] interface {
-	// NewMarshaler converts a native value to a MessageBuilder.
+	// NewMarshaler converts a native value to a PayloadBuilder.
 	// This prevents further access to the value's contents, but
 	// does allow it to be passed along in contexts where the data
 	// is only expected to be marshaled and stored.
-	NewMarshaler(value T) protorecord.MessageBuilder
+	NewMarshaler(value T) protorecord.PayloadBuilder
 }
 
 // Unmarshaler converts payloads back to values of a given type.
@@ -76,21 +76,12 @@ func NewProtoFormat(messageType protorecord.Built[messagetype_pb.TypeView]) Form
 	return newFormat((&model_format_pb.FormatBuilder{}).SetProto(messageType))
 }
 
-// NewProtoListFormat returns a Format for payloads containing a list of
-// messages of a given type.
-func NewProtoListFormat(messageType protorecord.Built[messagetype_pb.TypeView]) Format {
-	return newFormat((&model_format_pb.FormatBuilder{}).SetProtoList(messageType))
-}
-
 // NewFormatFromView converts a bonanza.model.format.Format message to a
 // Format. If the message contains fields that are unknown to the schema
 // (e.g., because it describes a format that is not known), the zero
 // value is returned.
 func NewFormatFromView(m model_format_pb.FormatView) Format {
-	if !m.IsSet() {
-		return Format{}
-	}
-	f, err := protorecord.NewKey(protorecord.EmbedVerbatim(m))
+	f, err := protorecord.NewKeyFromView(m)
 	if err != nil {
 		return Format{}
 	}
@@ -105,7 +96,7 @@ func ToPathSegment(f Format) (string, bool) {
 	if f == (Format{}) {
 		return "", false
 	}
-	return base64.RawURLEncoding.EncodeToString(protorecord.Marshal(f.Built())), true
+	return base64.RawURLEncoding.EncodeToString(util.Must(protorecord.Marshal(f.Built()))), true
 }
 
 // NewFormatFromPathSegment converts a pathname component created by

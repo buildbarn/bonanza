@@ -20,6 +20,7 @@ import (
 	model_parser "bonanza.build/pkg/model/parser"
 	"bonanza.build/pkg/model/render"
 	model_starlark "bonanza.build/pkg/model/starlark"
+	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -148,7 +149,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 		parsedObjectPoolIngester,
 		model_parser.NewChainedObjectParser(
 			model_parser.NewEncodedObjectParser[object.LocalReference](analysisEncoder),
-			model_parser.NewProtoListObjectParser[object.LocalReference, model_analysis_pb.QueryTargetListView](),
+			model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_analysis_pb.QueryTargetListView]](),
 		),
 	)
 	starlarkRenderer := render.StarlarkRenderer{
@@ -157,21 +158,21 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](starlarkValueEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.Dict_EntryNodeView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_starlark_pb.Dict_EntryNodeView]](),
 			),
 		),
 		ListReader: model_parser.LookupParsedObjectReader(
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](starlarkValueEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.ValueListView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_starlark_pb.ValueListView]](),
 			),
 		),
 		TestSuiteTestReader: model_parser.LookupParsedObjectReader(
 			parsedObjectPoolIngester,
 			model_parser.NewChainedObjectParser(
 				model_parser.NewEncodedObjectParser[object.LocalReference](analysisEncoder),
-				model_parser.NewProtoListObjectParser[object.LocalReference, model_starlark_pb.TestSuite_TestNodeView](),
+				model_parser.NewProtoObjectParser[object.LocalReference, list_pb.ListView[model_starlark_pb.TestSuite_TestNodeView]](),
 			),
 		),
 	}
@@ -199,7 +200,7 @@ func printQueryResult(ctx context.Context, evaluation *build.Evaluation, output 
 			doc := starlarkRenderer.TargetView(
 				targetLabel,
 				model_core.Nested(entry, entry.Message.GetDefinition()),
-				entry.Message.GetPublicAttrNames(),
+				entry.Message.GetPublicAttrNames().ToSlice(),
 			)
 			if _, err = writeFormatted(build.FormatDoc(doc, width, "    "), w); err == nil {
 				_, err = w.WriteString("\n")

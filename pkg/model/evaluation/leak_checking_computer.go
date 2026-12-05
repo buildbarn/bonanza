@@ -35,7 +35,7 @@ func NewLeakCheckingComputer[TReference object.BasicReference, TMetadata model_c
 	}
 }
 
-func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata], error) {
+func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.Context, key model_core.TopLevelMessage[model_core_pb.TopLevelAnyView, TReference], e Environment[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[protorecord.Message], TMetadata], error) {
 	objectManager := model_core.NewLeakCheckingObjectManager(e)
 	value, err := c.Computer.ComputeValue(
 		ctx,
@@ -48,15 +48,15 @@ func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.C
 	if err != nil {
 		if leaks := objectManager.GetCurrentValidMetadataCount(); leaks != 0 {
 			c.reportLeaks(objectManager, key, leaks, err)
-			return model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata]{}, fmt.Errorf("leaked %d metadata values after failing with error: %v", leaks, err)
+			return model_core.PatchedMessage[protorecord.Built[protorecord.Message], TMetadata]{}, fmt.Errorf("leaked %d metadata values after failing with error: %v", leaks, err)
 		}
-		return model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata]{}, err
+		return model_core.PatchedMessage[protorecord.Built[protorecord.Message], TMetadata]{}, err
 	}
 
 	// Unwrap ReferenceMetadata objects created by the base implementation.
 	mappedValue := model_core.NewPatchedMessage(
 		value.Message,
-		model_core.MapReferenceMessagePatcherMetadata(
+		model_core.MapReferencePatcherMetadata(
 			value.Patcher,
 			func(entry model_core.MetadataEntry[*model_core.LeakCheckingReferenceMetadata[TMetadata]]) TMetadata {
 				return entry.Metadata.Unwrap()
@@ -66,7 +66,7 @@ func (c *leakCheckingComputer[TReference, TMetadata]) ComputeValue(ctx context.C
 	if leaks := objectManager.GetCurrentValidMetadataCount(); leaks != 0 {
 		c.reportLeaks(objectManager, key, leaks, nil)
 		mappedValue.Discard()
-		return model_core.PatchedMessage[protorecord.BuiltPayload, TMetadata]{}, fmt.Errorf("leaked %d metadata values", leaks)
+		return model_core.PatchedMessage[protorecord.Built[protorecord.Message], TMetadata]{}, fmt.Errorf("leaked %d metadata values", leaks)
 	}
 	return mappedValue, nil
 }
@@ -120,7 +120,7 @@ func (e *leakCheckingEnvironment[TReference, TMetadata]) GetValue(key model_core
 	return e.environment.GetValue(
 		model_core.NewPatchedMessage(
 			key.Message,
-			model_core.MapReferenceMessagePatcherMetadata(
+			model_core.MapReferencePatcherMetadata(
 				key.Patcher,
 				func(entry model_core.MetadataEntry[*model_core.LeakCheckingReferenceMetadata[TMetadata]]) TMetadata {
 					return entry.Metadata.Unwrap()
@@ -135,7 +135,7 @@ func (e *leakCheckingEnvironment[TReference, TMetadata]) GetObject(key model_cor
 	return e.environment.GetObject(
 		model_core.NewPatchedMessage(
 			key.Message,
-			model_core.MapReferenceMessagePatcherMetadata(
+			model_core.MapReferencePatcherMetadata(
 				key.Patcher,
 				func(entry model_core.MetadataEntry[*model_core.LeakCheckingReferenceMetadata[TMetadata]]) TMetadata {
 					return entry.Metadata.Unwrap()
@@ -145,6 +145,6 @@ func (e *leakCheckingEnvironment[TReference, TMetadata]) GetObject(key model_cor
 	)
 }
 
-func (e *leakCheckingEnvironment[TReference, TMetadata]) ReportProgress(progress protorecord.MessageBuilder) {
+func (e *leakCheckingEnvironment[TReference, TMetadata]) ReportProgress(progress protorecord.PayloadBuilder) {
 	e.environment.ReportProgress(progress)
 }

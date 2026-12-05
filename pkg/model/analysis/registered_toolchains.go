@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"bonanza.build/pkg/dotbazel"
+	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/evaluation"
@@ -198,7 +199,7 @@ func (h *registeredToolchainExtractingModuleDotBazelHandler[TReference, TMetadat
 					h.environment,
 					h.valueReaders,
 					toolchainPackage,
-					targetDefinition.GetRuleTarget().GetExecCompatibleWith(),
+					targetDefinition.GetRuleTarget().GetExecCompatibleWith().ToSlice(),
 				)
 				if err != nil {
 					if !errors.Is(err, evaluation.ErrMissingDependency) {
@@ -266,15 +267,15 @@ func (h *registeredToolchainExtractingModuleDotBazelHandler[TReference, TMetadat
 						return fmt.Errorf("target_compatible_with of toolchain %#v is non-empty, while use_target_platform_constraints is set to True", toolchainLabelStr)
 					}
 				} else {
-					compatibleWith = &model_analysis_pb.RegisteredToolchain_CompatibleWithBuilder{}
-					addConstraints(execCompatibleWith, compatibleWith.AddExec)
-					addConstraints(targetCompatibleWith, compatibleWith.AddTarget)
+					compatibleWith = (&model_analysis_pb.RegisteredToolchain_CompatibleWithBuilder{}).
+						SetExec(protorecord.BuildAll(execCompatibleWith)).
+						SetTarget(protorecord.BuildAll(targetCompatibleWith))
 				}
 
 				if !*h.missingDependencies {
 					slices.Sort(targetSettings)
 					registeredToolchain := (&model_analysis_pb.RegisteredToolchainBuilder{}).
-						SetTargetSettings(slices.Compact(targetSettings)).
+						SetTargetSettings(protorecord.BuildRepeatedString(slices.Compact(targetSettings)...)).
 						SetToolchain(*toolchain)
 					if compatibleWith != nil {
 						registeredToolchain.SetCompatibleWith(compatibleWith.Build())
@@ -336,13 +337,14 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRegisteredToolchainsValue(c
 		return PatchedRegisteredToolchainsValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
-	value := &model_analysis_pb.RegisteredToolchains_ValueBuilder{}
+	toolchainTypes := make([]protorecord.Built[model_analysis_pb.RegisteredToolchains_Value_RegisteredToolchainTypeView], 0, len(registeredToolchainsByType))
 	for _, toolchainType := range slices.Sorted(maps.Keys(registeredToolchainsByType)) {
-		registeredToolchainType := (&model_analysis_pb.RegisteredToolchains_Value_RegisteredToolchainTypeBuilder{}).SetToolchainType(toolchainType)
-		for _, toolchain := range registeredToolchainsByType[toolchainType] {
-			registeredToolchainType.AddToolchains(toolchain.Build())
-		}
-		value.AddToolchainTypes(registeredToolchainType.Build())
+		toolchainTypes = append(toolchainTypes, (&model_analysis_pb.RegisteredToolchains_Value_RegisteredToolchainTypeBuilder{}).
+			SetToolchainType(toolchainType).
+			SetToolchains(protorecord.BuildAll(registeredToolchainsByType[toolchainType])).
+			Build())
 	}
-	return model_core.NewSimplePatchedMessage[TMetadata](value), nil
+	return model_core.NewSimplePatchedMessage[TMetadata](
+		(&model_analysis_pb.RegisteredToolchains_ValueBuilder{}).SetToolchainTypes(protorecord.BuildRepeatedMessage(toolchainTypes...)),
+	), nil
 }

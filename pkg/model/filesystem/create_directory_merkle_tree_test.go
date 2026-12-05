@@ -3,6 +3,7 @@ package filesystem_test
 import (
 	"testing"
 
+	"bonanza.build/pkg/encoding/protorecord"
 	model_core "bonanza.build/pkg/model/core"
 	model_filesystem "bonanza.build/pkg/model/filesystem"
 	list_pb "bonanza.build/pkg/proto/encoding/protorecord/list"
@@ -40,9 +41,7 @@ func directoryNodeEntry(name string, directoriesCount uint32) *model_filesystem_
 // contents of a subdirectory.
 func directoryContentsEntry(entries ...*model_filesystem_pb.DirectoryEntryBuilder) *model_filesystem_pb.DirectoryEntryBuilder {
 	contents := &list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView]{}
-	for _, entry := range entries {
-		contents.AddElements(entry.Build())
-	}
+	contents.SetElements(protorecord.BuildAll(entries))
 	return (&model_filesystem_pb.DirectoryEntryBuilder{}).
 		SetLeaf((&model_filesystem_pb.DirectoryLeafBuilder{}).
 			SetDirectoryContents(contents.Build()).Build())
@@ -53,10 +52,10 @@ func directoryContentsEntry(entries ...*model_filesystem_pb.DirectoryEntryBuilde
 func newCreatedDirectory(t *testing.T, entries []*model_filesystem_pb.DirectoryEntryBuilder) (*model_filesystem.CreatedDirectory[dag.ObjectContentsWalker], error) {
 	// Provide placeholder outgoing references for all references
 	// contained in the entries, so that they can be resolved.
-	view := model_core.MustBuildRepeated[model_filesystem_pb.DirectoryEntryView](entries...)
+	view := model_core.MustBuildRepeatedMessage[model_filesystem_pb.DirectoryEntryView](entries...)
 	var outgoingReferences object.OutgoingReferencesList[object.LocalReference]
 	for _, slot := range view.AppendLinkSlots(nil, 0) {
-		for uint32(len(outgoingReferences)) <= slot.Index {
+		for len(outgoingReferences) <= slot.Index {
 			outgoingReferences = append(outgoingReferences, object.MustNewSHA256V1LocalReference("31233528b0ccc08d56724b2f132154967a89c4fb79de65fc65e3eeb42d9f89e4", 100, 0, 0, 0))
 		}
 	}
@@ -133,8 +132,7 @@ func TestNewCreatedDirectory(t *testing.T) {
 			[]*model_filesystem_pb.DirectoryEntryBuilder{(&model_filesystem_pb.DirectoryEntryBuilder{}).
 				SetParent((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
 					SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-						SetReference((&model_core_pb.ReferenceBuilder{}).
-							SetIndex(0).Build()).Build()).
+						SetReference(new(model_core_pb.Reference(0))).Build()).
 					SetSummary((&model_filesystem_pb.DirectorySummaryBuilder{}).
 						SetFirstName("hello").
 						SetDirectoryNodesCount(1).
@@ -159,8 +157,7 @@ func TestNewCreatedDirectory(t *testing.T) {
 				directoryContentsEntry((&model_filesystem_pb.DirectoryEntryBuilder{}).
 					SetParent((&model_filesystem_pb.DirectoryEntry_ParentBuilder{}).
 						SetReference((&model_core_pb.DecodableReferenceBuilder{}).
-							SetReference((&model_core_pb.ReferenceBuilder{}).
-								SetIndex(0).Build()).Build()).
+							SetReference(new(model_core_pb.Reference(0))).Build()).
 						SetSummary((&model_filesystem_pb.DirectorySummaryBuilder{}).
 							SetFirstName("a").
 							SetLeafNodesCount(100).
