@@ -282,18 +282,13 @@ func getModuleDotBazelURL(registryURL string, module label.Module, moduleVersion
 // resolveModuleToCheck determines which version of a module needs to
 // be processed, given the version that is provided to bazel_dep() and
 // the overrides that are in place.
-func resolveModuleToCheck(modulesWithOverrides map[label.Module]OverrideVersions, singleVersionOverrides map[label.Module]singleVersionOverride, moduleName label.Module, isRootModule bool, dependencyName label.Module, dependencyVersion *label.ModuleVersion) (moduleToCheck, error) {
+func resolveModuleToCheck(modulesWithOverrides map[label.Module]OverrideVersions, singleVersionOverrides map[label.Module]singleVersionOverride, moduleName, dependencyName label.Module, dependencyVersion *label.ModuleVersion) (moduleToCheck, error) {
 	dependency := moduleToCheck{name: dependencyName}
 	if versions, ok := modulesWithOverrides[dependencyName]; !ok {
 		if override := singleVersionOverrides[dependencyName]; override.version != nil {
 			// single_version_override() pins the module to
 			// an exact version, regardless of the version
-			// that is requested. Like Bazel, don't permit
-			// pinning it to a version lower than the one
-			// requested by the root module.
-			if isRootModule && dependencyVersion != nil && override.version.Compare(*dependencyVersion) < 0 {
-				return moduleToCheck{}, fmt.Errorf("module %s is overridden to use version %s, which is lower than the version %s requested by the root module", dependencyName, *override.version, *dependencyVersion)
-			}
+			// that is requested.
 			dependency.version = *override.version
 			return dependency, nil
 		}
@@ -459,7 +454,7 @@ ProcessModule:
 		}
 
 		for _, dep := range handler.dependencies {
-			dependency, err := resolveModuleToCheck(modulesWithOverrides, singleVersionOverrides, module.name, module.name == rootModuleName, dep.module, dep.version)
+			dependency, err := resolveModuleToCheck(modulesWithOverrides, singleVersionOverrides, module.name, dep.module, dep.version)
 			if err != nil {
 				return PatchedModuleRoughBuildListValue[TMetadata]{}, err
 			}
