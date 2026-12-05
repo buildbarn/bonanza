@@ -77,8 +77,14 @@ func TestList(t *testing.T) {
 		require.Equal(t, 3, protorecord.ListWidthBytes(1<<21))
 		require.Equal(t, 4, protorecord.ListWidthBytes(1<<23))
 		require.Equal(t, 4, protorecord.ListWidthBytes(1<<31-1))
-		require.Equal(t, 5, protorecord.ListWidthBytes(1<<31))
-		require.Equal(t, 5, protorecord.ListWidthBytes(math.MaxUint32))
+		if math.MaxInt > math.MaxUint32 {
+			// Sizes of 2 GiB and larger can only be provided
+			// on platforms where int is 64 bits. Sizes that
+			// exceed 4 GiB are clamped.
+			for _, sizeBytes := range []uint64{1 << 31, math.MaxUint32, 1 << 40} {
+				require.Equal(t, 5, protorecord.ListWidthBytes(int(sizeBytes)))
+			}
+		}
 
 		// As lists are less than 4 GiB in size, integers in the
 		// header are at most 5 bytes wide. A list holding a
