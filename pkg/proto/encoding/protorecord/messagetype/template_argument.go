@@ -44,14 +44,27 @@ func NewMessage(name string, arguments ...protorecord.Built[TypeView]) protoreco
 // message.
 func (v TypeView) String() string {
 	var b strings.Builder
-	appendType(&b, v)
+	appendType(&b, v, true)
 	return b.String()
 }
 
-func appendType(b *strings.Builder, v TypeView) {
-	b.WriteString(v.GetPackage())
+// ShortString returns the string form of a type in which the names of
+// packages are omitted, both of the type itself and its type arguments
+// (e.g., "Node<Value,Summary>.Parent"). As types in different packages
+// may have the same name, this form is ambiguous. It is intended to be
+// displayed to users.
+func (v TypeView) ShortString() string {
+	var b strings.Builder
+	appendType(&b, v, false)
+	return b.String()
+}
+
+func appendType(b *strings.Builder, v TypeView, includePackage bool) {
+	if includePackage {
+		b.WriteString(v.GetPackage())
+	}
 	for i, message := range v.GetMessages().All() {
-		if i > 0 || v.GetPackage() != "" {
+		if i > 0 || (includePackage && v.GetPackage() != "") {
 			b.WriteByte('.')
 		}
 		b.WriteString(message.GetName())
@@ -61,7 +74,7 @@ func appendType(b *strings.Builder, v TypeView) {
 				if j > 0 {
 					b.WriteByte(',')
 				}
-				appendType(b, argument)
+				appendType(b, argument, includePackage)
 			}
 			b.WriteByte('>')
 		}

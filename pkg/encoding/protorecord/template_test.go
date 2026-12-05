@@ -130,6 +130,15 @@ func TestTemplate(t *testing.T) {
 			protorecord.ToView(testtemplates.PairView[testtemplates.PairView[testmessages.AnnotationView, testmessages.AnnotationView], testtemplates.ScalarsTreeView]{}.Type()).String(),
 		)
 
+		// The short form of types should omit the names of
+		// packages, including those of type arguments.
+		require.Equal(t, "Tree<Scalars,Annotation>.Parent", protorecord.ToView(testtemplates.ScalarsTree_ParentView{}.Type()).ShortString())
+		require.Equal(
+			t,
+			"Pair<Pair<Annotation,Annotation>,Tree<Scalars,Annotation>>",
+			protorecord.ToView(testtemplates.PairView[testtemplates.PairView[testmessages.AnnotationView, testmessages.AnnotationView], testtemplates.ScalarsTreeView]{}.Type()).ShortString(),
+		)
+
 		// Types of messages that aren't instances of templates
 		// consist of a name only.
 		require.Equal(

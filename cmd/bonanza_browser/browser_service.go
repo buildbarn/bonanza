@@ -533,7 +533,23 @@ func renderTabsLiftWithNeutralContent(tabs [][]g.Node, selectedTabIndex int, con
 // renderReferenceCard renders a card containing all of the properties
 // of an object reference. This card is shown on the top left of both
 // the evaluation and object pages.
-func renderReferenceCard(title string, decodableReference model_core.Decodable[object.GlobalReference]) g.Node {
+func renderReferenceCard(title string, decodableReference model_core.Decodable[object.GlobalReference], objectType string) g.Node {
+	typeRow := g.If(
+		objectType != "",
+		h.Tr(
+			h.Th(
+				h.Class("whitespace-nowrap"),
+				g.Text("Type:"),
+			),
+			h.Td(
+				h.Class("break-all"),
+				h.Span(
+					h.Class("font-mono"),
+					g.Text(objectType),
+				),
+			),
+		),
+	)
 	return h.Div(
 		h.Class("card bg-base-200 p-4 shadow"),
 		h.H1(
@@ -556,6 +572,7 @@ func renderReferenceCard(title string, decodableReference model_core.Decodable[o
 					),
 				),
 			),
+			typeRow,
 			h.Tr(
 				h.Th(
 					h.Class("whitespace-nowrap"),
@@ -789,6 +806,7 @@ func renderEncoderSelector(registry *reflection.Registry, pageReference model_co
 // of an evaluation of a key stored in an evaluations list.
 func (s *BrowserService) renderEvaluationPage(
 	w http.ResponseWriter,
+	keyType string,
 	evaluationsListReference model_core.Decodable[object.GlobalReference],
 	formatTabs [][]g.Node,
 	currentFormatIndex int,
@@ -832,14 +850,14 @@ func (s *BrowserService) renderEvaluationPage(
 	)
 	evaluationCard = append(evaluationCard, dependenciesNodes...)
 
-	return renderPage("TODO: Pick title", []g.Node{
+	return renderPage("Evaluation of "+keyType, []g.Node{
 		h.Div(
 			h.Class("flex w-full space-x-4 p-4"),
 
 			h.Div(append(
 				[]g.Node{
 					h.Class("flex flex-col w-1/3 space-y-4"),
-					renderReferenceCard("Evaluations list reference", evaluationsListReference),
+					renderReferenceCard("Evaluations list reference", evaluationsListReference, ""),
 				},
 				renderEncoderSelector(s.registry, evaluationsListReference, cookie.recentlyObservedEncoders, encoderUsed)...,
 			)...),
@@ -897,6 +915,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	if err != nil {
 		return nil, err
 	}
+	keyType := keyAny.Message.GetType().ShortString()
 	keyReference, err := model_core.ComputeTopLevelMessageReference(keyAny, referenceFormat)
 	if err != nil {
 		return nil, err
@@ -1019,6 +1038,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		errNodes := renderErrorAlert(err)
 		return s.renderEvaluationPage(
 			w,
+			keyType,
 			evaluationsListReference,
 			formatTabs,
 			currentFormatIndex,
@@ -1061,6 +1081,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			errNodes := renderErrorAlert(fmt.Errorf("failed to look up key in evaluations list: %w", err))
 			return s.renderEvaluationPage(
 				w,
+				keyType,
 				evaluationsListReference,
 				formatTabs,
 				currentFormatIndex,
@@ -1076,6 +1097,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			errNodes := renderErrorAlert(fmt.Errorf("parent %s cannot be found in evaluations list", base64.RawURLEncoding.EncodeToString(parentKeyReference.GetRawReference())))
 			return s.renderEvaluationPage(
 				w,
+				keyType,
 				evaluationsListReference,
 				formatTabs,
 				currentFormatIndex,
@@ -1091,6 +1113,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			errNodes := renderErrorAlert(errors.New("evaluations list entry is not a valid leaf"))
 			return s.renderEvaluationPage(
 				w,
+				keyType,
 				evaluationsListReference,
 				formatTabs,
 				currentFormatIndex,
@@ -1106,6 +1129,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			errNodes := renderErrorAlert(fmt.Errorf("failed to obtain evaluations of dependencies: %w", err))
 			return s.renderEvaluationPage(
 				w,
+				keyType,
 				evaluationsListReference,
 				formatTabs,
 				currentFormatIndex,
@@ -1135,6 +1159,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 		errNodes := renderErrorAlert(fmt.Errorf("failed to look up key in evaluations list: %w", err))
 		return s.renderEvaluationPage(
 			w,
+			keyType,
 			evaluationsListReference,
 			formatTabs,
 			currentFormatIndex,
@@ -1154,6 +1179,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			errNodes := renderErrorAlert(errors.New("evaluations list entry is not a valid leaf"))
 			return s.renderEvaluationPage(
 				w,
+				keyType,
 				evaluationsListReference,
 				formatTabs,
 				currentFormatIndex,
@@ -1171,6 +1197,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 			errNodes := renderErrorAlert(err)
 			return s.renderEvaluationPage(
 				w,
+				keyType,
 				evaluationsListReference,
 				formatTabs,
 				currentFormatIndex,
@@ -1272,6 +1299,7 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	)
 	return s.renderEvaluationPage(
 		w,
+		keyType,
 		evaluationsListReference,
 		formatTabs,
 		currentFormatIndex,
@@ -1283,8 +1311,25 @@ func (s *BrowserService) doEvaluation(w http.ResponseWriter, r *http.Request) (g
 	), nil
 }
 
+// getShortTypeName converts the canonical name of a type to a form in
+// which the names of packages are omitted (e.g., "List<Node<Foo>>"),
+// so that it can be displayed in titles. If the type is unknown, its
+// canonical name is returned.
+func (s *BrowserService) getShortTypeName(name string) string {
+	messageDescriptor, ok := s.registry.FindMessageByName(name)
+	if !ok {
+		return name
+	}
+	messageType, err := protorecord.Parse[messagetype_pb.TypeView](messageDescriptor.MarshaledType(), 0)
+	if err != nil {
+		return name
+	}
+	return messageType.ShortString()
+}
+
 // renderObjectPage renders a HTML page for displaying the contents of
-// an object.
+// an object. The type of the message contained in the object is
+// identified by its canonical name.
 func (s *BrowserService) renderObjectPage(
 	w http.ResponseWriter,
 	decodableReference model_core.Decodable[object.GlobalReference],
@@ -1292,7 +1337,7 @@ func (s *BrowserService) renderObjectPage(
 	currentPayloadRendererIndex int,
 	encoderUsed bool,
 	cookie *browserCookie,
-	titlePrefix string,
+	objectType string,
 	payload []g.Node,
 ) g.Node {
 	setCookie(w, cookie)
@@ -1306,14 +1351,14 @@ func (s *BrowserService) renderObjectPage(
 	}
 
 	rawReference := base64.RawURLEncoding.EncodeToString(decodableReference.Value.GetRawReference())
-	return renderPage(titlePrefix+rawReference, []g.Node{
+	return renderPage(s.getShortTypeName(objectType)+" "+rawReference, []g.Node{
 		h.Div(
 			h.Class("flex w-full space-x-4 p-4"),
 
 			h.Div(append(
 				[]g.Node{
 					h.Class("flex flex-col w-1/3 space-y-4"),
-					renderReferenceCard("Object reference", decodableReference),
+					renderReferenceCard("Object reference", decodableReference, objectType),
 				},
 				renderEncoderSelector(s.registry, decodableReference, cookie.recentlyObservedEncoders, encoderUsed)...,
 			)...),
@@ -1366,7 +1411,6 @@ func (s *BrowserService) doObject(w http.ResponseWriter, r *http.Request) (g.Nod
 		messagePayloadRenderer{registry: s.registry, messageName: messageName, pretty: true},
 	}
 	defaultPayloadRendererIndex := len(payloadRenderers) - 1
-	titlePrefix := messageName + " "
 
 	objectReference, err := getReferenceFromRequest(r)
 	if err != nil {
@@ -1397,7 +1441,7 @@ func (s *BrowserService) doObject(w http.ResponseWriter, r *http.Request) (g.Nod
 			currentPayloadRendererIndex,
 			encoderUsed,
 			cookie,
-			titlePrefix,
+			messageName,
 			renderErrorAlert(fmt.Errorf("failed to download object: %w", err)),
 		), nil
 	}
@@ -1436,7 +1480,7 @@ func (s *BrowserService) doObject(w http.ResponseWriter, r *http.Request) (g.Nod
 		currentPayloadRendererIndex,
 		encoderUsed,
 		cookie,
-		titlePrefix,
+		messageName,
 		rendered,
 	), nil
 }
