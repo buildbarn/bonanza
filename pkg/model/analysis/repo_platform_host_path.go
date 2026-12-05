@@ -32,21 +32,21 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	directoryCreationParametersMessage := e.GetDirectoryCreationParametersValue(&model_analysis_pb.DirectoryCreationParameters_KeyBuilder{})
 	directoryReaders, gotDirectoryReaders := e.GetDirectoryAccessParametersObject(&model_analysis_pb.DirectoryAccessParameters_KeyBuilder{})
 	fileCreationParametersMessage := e.GetFileCreationParametersValue(&model_analysis_pb.FileCreationParameters_KeyBuilder{})
+	repoEnvironment := e.GetRepoEnvironmentValue(&model_analysis_pb.RepoEnvironment_KeyBuilder{})
 	repoPlatform := e.GetRegisteredRepoPlatformValue(&model_analysis_pb.RegisteredRepoPlatform_KeyBuilder{})
 	if !gotActionEncoders ||
 		!gotDirectoryCreationParameters ||
 		!directoryCreationParametersMessage.IsSet() ||
 		!gotDirectoryReaders ||
 		!fileCreationParametersMessage.IsSet() ||
+		!repoEnvironment.IsSet() ||
 		!repoPlatform.IsSet() {
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	environment := map[string]string{}
-	for environmentVariable := range repoPlatform.Message.GetRepositoryOsEnviron().Values() {
-		if _, ok := environment[environmentVariable.GetName()]; !ok {
-			environment[environmentVariable.GetName()] = environmentVariable.GetValue()
-		}
+	for environmentVariable := range repoEnvironment.Message.GetEnvironmentVariables().Values() {
+		environment[environmentVariable.GetName()] = environmentVariable.GetValue()
 	}
 	referenceFormat := c.referenceFormat
 	environmentVariableList, err := convertDictToEnvironmentVariableList(

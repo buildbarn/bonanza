@@ -648,9 +648,9 @@
       },
       "RepoEnvironment": {
          "dependsOn": [
-            "BuildSpecification"
-         ],
-         "isLookup": true
+            "BuildSpecification",
+            "RegisteredRepoPlatform"
+         ]
       },
       "RepoPlatformHostPath": {
          "dependsOn": [
@@ -659,6 +659,7 @@
             "DirectoryCreationParameters",
             "FileCreationParameters",
             "RegisteredRepoPlatform",
+            "RepoEnvironment",
             "RepoPlatformHostPath",
             "SuccessfulActionResult"
          ]
@@ -736,6 +737,7 @@
             "FileAccessParameters",
             "FileCreationParameters",
             "RegisteredRepoPlatform",
+            "RepoEnvironment",
             "SuccessfulActionResult"
          ],
          "objectType": {

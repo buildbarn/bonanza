@@ -202,8 +202,8 @@ message BuildSpecification {
     bytes fetch_platform_pkix_public_key = 15;
 
     // Environment variables to provide to module extensions and
-    // repository rules, as provided through --repo_env. Entries are
-    // sorted by name, and names MUST be unique.
+    // repository rules, as provided through --repo_env. Entries MUST
+    // be sorted by name, and names MUST be unique.
     repeated bonanza.model.command.EnvironmentVariable repo_environment = 19;
   }
 }
@@ -2615,8 +2615,10 @@ message RepoEnvironment {
   }
 
   message Value {
-    // Environment variables to provide to module extensions and
-    // repository rules, sorted by name. Names are unique.
+    // Environment variables of module extensions and repository
+    // rules, and of the commands they run: those of the repo platform,
+    // with the ones provided through --repo_env applied on top.
+    // Entries MUST be sorted by name, and names MUST be unique.
     repeated bonanza.model.command.EnvironmentVariable environment_variables = 1;
   }
 }

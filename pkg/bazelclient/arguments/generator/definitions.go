@@ -191,7 +191,7 @@ var commonFlags = []flag{
 	},
 	{
 		longName:    "repo_env",
-		description: "Specifies an environment variable to provide to module extensions and repository rules, in the form of <name>=<value>. If only a name is given, the value is taken from the environment of bonanza_bazel. These variables are returned by getenv(), and are set on top of the environment of the repo platform when running commands.",
+		description: "Specifies an environment variable to provide to module extensions and repository rules, in the form of <name>=<value>. If only a name is given, the value is taken from the environment of bonanza_bazel. Module extensions and repository rules see these on top of the environment of the repo platform, both through getenv() and repository_os.environ, and in the commands they run.",
 		flagType:    stringListFlagType{},
 	},
 	{

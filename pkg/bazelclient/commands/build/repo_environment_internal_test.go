@@ -51,6 +51,11 @@ func TestGetRepoEnvironment(t *testing.T) {
 		}, environment)
 	})
 
+	t.Run("InvalidUTF8", func(t *testing.T) {
+		_, err := getRepoEnvironment([]string{"A=\xff"}, lookupEnv)
+		require.EqualError(t, err, "environment variable \"A\" is not valid UTF-8")
+	})
+
 	t.Run("EmptyName", func(t *testing.T) {
 		_, err := getRepoEnvironment([]string{"=1"}, lookupEnv)
 		require.EqualError(t, err, "environment variable name of \"=1\" is empty")

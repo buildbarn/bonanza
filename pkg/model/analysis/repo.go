@@ -1462,10 +1462,10 @@ func applyPatch[TReference object.BasicReference, TMetadata model_core.Reference
 // newRepositoryOS creates a repository_os object that can be embedded
 // into module_ctx and repository_ctx objects.
 func newRepositoryOS[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, repoPlatform model_analysis_pb.RegisteredRepoPlatform_ValueView, repoEnvironment model_analysis_pb.RepoEnvironment_ValueView) (eval.Value, error) {
-	environment := getRepoEnvironmentVariables(repoPlatform, repoEnvironment)
-	environEntries := make([][2]eval.Value, 0, len(environment))
-	for _, name := range slices.Sorted(maps.Keys(environment)) {
-		environEntries = append(environEntries, [2]eval.Value{eval.String(name), eval.String(environment[name])})
+	environ := repoEnvironment.GetEnvironmentVariables()
+	environEntries := make([][2]eval.Value, 0, environ.Len())
+	for entry := range environ.Values() {
+		environEntries = append(environEntries, [2]eval.Value{eval.String(entry.GetName()), eval.String(entry.GetValue())})
 	}
 	environDict, err := eval.NewImmutableDict(thread, environEntries)
 	if err != nil {
@@ -2057,11 +2057,10 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		return nil, err
 	}
 
-	// Inherit environment variables from the repo platform and
-	// --repo_env.
-	for name, value := range getRepoEnvironmentVariables(mrc.repoPlatform.Message, mrc.repoEnvironment.Message) {
-		if _, ok := environment[name]; !ok {
-			environment[name] = value
+	// Inherit environment variables from the repo environment.
+	for environmentVariable := range mrc.repoEnvironment.Message.GetEnvironmentVariables().Values() {
+		if _, ok := environment[environmentVariable.GetName()]; !ok {
+			environment[environmentVariable.GetName()] = environmentVariable.GetValue()
 		}
 	}
 
@@ -2354,14 +2353,10 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doGetenv(thread *ev
 		return nil, err
 	}
 
-	// Only consider environment variables provided through
-	// --repo_env, as the ones of the repo platform describe the
-	// environment in which commands are executed.
-	//
 	// TODO: Bazel only reruns module extensions and repository
 	// rules if the environment variables they read through getenv()
-	// change. We rerun them if any variable provided through
-	// --repo_env changes.
+	// change. We rerun all of them if any environment variable
+	// changes, as they depend on RepoEnvironment as a whole.
 	environmentVariables := mrc.repoEnvironment.Message.GetEnvironmentVariables()
 	if index, ok := sort.Find(
 		environmentVariables.Len(),
@@ -2450,6 +2445,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 	mrc.maybeGetDirectoryCreationParametersMessage()
 	mrc.maybeGetFileCreationParameters()
 	mrc.maybeGetFileCreationParametersMessage()
+	mrc.maybeGetRepoEnvironment()
 	mrc.maybeGetRepoPlatform()
 	stableInputRootPathError := mrc.maybeGetStableInputRootPath()
 	if mrc.actionEncoder == nil ||
@@ -2457,6 +2453,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		mrc.fileCreationParameters == nil ||
 		!mrc.fileCreationParametersMessage.IsSet() ||
 		mrc.fileReader == nil ||
+		!mrc.repoEnvironment.IsSet() ||
 		!mrc.repoPlatform.IsSet() {
 		return nil, evaluation.ErrMissingDependency
 	}
@@ -2465,10 +2462,8 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 	}
 
 	environment := map[string]string{}
-	for environmentVariable := range mrc.repoPlatform.Message.GetRepositoryOsEnviron().Values() {
-		if _, ok := environment[environmentVariable.GetName()]; !ok {
-			environment[environmentVariable.GetName()] = environmentVariable.GetValue()
-		}
+	for environmentVariable := range mrc.repoEnvironment.Message.GetEnvironmentVariables().Values() {
+		environment[environmentVariable.GetName()] = environmentVariable.GetValue()
 	}
 	referenceFormat := mrc.computer.referenceFormat
 	environmentVariableList, err := convertDictToEnvironmentVariableList(
@@ -2617,10 +2612,14 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		return nil, err
 	}
 
+	environment := map[string]string{}
+	for environmentVariable := range mrc.repoEnvironment.Message.GetEnvironmentVariables().Values() {
+		environment[environmentVariable.GetName()] = environmentVariable.GetValue()
+	}
 	referenceFormat := mrc.computer.referenceFormat
 	environmentVariableList, err := convertDictToEnvironmentVariableList(
 		mrc.context,
-		getRepoEnvironmentVariables(mrc.repoPlatform.Message, mrc.repoEnvironment.Message),
+		environment,
 		mrc.actionEncoder,
 		referenceFormat,
 		mrc.environment,
@@ -2802,6 +2801,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 	mrc.maybeGetDirectoryReaders()
 	mrc.maybeGetFileCreationParameters()
 	mrc.maybeGetFileCreationParametersMessage()
+	mrc.maybeGetRepoEnvironment()
 	mrc.maybeGetRepoPlatform()
 	if mrc.actionEncoder == nil ||
 		mrc.directoryCreationParameters == nil ||
@@ -2809,15 +2809,14 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		mrc.directoryReaders == nil ||
 		mrc.fileCreationParameters == nil ||
 		!mrc.fileCreationParametersMessage.IsSet() ||
+		!mrc.repoEnvironment.IsSet() ||
 		!mrc.repoPlatform.IsSet() {
 		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	environment := map[string]string{}
-	for environmentVariable := range mrc.repoPlatform.Message.GetRepositoryOsEnviron().Values() {
-		if _, ok := environment[environmentVariable.GetName()]; !ok {
-			environment[environmentVariable.GetName()] = environmentVariable.GetValue()
-		}
+	for environmentVariable := range mrc.repoEnvironment.Message.GetEnvironmentVariables().Values() {
+		environment[environmentVariable.GetName()] = environmentVariable.GetValue()
 	}
 	referenceFormat := mrc.computer.referenceFormat
 	environmentVariableList, err := convertDictToEnvironmentVariableList(

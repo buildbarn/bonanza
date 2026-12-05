@@ -3,6 +3,7 @@ package build
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 )
 
 // getRepoEnvironment converts the values of --repo_env to a map of
@@ -21,6 +22,9 @@ func getRepoEnvironment(flags []string, lookupEnv func(string) (string, bool)) (
 			if value, ok = lookupEnv(name); !ok {
 				continue
 			}
+		}
+		if !utf8.ValidString(name) || !utf8.ValidString(value) {
+			return nil, fmt.Errorf("environment variable %#v is not valid UTF-8", name)
 		}
 		environment[name] = value
 	}
