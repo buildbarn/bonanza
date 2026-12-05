@@ -59,14 +59,12 @@ func moduleOverrideToOverrideModule(mo model_analysis_pb.ModuleOverrideView) []*
 	case model_analysis_pb.ModuleOverride_Definition_MultipleVersions_case:
 		olm.SetVersions(protorecord.NewEmbedded(definition.GetMultipleVersions().GetVersions(), noReferences))
 	case model_analysis_pb.ModuleOverride_Definition_SingleVersion_case:
-		if definition.GetSingleVersion().GetVersion() == "" {
-			// If no version number is specified, we must
-			// still go through minimal version selection to
-			// determine the version to use. We should
-			// therefore not treat it as a module that is
-			// directly accessible.
-			return nil
-		}
+		// Modules with a single version override are still
+		// obtained from a registry. They should therefore not
+		// be treated as modules that are directly accessible.
+		// Any version pinning is applied while computing the
+		// rough build list.
+		return nil
 	}
 	return []*model_analysis_pb.OverridesListModuleBuilder{olm}
 }
