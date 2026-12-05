@@ -138,7 +138,7 @@ func (el *PersistentEpochList) reinitialize() {
 // that have either been overwritten or discarded.
 func (el *PersistentEpochList) pruneStaleEpochs() {
 	epochsToPrune := 0
-	for len(el.epochs) > 0 && el.epochs[epochsToPrune].maximumLocation <= el.minimumLocation {
+	for epochsToPrune < len(el.epochs) && el.epochs[epochsToPrune].maximumLocation <= el.minimumLocation {
 		epochsToPrune++
 	}
 
