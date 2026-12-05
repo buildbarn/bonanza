@@ -169,7 +169,7 @@ func (p *ReferencePatcher[TMetadata]) addPatchedReference(patchedReference *patc
 }
 
 // Merge multiple instances of ReferencePatcher together. This
-// method can be used when multiple Protobuf messages are combined into
+// method can be used when multiple messages are combined into
 // a larger message, and are eventually stored as a single object.
 func (p *ReferencePatcher[TMetadata]) Merge(other *ReferencePatcher[TMetadata]) {
 	if p == other {
@@ -209,7 +209,7 @@ func (p *ReferencePatcher[TMetadata]) Discard() {
 	p.empty()
 }
 
-// GetHeight returns the height that the object of the Protobuf message
+// GetHeight returns the height that the object of the message
 // would have if it were created with the current set of outgoing
 // references.
 func (p *ReferencePatcher[TMetadata]) GetHeight() int {
@@ -227,7 +227,7 @@ func (p *ReferencePatcher[TMetadata]) GetReferencesSizeBytes() int {
 }
 
 // SortAndSetReferences returns a sorted list of all outgoing references
-// of the Protobuf message. This list can be provided to
+// of the message. This list can be provided to
 // object.NewContents() to construct an actual object for storage. In
 // addition to that, a list of user provided metadata is returned that
 // sorted along the same order.

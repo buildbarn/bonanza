@@ -164,7 +164,7 @@ func TestMarshalOpaqueBuilder(t *testing.T) {
 
 // newReferenceListForTesting creates a message for testing
 // MarshalAndEncodeDeterministic(), containing a list of references.
-func newReferenceListForTesting(referencesCount int) model_core.PatchedMessage[[]*model_core_pb.Reference, model_core.NoopReferenceMetadata] {
+func newReferenceListForTesting(referencesCount int) model_core.PatchedMessage[*model_core_pb.OpaqueBuilder, model_core.NoopReferenceMetadata] {
 	patcher := model_core.NewReferencePatcher[model_core.NoopReferenceMetadata]()
 	references := make([]*model_core_pb.Reference, 0, referencesCount)
 	for i := range referencesCount {
@@ -173,18 +173,13 @@ func newReferenceListForTesting(referencesCount int) model_core.PatchedMessage[[
 			LocalReference: object.MustNewSHA256V1LocalReference(hex.EncodeToString(hash[:]), 1000, 0, 0, 0),
 		}))
 	}
-	return model_core.NewPatchedMessage(references, patcher)
+	// Links can't be stored in lists of their own, so store them
+	// in a message.
+	return model_core.NewPatchedMessage(
+		(&model_core_pb.OpaqueBuilder{}).SetReferences(protorecord.BuildRepeatedLink(references...)),
+		patcher,
+	)
 }
-
-// referenceListMarshaler marshals a list of references by storing them
-// in a message, as links can't be stored in lists of their own.
-type referenceListMarshaler struct{}
-
-func (referenceListMarshaler) NewMarshaler(references []*model_core_pb.Reference) protorecord.PayloadBuilder {
-	return (&model_core_pb.OpaqueBuilder{}).SetReferences(protorecord.BuildRepeatedLink(references...))
-}
-
-var referenceListMarshalerForTesting referenceListMarshaler
 
 func TestMarshalAndEncodeDeterministic(t *testing.T) {
 	encryptingEncoder := util.Must(model_encoding.NewEncryptingDeterministicBinaryEncoder(
@@ -215,13 +210,13 @@ func TestMarshalAndEncodeDeterministic(t *testing.T) {
 				// separate steps.
 				expectedMessage := newReferenceListForTesting(referencesCount)
 				expectedReferences, _ := expectedMessage.Patcher.SortAndSetReferences()
-				data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](referenceListMarshalerForTesting.NewMarshaler(expectedMessage.Message))))
+				data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](expectedMessage.Message)))
 				encodedData, expectedDecodingParameters, err := encoder.EncodeBinary(data, 0)
 				require.NoError(t, err)
 				expectedContents := object.MustNewContents(referenceFormat.ToProto(), expectedReferences, encodedData)
 
 				createdObject, err := model_core.MarshalAndEncodeDeterministic(
-					newReferenceListForTesting(referencesCount).ToMarshaler(referenceListMarshalerForTesting),
+					newReferenceListForTesting(referencesCount),
 					referenceFormat,
 					encoder,
 				)
@@ -245,7 +240,7 @@ func BenchmarkMarshalAndEncodeDeterministic(b *testing.B) {
 				b.StopTimer()
 				m := newReferenceListForTesting(referencesCount)
 				b.StartTimer()
-				if _, err := model_core.MarshalAndEncodeDeterministic(m.ToMarshaler(referenceListMarshalerForTesting), object.SHA256V1ReferenceFormat, encoder); err != nil {
+				if _, err := model_core.MarshalAndEncodeDeterministic(m, object.SHA256V1ReferenceFormat, encoder); err != nil {
 					b.Fatal(err)
 				}
 			}

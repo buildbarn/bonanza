@@ -5,12 +5,10 @@ go_library(
     name = "core",
     srcs = [
         "builder.go",
-        "builder_marshaler.go",
         "created_object.go",
         "decodable.go",
         "dynamic_message_unmarshaler.go",
         "leak_checking_object_manager.go",
-        "marshaler.go",
         "message.go",
         "message_view.go",
         "noop_reference_metadata.go",

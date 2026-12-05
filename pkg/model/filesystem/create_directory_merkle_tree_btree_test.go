@@ -181,7 +181,7 @@ func TestCreateDirectoryMerkleTreeLargeDirectory(t *testing.T) {
 	// Store the top level of the B-tree in an object, so that the
 	// directory can be accessed through a DirectoryReference.
 	rootObject, err := model_core.MarshalAndEncodeDeterministic(
-		createdRootDirectory.NewInlineCandidateMarshaler(),
+		createdRootDirectory.GetContents(),
 		object.SHA256V1ReferenceFormat,
 		directoryParameters.GetEncoder(),
 	)

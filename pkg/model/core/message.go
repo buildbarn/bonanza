@@ -9,8 +9,9 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// Message is a piece of data, typically a Protobuf message, that has
-// zero or more outgoing references associated with it.
+// Message is a piece of data, typically a view of a message or a
+// message under construction, that has zero or more outgoing references
+// associated with it.
 type Message[TMessage any, TReference any] struct {
 	Message            TMessage
 	OutgoingReferences object.OutgoingReferences[TReference]
@@ -76,8 +77,8 @@ func flattenReferenceIndices[TReference any](indices []int, outer object.Outgoin
 
 	// Require that indices are provided in sorted order, so that
 	// each set of references has exactly one encoding. As the
-	// indices are links, they are known to be in bounds (see
-	// Unmarshaler).
+	// indices are links, protorecord.Parse() has already checked
+	// that they are in bounds.
 	for i := 1; i < len(indices); i++ {
 		if indices[i-1] >= indices[i] {
 			return object.OutgoingReferencesList[TReference]{}, status.Errorf(codes.InvalidArgument, "References at indices %d and %d are not properly sorted", i-1, i)

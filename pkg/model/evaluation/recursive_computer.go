@@ -797,7 +797,7 @@ func (rc *RecursiveComputer[TReference, TMetadata]) getCacheLookupTagKeyHash(ks 
 // object's contents without resolving the tag.
 func (rc *RecursiveComputer[TReference, TMetadata]) storeLookupResult(ctx context.Context, tagKeyHash model_tag.DecodableKeyHash, lookupResult model_core.PatchedMessage[*model_evaluation_cache_pb.LookupResultBuilder, TMetadata]) (TReference, error) {
 	createdLookupResult, err := model_core.MarshalAndEncodeKeyed(
-		lookupResult.ToMarshaler(model_core.BuilderMarshaler[*model_evaluation_cache_pb.LookupResultBuilder]{}),
+		lookupResult,
 		rc.referenceFormat,
 		rc.cacheKeyedEncoder,
 		tagKeyHash.GetDecodingParameters(),

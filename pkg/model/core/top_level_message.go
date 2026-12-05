@@ -26,8 +26,8 @@ type TopLevelMessage[TMessage any, TReference any] struct {
 	OutgoingReferences object.OutgoingReferences[TReference]
 }
 
-// NewTopLevelMessage creates a TopLevelMessage that corresponds to an
-// already existing Protobuf message.
+// NewTopLevelMessage creates a TopLevelMessage, given an existing
+// message and its outgoing references.
 func NewTopLevelMessage[TMessage, TReference any](
 	m TMessage,
 	outgoingReferences object.OutgoingReferences[TReference],
@@ -45,12 +45,6 @@ func NewSimpleTopLevelMessage[TReference, TMessage any](m TMessage) TopLevelMess
 		Message:            m,
 		OutgoingReferences: object.OutgoingReferences[TReference](object.OutgoingReferencesList[TReference]{}),
 	}
-}
-
-// ToMarshaler converts a TopLevelMessage to one that is marshalable,
-// using a given marshaler.
-func (m TopLevelMessage[TMessage, TReference]) ToMarshaler(marshaler Marshaler[TMessage]) TopLevelMessage[protorecord.PayloadBuilder, TReference] {
-	return NewTopLevelMessage(marshaler.NewMarshaler(m.Message), m.OutgoingReferences)
 }
 
 // IsSet returns true if the instance of TopLevelMessage is

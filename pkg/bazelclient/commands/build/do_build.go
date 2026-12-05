@@ -711,7 +711,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 			continue
 		}
 		createdObject, err := model_core.MarshalAndEncodeDeterministic(
-			createdRootDirectory.ToMarshaler(),
+			createdRootDirectory.MoveContents(),
 			referenceFormat,
 			directoryParameters.GetEncoder(),
 		)

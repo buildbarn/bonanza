@@ -97,7 +97,7 @@ func encodeAspectParameters[TReference object.BasicReference, TMetadata model_co
 		return nil, fmt.Errorf("failed to encode parameters of aspect %#v: %w", aspectIdentifier, err)
 	}
 	createdObject, err := model_core.MarshalAndEncodeDeterministic(
-		fields.ToMarshaler(model_core.BuilderMarshaler[*model_starlark_pb.Struct_FieldsBuilder]{}),
+		fields,
 		referenceFormat,
 		analysisEncoder,
 	)

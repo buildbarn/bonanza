@@ -91,7 +91,7 @@ func uploadMessage[TView any](
 		return nil, nil
 	}
 	createdObject, err := model_core.MarshalAndEncodeDeterministic(
-		message.ToMarshaler(model_core.BuilderMarshaler[protorecord.Built[TView]]{}),
+		message,
 		namespace.ReferenceFormat,
 		actionEncoder,
 	)

@@ -15,8 +15,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// PatchedMessage is a tuple for storing a Protobuf message that
-// contains model_core_pb.Reference messages, and the associated
+// PatchedMessage is a tuple for storing a message under construction
+// that contains model_core_pb.Reference links, and the associated
 // ReferencePatcher that can be used to assign indices to these
 // references.
 type PatchedMessage[TMessage any, TMetadata ReferenceMetadata] struct {
@@ -24,7 +24,7 @@ type PatchedMessage[TMessage any, TMetadata ReferenceMetadata] struct {
 	Patcher *ReferencePatcher[TMetadata]
 }
 
-// NewPatchedMessage creates a PatchedMessage, given an existing Protobuf
+// NewPatchedMessage creates a PatchedMessage, given an existing
 // message and reference patcher.
 func NewPatchedMessage[TMessage any, TMetadata ReferenceMetadata](
 	message TMessage,
@@ -175,8 +175,8 @@ func marshalIntoObjectBuffer(m protorecord.PayloadBuilder, referencesSizeBytes i
 // MarshalAndEncodeDeterministic marshals a patched message, encodes it
 // deterministically, and converts it to an object that can be written
 // to storage.
-func MarshalAndEncodeDeterministic[TMetadata ReferenceMetadata](
-	m PatchedMessage[protorecord.PayloadBuilder, TMetadata],
+func MarshalAndEncodeDeterministic[TMessage protorecord.PayloadBuilder, TMetadata ReferenceMetadata](
+	m PatchedMessage[TMessage, TMetadata],
 	referenceFormat object.ReferenceFormat,
 	encoder model_encoding.DeterministicBinaryEncoder,
 ) (Decodable[CreatedObject[TMetadata]], error) {
@@ -209,8 +209,8 @@ func MarshalAndEncodeDeterministic[TMetadata ReferenceMetadata](
 // MarshalAndEncodeKeyed marshals a patched message, encodes it with
 // explicitly provided decoding parameters, and converts it to an object
 // that can be written to storage.
-func MarshalAndEncodeKeyed[TMetadata ReferenceMetadata](
-	m PatchedMessage[protorecord.PayloadBuilder, TMetadata],
+func MarshalAndEncodeKeyed[TMessage protorecord.PayloadBuilder, TMetadata ReferenceMetadata](
+	m PatchedMessage[TMessage, TMetadata],
 	referenceFormat object.ReferenceFormat,
 	encoder model_encoding.KeyedBinaryEncoder,
 	decodingParameters []byte,
@@ -264,12 +264,6 @@ func newReferencesPatcher[TMetadata ReferenceMetadata](
 		patcher.references[outgoingReferences.GetOutgoingReference(i)] = newPatchedReferences(metadata[i], patchedReference)
 	}
 	return protorecord.BuildRepeatedLink(references...), patcher
-}
-
-// ToMarshaler converts a PatchedMessage to one that is marshalable,
-// using a given marshaler.
-func (m PatchedMessage[TMessage, TMetadata]) ToMarshaler(marshaler Marshaler[TMessage]) PatchedMessage[protorecord.PayloadBuilder, TMetadata] {
-	return NewPatchedMessage(marshaler.NewMarshaler(m.Message), m.Patcher)
 }
 
 // FlattenPatchedSingletonList converts a PatchedMessage containing a

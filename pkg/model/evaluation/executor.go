@@ -438,7 +438,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 					var progressReference *model_core.Decodable[object.LocalReference]
 					if builtProgress := model_core.BuildPatched(progress); builtProgress.Message.SizeBytes() > 0 {
 						createdProgress, err := model_core.MarshalAndEncodeDeterministic(
-							builtProgress.ToMarshaler(model_core.BuilderMarshaler[protorecord.Built[model_evaluation_pb.ProgressView]]{}),
+							builtProgress,
 							referenceFormat,
 							deterministicActionEncoder,
 						)
@@ -579,7 +579,7 @@ func (e *executor) execute(ctx context.Context, action *model_executewithstorage
 	var resultReference *model_core.Decodable[object.LocalReference]
 	if builtResult := model_core.BuildPatched(resultMessage); builtResult.Message.SizeBytes() > 0 {
 		createdResult, err := model_core.MarshalAndEncodeDeterministic(
-			builtResult.ToMarshaler(model_core.BuilderMarshaler[protorecord.Built[model_evaluation_pb.ResultView]]{}),
+			builtResult,
 			referenceFormat,
 			deterministicActionEncoder,
 		)

@@ -17,9 +17,8 @@ import (
 // match the return values of getters of Reference fields. An error is
 // only returned if the field is not set.
 //
-// The index is in bounds, as messages are checked against their
-// outgoing references when they are unmarshaled (see
-// Unmarshaler).
+// The index is in bounds, as protorecord.Parse() checks that all links
+// contained in a message refer to one of its outgoing references.
 func GetIndexFromReference(reference model_core_pb.Reference, ok bool) (int, error) {
 	if !ok {
 		return -1, status.Error(codes.InvalidArgument, "No reference provided")
@@ -51,7 +50,7 @@ func FlattenDecodableReference[TReference any](m Message[model_core_pb.Decodable
 // are semantically equivalent, but marshaled differently are therefore
 // considered to be different.
 func ViewsEqual[
-	TView ReferenceSlotsAppender,
+	TView protorecord.RepeatedMessageElement[TView],
 	TReference1, TReference2 object.BasicReference,
 ](m1 Message[TView, TReference1], m2 Message[TView, TReference2]) bool {
 	raw1, raw2 := m1.Message.Raw(), m2.Message.Raw()

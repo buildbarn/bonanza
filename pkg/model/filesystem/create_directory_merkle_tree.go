@@ -638,20 +638,18 @@ func (cd *CreatedDirectory[TDirectory]) Discard() {
 	cd.entries.Discard()
 }
 
-// ToMarshaler returns a PayloadBuilder of the top level of the
-// directory's B-tree, which can be used to store it in a separate
-// object. Ownership of the references is transferred to the returned
-// message.
-func (cd *CreatedDirectory[TDirectory]) ToMarshaler() model_core.PatchedMessage[protorecord.PayloadBuilder, TDirectory] {
+// MoveContents returns the top level of the directory's B-tree, which
+// can be used to store it in a separate object. Ownership of the
+// references is transferred to the returned message.
+func (cd *CreatedDirectory[TDirectory]) MoveContents() model_core.PatchedMessage[*list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView], TDirectory] {
 	entries := cd.entries.Move()
-	return model_core.NewPatchedMessage[protorecord.PayloadBuilder](newDirectoryContents(entries.Message), entries.Patcher)
+	return model_core.NewPatchedMessage(newDirectoryContents(entries.Message), entries.Patcher)
 }
 
-// NewInlineCandidateMarshaler returns a PayloadBuilder of the top level
-// of the directory's B-tree, which shares its references with the
-// directory.
-func (cd *CreatedDirectory[TDirectory]) NewInlineCandidateMarshaler() model_core.PatchedMessage[protorecord.PayloadBuilder, TDirectory] {
-	return model_core.NewPatchedMessage[protorecord.PayloadBuilder](newDirectoryContents(cd.entries.Message), cd.entries.Patcher)
+// GetContents returns the top level of the directory's B-tree, which
+// shares its references with the directory.
+func (cd *CreatedDirectory[TDirectory]) GetContents() model_core.PatchedMessage[*list_pb.ListBuilder[model_filesystem_pb.DirectoryEntryView], TDirectory] {
+	return model_core.NewPatchedMessage(newDirectoryContents(cd.entries.Message), cd.entries.Patcher)
 }
 
 // SetCreatedDirectoryEntries moves the top level of a directory's
@@ -700,7 +698,7 @@ func (cd *CreatedDirectory[TDirectory]) CaptureDirectoryReference(
 		return model_core.NewSimplePatchedMessage[TDirectory](cd.ToDirectoryReference(nil)), nil
 	}
 	createdObject, err := model_core.MarshalAndEncodeDeterministic(
-		cd.ToMarshaler(),
+		cd.MoveContents(),
 		parameters.referenceFormat,
 		parameters.GetEncoder(),
 	)

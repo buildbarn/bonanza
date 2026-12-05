@@ -720,7 +720,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 	var resultReference *model_core.Decodable[object.LocalReference]
 	if builtResult := model_core.BuildPatched(result); builtResult.Message.SizeBytes() > 0 {
 		createdResult, err := model_core.MarshalAndEncodeDeterministic(
-			builtResult.ToMarshaler(model_core.BuilderMarshaler[protorecord.Built[model_command_pb.ResultView]]{}),
+			builtResult,
 			referenceFormat,
 			actionEncoder,
 		)

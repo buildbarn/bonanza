@@ -60,7 +60,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeHTTPFileContentsValue(ctx c
 			return (&model_fetch_pb.ActionBuilder{}).
 				SetFileCreationParameters(model_core.Patch(e, model_core.Nested(fileCreationParametersValue, fileCreationParametersValue.Message.GetFileCreationParameters())).Merge(patcher)).
 				SetTarget(protorecord.NewEmbedded(target, noReferences))
-		}).ToMarshaler(model_core.BuilderMarshaler[*model_fetch_pb.ActionBuilder]{}),
+		}),
 		referenceFormat,
 		actionEncoders.Encoder,
 	)

@@ -2142,7 +2142,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 		return nil, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
+		command,
 		referenceFormat,
 		mrc.actionEncoder,
 	)
@@ -2471,7 +2471,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doRead(thread *eval
 		return nil, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
+		command,
 		referenceFormat,
 		mrc.actionEncoder,
 	)
@@ -2619,7 +2619,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doWhich(thread *eva
 		return nil, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
+		command,
 		referenceFormat,
 		mrc.actionEncoder,
 	)
@@ -2822,7 +2822,7 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) newHostCommandExecu
 		return model_core.PatchedMessage[*model_analysis_pb.ExecuteRequestBuilder, TMetadata]{}, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
+		command,
 		referenceFormat,
 		mrc.actionEncoder,
 	)

@@ -90,7 +90,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, err
 	}
 	createdCommand, err := model_core.MarshalAndEncodeDeterministic(
-		command.ToMarshaler(model_core.BuilderMarshaler[*model_command_pb.CommandBuilder]{}),
+		command,
 		referenceFormat,
 		actionEncoders.Encoder,
 	)

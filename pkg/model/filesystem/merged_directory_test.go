@@ -147,7 +147,7 @@ func directoryEntriesFromData(t *testing.T, data []byte) protorecord.RepeatedMes
 // created to views, which is the form in which directories are
 // accessed when read from storage.
 func (mt *mergedDirectoryTester) toView(createdDirectory model_filesystem.CreatedDirectory[model_core.CreatedObjectTree]) model_core.Message[protorecord.RepeatedMessage[model_filesystem_pb.DirectoryEntryView], model_core.CreatedObjectTree] {
-	m := createdDirectory.NewInlineCandidateMarshaler()
+	m := createdDirectory.GetContents()
 	_, metadata := m.Patcher.SortAndSetReferences()
 	data := util.Must(protorecord.Marshal(protorecord.BuildPayload[protorecord.Message](m.Message)))
 	return model_core.NewMessage(directoryEntriesFromData(mt.t, data), object.OutgoingReferencesList[model_core.CreatedObjectTree](metadata))
