@@ -527,19 +527,13 @@ func TestRendererOpaque(t *testing.T) {
 		render.PlainText(blocks, ""),
 	)
 
-	var links []*render.LinkTarget
+	// As the format of the referenced objects is unknown, the
+	// references should not be rendered as links.
 	for _, block := range blocks {
 		for _, segment := range block.Segments {
-			if segment.Link != nil {
-				links = append(links, segment.Link)
-			}
+			require.Nil(t, segment.Link)
 		}
 	}
-	require.Len(t, links, 2)
-	require.Equal(t, reference1, links[0].Reference.Value)
-	require.Equal(t, reference3, links[1].Reference.Value)
-	require.Empty(t, links[0].Reference.GetDecodingParameters())
-	require.Equal(t, model_format.RawFormat, links[0].ObjectFormat)
 }
 
 // leafEntry creates a node of a DirectoryEntry that is a leaf.

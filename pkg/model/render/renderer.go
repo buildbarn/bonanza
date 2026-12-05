@@ -302,9 +302,8 @@ func (r *Renderer) renderTopLevelAny(typeName string, value model_core.TopLevelM
 // themselves are rendered, so that they can be inspected.
 //
 // As decoding parameters of these references are stored in the
-// payload, the references are rendered without any. Furthermore, the
-// format of the referenced objects is unknown. The resulting links
-// thus only permit inspecting the objects in raw form.
+// payload and the format of the referenced objects is unknown, the
+// references are not rendered as links.
 func (*Renderer) renderOpaque(m model_core.Message[model_core_pb.OpaqueView, object.LocalReference]) Doc {
 	flattened, err := model_core.FlattenOpaque(m)
 	if err != nil {
@@ -319,7 +318,7 @@ func (*Renderer) renderOpaque(m model_core.Message[model_core_pb.OpaqueView, obj
 				model_core.Decodable[object.LocalReference]{
 					Value: flattened.OutgoingReferences.GetOutgoingReference(i),
 				},
-				model_format.RawFormat,
+				model_format.Format{},
 			),
 		)
 	}
