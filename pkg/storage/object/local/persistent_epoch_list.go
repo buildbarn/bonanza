@@ -119,9 +119,9 @@ func NewPersistentEpochList(
 		el.synchronizedEpochs++
 	}
 
-	el.leaseTracker = newLeaseTracker(leaseTracking, persistentState.GetLeaseTracking(), maximumLocation)
+	el.leaseTracker = newLeaseTracker(leaseTracking, persistentState.GetLeaseTracking(), maximumLocation, maximumLocationSpan)
 	el.pruneStaleEpochs()
-	el.leaseTracker.update(el.minimumLocation, maximumLocation, el.maximumLocationSpan)
+	el.leaseTracker.update(el.minimumLocation, maximumLocation)
 	return el
 }
 
@@ -203,7 +203,7 @@ func (el *PersistentEpochList) FinalizeWriteUpToLocation(location uint64) error 
 			el.minimumLocation = location - el.maximumLocationSpan
 		}
 		el.pruneStaleEpochs()
-		el.leaseTracker.update(el.minimumLocation, location, el.maximumLocationSpan)
+		el.leaseTracker.update(el.minimumLocation, location)
 		el.locationsChangedWakeup.unblock()
 	} else if len(el.epochs) == el.synchronizingEpochs {
 		// Writes to the location-blob map may complete out of
@@ -228,7 +228,7 @@ func (el *PersistentEpochList) DiscardUpToLocation(location uint64) {
 	if el.minimumLocation < location {
 		el.minimumLocation = location
 		el.pruneStaleEpochs()
-		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation(), el.maximumLocationSpan)
+		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation())
 		el.locationsChangedWakeup.unblock()
 	}
 }
@@ -351,7 +351,7 @@ func (el *PersistentEpochList) GetIncarnation() ([]byte, []byte) {
 func (el *PersistentEpochList) DiscardLocation(location uint64) {
 	if el.leaseTracker != nil {
 		el.leaseTracker.discardLocation(location)
-		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation(), el.maximumLocationSpan)
+		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation())
 		el.locationsChangedWakeup.unblock()
 	}
 }
@@ -361,6 +361,6 @@ func (el *PersistentEpochList) DiscardLocation(location uint64) {
 func (el *PersistentEpochList) InvalidateLeases() {
 	if el.leaseTracker != nil {
 		el.leaseTracker.invalidate()
-		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation(), el.maximumLocationSpan)
+		el.leaseTracker.update(el.minimumLocation, el.getMaximumLocation())
 	}
 }
