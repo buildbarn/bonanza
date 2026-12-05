@@ -14,6 +14,7 @@ import (
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
+	model_parser "bonanza.build/pkg/model/parser"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
@@ -373,6 +374,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 
 		repoRegistrar := model_starlark.NewRepoRegistrar[TMetadata]()
 		thread.SetLocal(model_starlark.RepoRegistrarKey, repoRegistrar)
+		thread.SetLocal(model_starlark.ExistingRulesResolverKey, moduleExtensionExistingRulesResolver[TReference]{})
 
 		identifierGenerator, err := c.getReferenceEqualIdentifierGeneratorForKey(keyMessageTypeModuleExtensionRepos, key.Raw())
 		if err != nil {
@@ -473,4 +475,26 @@ var repoListSummarizer = btree.FirstKeySummarizer[model_starlark_pb.RepoView, mo
 	BuildKey: func(firstName string) protorecord.Built[model_analysis_pb.RepoListSummaryView] {
 		return (&model_analysis_pb.RepoListSummaryBuilder{}).SetFirstName(firstName).Build()
 	},
+}
+
+// moduleExtensionExistingRulesResolver is the ExistingRulesResolver
+// that is used by module extensions.
+//
+// Bazel lets native.existing_rule() and native.existing_rules() return
+// the repos that a module extension declared so far. This is a leftover
+// from WORKSPACE, where helpers like maybe() used it to declare repos
+// conditionally. As each module extension has its own namespace of
+// repos, act as if no repos have been declared.
+type moduleExtensionExistingRulesResolver[TReference any] struct{}
+
+func (moduleExtensionExistingRulesResolver[TReference]) LookupExistingRule(targetName label.TargetName) (model_core.Message[model_starlark_pb.Target_DefinitionView, TReference], error) {
+	return model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]{}, nil
+}
+
+func (moduleExtensionExistingRulesResolver[TReference]) ForEachExistingRule(yield func(targetName label.TargetName, definition model_core.Message[model_starlark_pb.Target_DefinitionView, TReference]) error) error {
+	return nil
+}
+
+func (moduleExtensionExistingRulesResolver[TReference]) GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]] {
+	return nil
 }

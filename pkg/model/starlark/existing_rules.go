@@ -19,8 +19,9 @@ import (
 
 // ExistingRulesResolverKey is the key under which an instance of
 // ExistingRulesResolver is stored in the thread local variables of a
-// Starlark thread that is expanding a finalizer. It is used by
-// native.existing_rule() and native.existing_rules().
+// Starlark thread that is expanding a finalizer or evaluating a module
+// extension. It is used by native.existing_rule() and
+// native.existing_rules().
 const ExistingRulesResolverKey = "existing_rules_resolver"
 
 // ExistingRulesResolver is used by native.existing_rule() and
@@ -46,48 +47,18 @@ type ExistingRulesResolver[TReference any] interface {
 	GetTestSuiteTestReader() model_parser.MessageObjectReader[TReference, protorecord.Repeated[model_starlark_pb.TestSuite_TestNodeView]]
 }
 
-// errExistingRulesUnavailable is returned by native.existing_rule() and
-// native.existing_rules() if they are called from a context in which
-// no existing rules can be obtained.
-var errExistingRulesUnavailable = errors.New("existing rules can only be obtained from within finalizers and module extensions")
-
-func getExistingRulesResolver[TReference any](thread *eval.Thread) ExistingRulesResolver[TReference] {
+func getExistingRulesResolver[TReference any](thread *eval.Thread) (ExistingRulesResolver[TReference], error) {
 	existingRulesResolver := thread.Local(ExistingRulesResolverKey)
 	if existingRulesResolver == nil {
-		return nil
+		return nil, errors.New("existing rules can only be obtained from within finalizers")
 	}
-	return existingRulesResolver.(ExistingRulesResolver[TReference])
-}
-
-// isEvaluatingModuleExtension returns true if the Starlark thread is
-// evaluating the implementation function of a module extension.
-//
-// Bazel permits calling native.existing_rule() and
-// native.existing_rules() from module extensions, in which case they
-// return the repos declared by the module extension so far. This is a
-// leftover from WORKSPACE, where it was used by helpers like maybe()
-// to declare repos conditionally. As module extensions have their own
-// namespace of repos, such helpers have little use for it. We
-// therefore only support these functions to the extent that they act
-// as if no repos have been declared.
-func isEvaluatingModuleExtension(thread *eval.Thread) bool {
-	return thread.Local(RepoRegistrarKey) != nil
+	return existingRulesResolver.(ExistingRulesResolver[TReference]), nil
 }
 
 func nativeExistingRule[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
-	existingRulesResolver := getExistingRulesResolver[TReference](thread)
-	if existingRulesResolver == nil {
-		if !isEvaluatingModuleExtension(thread) {
-			return nil, errExistingRulesUnavailable
-		}
-		var name string
-		if err := eval.UnpackArgs(
-			thread, b.Name(), args,
-			"name", unpack.Bind(&name, unpack.String),
-		); err != nil {
-			return nil, err
-		}
-		return eval.None, nil
+	existingRulesResolver, err := getExistingRulesResolver[TReference](thread)
+	if err != nil {
+		return nil, err
 	}
 	var name pg_label.TargetName
 	if err := eval.UnpackArgs(
@@ -115,9 +86,9 @@ func nativeExistingRule[TReference object.BasicReference, TMetadata model_core.R
 }
 
 func nativeExistingRules[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
-	existingRulesResolver := getExistingRulesResolver[TReference](thread)
-	if existingRulesResolver == nil && !isEvaluatingModuleExtension(thread) {
-		return nil, errExistingRulesUnavailable
+	existingRulesResolver, err := getExistingRulesResolver[TReference](thread)
+	if err != nil {
+		return nil, err
 	}
 	omitMacroInternals := false
 	if err := eval.UnpackArgs(
@@ -125,9 +96,6 @@ func nativeExistingRules[TReference object.BasicReference, TMetadata model_core.
 		"omit_macro_internals?", unpack.Bind(&omitMacroInternals, unpack.Bool),
 	); err != nil {
 		return nil, err
-	}
-	if existingRulesResolver == nil {
-		return eval.NewImmutableDict(thread, nil)
 	}
 	if omitMacroInternals {
 		return nil, errors.New("omitting targets declared by symbolic macros is not supported")

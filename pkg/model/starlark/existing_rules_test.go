@@ -319,28 +319,13 @@ func TestExistingRules(t *testing.T) {
 		require.EqualError(t, err, "omitting targets declared by symbolic macros is not supported")
 	})
 
-	t.Run("ModuleExtension", func(t *testing.T) {
-		// Module extensions may call these functions, but they
-		// act as if no repos have been declared.
-		thread := newThread(t, nil)
-		thread.SetLocal(model_starlark.RepoRegistrarKey, model_starlark.NewRepoRegistrar[model_core.NoopReferenceMetadata]())
-		v, err := eval.Call(thread, nativeExistingRule, eval.Args{Positional: []eval.Value{eval.String("some_repo")}})
-		require.NoError(t, err)
-		require.Equal(t, eval.None, v)
-		v, err = eval.Call(thread, nativeExistingRules, eval.Args{})
-		require.NoError(t, err)
-		n, err := v.(eval.Dict).Len(thread)
-		require.NoError(t, err)
-		require.Equal(t, 0, n)
-	})
-
 	t.Run("OutsideFinalizer", func(t *testing.T) {
 		// Existing rules can only be obtained from within
 		// finalizers.
 		thread := newThread(t, nil)
 		_, err := eval.Call(thread, nativeExistingRule, eval.Args{Positional: []eval.Value{eval.String("alias")}})
-		require.EqualError(t, err, "existing rules can only be obtained from within finalizers and module extensions")
+		require.EqualError(t, err, "existing rules can only be obtained from within finalizers")
 		_, err = eval.Call(thread, nativeExistingRules, eval.Args{})
-		require.EqualError(t, err, "existing rules can only be obtained from within finalizers and module extensions")
+		require.EqualError(t, err, "existing rules can only be obtained from within finalizers")
 	})
 }
