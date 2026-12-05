@@ -162,14 +162,18 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 		return PatchedExecTransitionValue[TMetadata]{}, fmt.Errorf("failed to resolve target platform %#v: %w", apparentTargetPlatform.String(), err)
 	}
 
-	// Determine which user defined build settings retain their
-	// value in the exec configuration. Missing dependencies are
-	// reported after invoking the exec transition, so that they are
-	// all discovered at once.
+	// Determine which build settings retain their value in the
+	// exec configuration. Missing dependencies are reported after
+	// invoking the exec transition, so that they are all discovered
+	// at once.
 	inputConfigurationReference := model_core.Nested(key, key.Message.GetInputConfigurationReference())
-	propagatingBuildSettings, errPropagating := getExecPropagatingBuildSettings(ctx, e, analysisReaders, inputConfigurationReference)
-	if errPropagating != nil && !errors.Is(errPropagating, evaluation.ErrMissingDependency) {
-		return PatchedExecTransitionValue[TMetadata]{}, errPropagating
+	missingDependencies := false
+	propagatingBuildSettings, err := getExecPropagatingBuildSettings(ctx, e, analysisReaders, inputConfigurationReference)
+	if err != nil {
+		if !errors.Is(err, evaluation.ErrMissingDependency) {
+			return PatchedExecTransitionValue[TMetadata]{}, err
+		}
+		missingDependencies = true
 	}
 
 	// Obtain the identifier of the Starlark transition that is used
@@ -213,8 +217,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 	if err != nil {
 		return PatchedExecTransitionValue[TMetadata]{}, err
 	}
-	if errPropagating != nil {
-		return PatchedExecTransitionValue[TMetadata]{}, errPropagating
+	if missingDependencies {
+		return PatchedExecTransitionValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
 
 	if l := len(outputsDict); l > 1 {
@@ -254,8 +258,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 
 	// Create new configuration to include any build settings
 	// yielded by the exec transition. All other build settings are
-	// reset to their default values, except for user defined build
-	// settings that propagate into the exec configuration.
+	// reset to their default values, except for ones that propagate
+	// into the exec configuration.
 	outputConfigurationReference, err := c.applyTransition(
 		ctx,
 		thread,
@@ -279,11 +283,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 	), nil
 }
 
-// getExecPropagatingBuildSettings returns the labels of the user defined
-// build settings (i.e., ones not belonging to
-// @bazel_tools//command_line_option) in a configuration whose values
-// need to be retained when transitioning to an exec configuration.
-// These are the ones declared with scope = "universal".
+// getExecPropagatingBuildSettings returns the labels of the build
+// settings in a configuration whose values need to be retained when
+// transitioning to an exec configuration. These are the ones declared
+// with scope = "universal".
 //
 // TODO: Build settings declared with scope = "target" should be set to
 // the value of "on_leave_scope" if provided, as opposed to being reset
@@ -298,7 +301,6 @@ func getExecPropagatingBuildSettings[TReference object.BasicReference, TMetadata
 	analysisReaders *Readers[TReference],
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 ) (map[string]struct{}, error) {
-	commandLineOptionPackage := commandLineOptionPlatformsLabel.GetCanonicalPackage()
 	propagatingBuildSettings := map[string]struct{}{}
 	missingDependencies := false
 	var errIter error
@@ -309,16 +311,6 @@ func getExecPropagatingBuildSettings[TReference object.BasicReference, TMetadata
 		&errIter,
 	) {
 		overrideLabel := override.Message.GetLabel()
-		buildSettingLabel, err := label.NewCanonicalLabel(overrideLabel)
-		if err != nil {
-			return nil, fmt.Errorf("invalid build setting label %#v: %w", overrideLabel, err)
-		}
-		if buildSettingLabel.GetCanonicalPackage() == commandLineOptionPackage {
-			// Native options are set by the exec transition
-			// itself.
-			continue
-		}
-
 		targetValue := e.GetTargetValue((&model_analysis_pb.Target_KeyBuilder{}).SetLabel(overrideLabel))
 		if !targetValue.IsSet() {
 			missingDependencies = true
