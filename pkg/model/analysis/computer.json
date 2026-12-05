@@ -385,6 +385,7 @@
             "ModuleDotBazelContents",
             "RegisteredRepoPlatform",
             "Repo",
+            "RepoEnvironment",
             "RepoPlatformHostPath",
             "RootModule",
             "StableInputRootPath",
@@ -628,6 +629,7 @@
             "ModuleWithLocalOverrideRootDirectory",
             "RegisteredRepoPlatform",
             "Repo",
+            "RepoEnvironment",
             "RepoPlatformHostPath",
             "RootModule",
             "StableInputRootPath",
@@ -643,6 +645,12 @@
             "RootModule",
             "StarlarkValueEncoders"
          ]
+      },
+      "RepoEnvironment": {
+         "dependsOn": [
+            "BuildSpecification"
+         ],
+         "isLookup": true
       },
       "RepoPlatformHostPath": {
          "dependsOn": [

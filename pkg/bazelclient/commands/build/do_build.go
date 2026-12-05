@@ -41,6 +41,7 @@ import (
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
+	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
@@ -696,6 +697,21 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 	} else {
 		buildSpecification.SetModuleRegistryUrls(protorecord.BuildRepeatedString("https://bcr.bazel.build/"))
 	}
+	repoEnvironment, err := getRepoEnvironment(commonFlags.RepoEnv, os.LookupEnv)
+	if err != nil {
+		logger.Fatal(formatted.Textf("Invalid --repo_env: %s", err))
+	}
+	repoEnvironmentVariables := make([]protorecord.Built[model_command_pb.EnvironmentVariableView], 0, len(repoEnvironment))
+	for _, name := range slices.Sorted(maps.Keys(repoEnvironment)) {
+		repoEnvironmentVariables = append(
+			repoEnvironmentVariables,
+			(&model_command_pb.EnvironmentVariableBuilder{}).
+				SetName(name).
+				SetValue(repoEnvironment[name]).
+				Build(),
+		)
+	}
+	buildSpecification.SetRepoEnvironment(protorecord.BuildRepeatedMessage(repoEnvironmentVariables...))
 	buildSpecificationPatcher := model_core.NewReferencePatcher[dag.ObjectContentsWalker]()
 
 	modules := make([]protorecord.Built[model_analysis_pb.BuildSpecification_Value_ModuleView], 0, len(moduleNames))

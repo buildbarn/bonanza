@@ -200,6 +200,11 @@ message BuildSpecification {
     // sources, and through repository_ctx.download() in PKIX, ASN.1 DER
     // form.
     bytes fetch_platform_pkix_public_key = 15;
+
+    // Environment variables to provide to module extensions and
+    // repository rules, as provided through --repo_env. Entries are
+    // sorted by name, and names MUST be unique.
+    repeated bonanza.model.command.EnvironmentVariable repo_environment = 19;
   }
 }
 
@@ -2599,6 +2604,20 @@ message RepoDefaultAttrs {
     // Default values of attributes that need to be attached to all
     // targets in this repo.
     bonanza.model.starlark.InheritableAttrs inheritable_attrs = 1;
+  }
+}
+
+message RepoEnvironment {
+  message Key {
+    option (bonanza.model.evaluation.description.key_description) = {
+      template: "Obtaining repo environment"
+    };
+  }
+
+  message Value {
+    // Environment variables to provide to module extensions and
+    // repository rules, sorted by name. Names are unique.
+    repeated bonanza.model.command.EnvironmentVariable environment_variables = 1;
   }
 }
 

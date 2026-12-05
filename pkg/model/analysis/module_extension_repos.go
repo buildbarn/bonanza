@@ -200,8 +200,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		repos = handler.repos
 	} else {
 		allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
+		repoEnvironment := e.GetRepoEnvironmentValue(&model_analysis_pb.RepoEnvironment_KeyBuilder{})
 		repoPlatform := e.GetRegisteredRepoPlatformValue(&model_analysis_pb.RegisteredRepoPlatform_KeyBuilder{})
-		if !allBuiltinsModulesNames.IsSet() || !repoPlatform.IsSet() {
+		if !allBuiltinsModulesNames.IsSet() || !repoEnvironment.IsSet() || !repoPlatform.IsSet() {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, evaluation.ErrMissingDependency
 		}
 
@@ -392,7 +393,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		}
 		defer moduleContext.release()
 
-		repositoryOS, err := newRepositoryOS[TReference, TMetadata](thread, repoPlatform.Message)
+		repositoryOS, err := newRepositoryOS[TReference, TMetadata](thread, repoPlatform.Message, repoEnvironment.Message)
 		if err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, err
 		}
