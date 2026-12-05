@@ -133,6 +133,14 @@ func newOptionTypes(t *testing.T) *protoregistry.Types {
 					TypeName: proto.String(".example.options.Description"),
 					Extendee: proto.String(".google.protobuf.MessageOptions"),
 				},
+				{
+					Name:     proto.String("field_type"),
+					Number:   proto.Int32(60002),
+					Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+					Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+					TypeName: proto.String(".bonanza.encoding.protorecord.messagetype.Type"),
+					Extendee: proto.String(".google.protobuf.FieldOptions"),
+				},
 			},
 		},
 	} {
@@ -400,6 +408,55 @@ message Container {
 		require.Equal(t, "example.v1.Leaf", typeString(formats.Get(2)))
 	})
 
+	t.Run("TypeOptions", func(t *testing.T) {
+		// Options of type
+		// bonanza.encoding.protorecord.messagetype.Type may be
+		// assigned a type expression directly, as opposed to a
+		// message literal.
+		file, err := convert(t, frontend, "example/v1/v1.pr", `package example.v1;
+
+message Tree<TLeaf> {
+  Tree<TLeaf> child = 1 [(options.field_type) = Tree<TLeaf>];
+  TLeaf leaf = 2 [(options.field_type) = TLeaf];
+}
+
+message Leaf {
+  Leaf a = 1 [(options.field_type) = Tree<Leaf>];
+  Leaf b = 2 [(options.field_type) = Leaf];
+  Leaf c = 3 [(options.field_type) = .example.v1.Leaf];
+}
+`, map[string]*schema.File{})
+		require.NoError(t, err)
+
+		tree, leaf := file.Messages[0], file.Messages[1]
+		optionType := func(field *schema.Field) protoreflect.Message {
+			require.Len(t, field.Options, 1)
+			require.Equal(t, "example.options.field_type", field.Options[0].Name)
+			return field.Options[0].Value
+		}
+
+		// Within templates, the value may refer to type
+		// parameters. As the option itself is the type
+		// expression, its location is the empty path.
+		child := optionType(tree.Fields[0])
+		require.Equal(t, "example.v1.Tree<$0>", typeString(protoreflect.ValueOfMessage(child)))
+		require.Equal(t, [][]codegen.OptionLocationStep{{}}, codegen.TypeExpressionLocations(child))
+		leafType := optionType(tree.Fields[1])
+		require.Equal(t, "$0", typeString(protoreflect.ValueOfMessage(leafType)))
+		require.Equal(t, [][]codegen.OptionLocationStep{{}}, codegen.TypeExpressionLocations(leafType))
+
+		// Outside of templates, values are concrete types.
+		for i, expected := range []string{
+			"example.v1.Tree<example.v1.Leaf>",
+			"example.v1.Leaf",
+			"example.v1.Leaf",
+		} {
+			value := optionType(leaf.Fields[i])
+			require.Equal(t, expected, typeString(protoreflect.ValueOfMessage(value)))
+			require.Empty(t, codegen.TypeExpressionLocations(value))
+		}
+	})
+
 	t.Run("ParameterizedAliases", func(t *testing.T) {
 		file, err := convert(t, frontend, "example/v1/v1.pr", `package example.v1;
 
@@ -622,6 +679,18 @@ message Bar {
 			"OptionOnWrongDeclaration": {
 				"package example.v1;\nmessage Foo { option (options.field_description) = {}; }",
 				"example/v1/v1.pr:2:22: option example.options.field_description extends google.protobuf.FieldOptions, while it is set on a declaration that requires an extension of google.protobuf.MessageOptions",
+			},
+			"TypeAssignedToNonTypeOption": {
+				"package example.v1;\nmessage Foo { string a = 1 [(options.field_description) = Foo]; }",
+				"example/v1/v1.pr:2:59: value of option example.options.field_description must be a message literal",
+			},
+			"IntegerAssignedToTypeOption": {
+				"package example.v1;\nmessage Foo { string a = 1 [(options.field_type) = 5]; }",
+				"example/v1/v1.pr:2:52: value of option example.options.field_type must be a type or a message literal",
+			},
+			"UnknownTypeAssignedToTypeOption": {
+				"package example.v1;\nmessage Foo { string a = 1 [(options.field_type) = Bar<Foo>]; }",
+				"example/v1/v1.pr:2:52: unknown type Bar",
 			},
 			"InvalidOptionValue": {
 				"package example.v1;\nmessage Foo { option (options.message_description) = { foo: 1 }; }",

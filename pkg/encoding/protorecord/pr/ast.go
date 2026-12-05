@@ -239,6 +239,11 @@ const (
 	// ValueKindMessage is a message in text format, enclosed in
 	// braces.
 	ValueKindMessage
+	// ValueKindType is a type expression that is not a plain
+	// identifier, such as a qualified name of a message, or an
+	// instance of a template. It can be assigned to options of type
+	// bonanza.encoding.protorecord.messagetype.Type.
+	ValueKindType
 )
 
 // Value assigned to an option.
@@ -247,6 +252,9 @@ type Value struct {
 	Kind     ValueKind
 	// For identifiers, the identifier. For strings, the unquoted
 	// string. For integers, the literal as written. For messages,
-	// the text format contents between the braces.
+	// the text format contents between the braces. For types, the
+	// type expression as written.
 	Text string
+	// For types, the parsed type expression.
+	Type TypeReference
 }

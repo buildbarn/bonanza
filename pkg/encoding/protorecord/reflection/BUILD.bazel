@@ -28,6 +28,7 @@ go_test(
         "//pkg/encoding/protorecord/codegen",
         "//pkg/encoding/protorecord/protorecordtest",
         "//pkg/encoding/protorecord/wellknown",
+        "//pkg/proto/encoding/protorecord/messagetype",
         "//pkg/proto/encoding/protorecord/testmessages",
         "//pkg/proto/encoding/protorecord/testtemplates",
         "//pkg/proto/model/analysis",

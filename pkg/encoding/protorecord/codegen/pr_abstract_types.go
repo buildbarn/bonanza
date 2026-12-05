@@ -128,7 +128,15 @@ func newAbstractMessageDescriptor(descriptor protoreflect.MessageDescriptor) (pr
 // bonanza.encoding.protorecord.messagetype.Type contained in the value
 // of an option set on a template, which refer to type parameters.
 // These need to be replaced when instances of templates are expanded.
+// If the option itself is of type Type, its location is the empty
+// path.
 func TypeExpressionLocations(value protoreflect.Message) [][]OptionLocationStep {
+	if value.Descriptor().FullName() == typeMessageName {
+		if typeRefersToTypeParameters(value) {
+			return [][]OptionLocationStep{{}}
+		}
+		return nil
+	}
 	var locations [][]OptionLocationStep
 	var walk func(m protoreflect.Message, prefix []OptionLocationStep)
 	walk = func(m protoreflect.Message, prefix []OptionLocationStep) {

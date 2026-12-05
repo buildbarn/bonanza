@@ -898,7 +898,7 @@ func (c *prFileConverter) resolveExtension(scope string, option *pr.Option, exte
 }
 
 // parseOptionValue parses the value of a custom option, whose type
-// must be a message. Fields of type
+// must be a message. Options and fields of type
 // bonanza.encoding.protorecord.messagetype.Type
 // may be assigned type expressions, which are resolved in the same way
 // as the types of fields of the provided message. If the message is a
@@ -910,7 +910,17 @@ func (c *prFileConverter) parseOptionValue(message *schema.Message, option *pr.O
 	if descriptor.Kind() != protoreflect.MessageKind || descriptor.IsList() {
 		return nil, option.Position.Errorf("option %s is not a singular message, which is not supported", descriptor.FullName())
 	}
-	if option.Value.Kind != pr.ValueKindMessage {
+	isType := descriptor.Message().FullName() == typeMessageName
+	switch option.Value.Kind {
+	case pr.ValueKindMessage:
+	case pr.ValueKindIdentifier, pr.ValueKindType:
+		if !isType {
+			return nil, option.Value.Position.Errorf("value of option %s must be a message literal", descriptor.FullName())
+		}
+	default:
+		if isType {
+			return nil, option.Value.Position.Errorf("value of option %s must be a type or a message literal", descriptor.FullName())
+		}
 		return nil, option.Value.Position.Errorf("value of option %s must be a message literal", descriptor.FullName())
 	}
 	// Within templates, type expressions may refer to type
@@ -922,6 +932,25 @@ func (c *prFileConverter) parseOptionValue(message *schema.Message, option *pr.O
 		if messageDescriptor, err = c.frontend.abstractDescriptors.get(messageDescriptor); err != nil {
 			return nil, option.Position.Errorf("%s", err)
 		}
+	}
+
+	// Options of type Type may be assigned a type expression
+	// directly, as opposed to a message literal.
+	if option.Value.Kind != pr.ValueKindMessage {
+		reference := option.Value.Type
+		if option.Value.Kind == pr.ValueKindIdentifier {
+			reference = pr.TypeReference{Position: option.Value.Position, Name: option.Value.Text}
+		}
+		resolved, err := c.resolveMessageType(context, reference)
+		if err != nil {
+			return nil, err
+		}
+		c.optionTypes[message] = append(c.optionTypes[message], resolved)
+		value := dynamicpb.NewMessage(messageDescriptor)
+		if err := prototext.Unmarshal([]byte(strings.TrimSuffix(strings.TrimPrefix(typeLiteral(resolved), "{"), "}")), value); err != nil {
+			return nil, option.Value.Position.Errorf("invalid value of option %s: %s", descriptor.FullName(), err)
+		}
+		return value, nil
 	}
 
 	// Errors that occur while resolving type expressions are

@@ -770,9 +770,21 @@ func (p *parser) parseValue() (Value, error) {
 	case p.current.kind == tokenString:
 		value.Kind = ValueKindString
 		value.Text = p.current.text
-	case p.current.kind == tokenIdentifier:
-		value.Kind = ValueKindIdentifier
-		value.Text = p.current.text
+	case p.current.kind == tokenIdentifier || p.is("."):
+		// Identifiers may be the start of a type expression.
+		reference, err := p.parseTypeReference()
+		if err != nil {
+			return Value{}, err
+		}
+		if reference.IsPlainName() && !strings.Contains(reference.Name, ".") {
+			value.Kind = ValueKindIdentifier
+			value.Text = reference.Name
+		} else {
+			value.Kind = ValueKindType
+			value.Text = reference.String()
+			value.Type = reference
+		}
+		return value, nil
 	case p.current.kind == tokenInteger || p.is("-"):
 		number, err := p.parseInteger(true)
 		if err != nil {

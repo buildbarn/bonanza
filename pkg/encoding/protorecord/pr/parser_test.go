@@ -28,7 +28,7 @@ message Outer {
 
   oneof level {
     google.protobuf.Empty empty = 4;
-    .example.v1.Outer.Inner inner = 5 [(core.object_format) = { raw: {} }, (foo) = 7];
+    .example.v1.Outer.Inner inner = 5 [(core.object_type) = list.List<Outer>.Element, (foo) = 7];
   }
 
   message Inner {}
@@ -79,7 +79,14 @@ enum TopLevel {
 		require.Len(t, level.Fields, 2)
 		require.Equal(t, ".example.v1.Outer.Inner", level.Fields[1].Type.Name)
 		require.Len(t, level.Fields[1].Options, 2)
-		require.Equal(t, " raw: {} ", level.Fields[1].Options[0].Value.Text)
+		// Values of options may be type expressions.
+		objectType := level.Fields[1].Options[0].Value
+		require.Equal(t, pr.ValueKindType, objectType.Kind)
+		require.Equal(t, "list.List<Outer>.Element", objectType.Text)
+		require.Equal(t, "list.List", objectType.Type.Name)
+		require.Len(t, objectType.Type.Arguments, 1)
+		require.Equal(t, "Outer", objectType.Type.Arguments[0].Name)
+		require.Equal(t, "Element", objectType.Type.Suffix)
 		require.Equal(t, pr.ValueKindInteger, level.Fields[1].Options[1].Value.Kind)
 
 		kind := outer.Elements[6].(*pr.Enum)
@@ -167,8 +174,8 @@ message Outer {
 
 // Options of fields.
 extend google.protobuf.FieldOptions {
-  // The format of the field.
-  format.Format object_format = 66941;
+  // The type of the referenced object.
+  bonanza.encoding.protorecord.messagetype.Type object_type = 66941;
 }
 `))
 		require.NoError(t, err)
@@ -178,9 +185,9 @@ extend google.protobuf.FieldOptions {
 		require.Equal(t, []string{" Options of fields."}, extend.Doc)
 		require.Equal(t, "google.protobuf.FieldOptions", extend.Extendee.String())
 		require.Len(t, extend.Fields, 1)
-		require.Equal(t, "object_format", extend.Fields[0].Name)
+		require.Equal(t, "object_type", extend.Fields[0].Name)
 		require.Equal(t, int64(66941), extend.Fields[0].Number)
-		require.Equal(t, []string{" The format of the field."}, extend.Fields[0].Doc)
+		require.Equal(t, []string{" The type of the referenced object."}, extend.Fields[0].Doc)
 	})
 
 	t.Run("Errors", func(t *testing.T) {

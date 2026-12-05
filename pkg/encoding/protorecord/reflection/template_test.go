@@ -6,9 +6,9 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/codegen"
 	"bonanza.build/pkg/encoding/protorecord/reflection"
+	messagetype_pb "bonanza.build/pkg/proto/encoding/protorecord/messagetype"
 	testmessages_pb "bonanza.build/pkg/proto/encoding/protorecord/testmessages"
 	testtemplates_pb "bonanza.build/pkg/proto/encoding/protorecord/testtemplates"
-	model_format_pb "bonanza.build/pkg/proto/model/format"
 
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/stretchr/testify/require"
@@ -132,14 +132,13 @@ func TestTemplateExpansion(t *testing.T) {
 
 func TestTemplateOptionExpansion(t *testing.T) {
 	// A template having a field with an option holding a
-	// bonanza.model.format.Format, whose proto field refers to the
-	// type parameter. The type parameter is referred to by index,
-	// which is zero, meaning its payload is empty.
+	// bonanza.encoding.protorecord.messagetype.Type, which refers
+	// to the type parameter. As the option itself is the type
+	// expression, its location is the empty path. The type
+	// parameter is referred to by index, which is zero, meaning its
+	// payload is empty.
 	typeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(3), []int{0}, []protorecord.FieldLayout{protorecord.FieldLayoutValueWithoutLinks}, func(dst []byte, _ int) []byte {
 		return dst
-	})
-	formatWithTypeParameter := protorecord.AppendRecord(nil, protorecord.RecordFieldBit(2), []int{len(typeParameter)}, []protorecord.FieldLayout{protorecord.FieldLayoutValueWithoutLinks}, func(dst []byte, _ int) []byte {
-		return append(dst, typeParameter...)
 	})
 	data, _, err := codegen.MarshalFileDescriptor(&codegen.FileDescriptorData{
 		Package: "example",
@@ -152,11 +151,9 @@ func TestTemplateOptionExpansion(t *testing.T) {
 				Kind:            protoreflect.MessageKind,
 				IsTypeParameter: true,
 				Options: []codegen.OptionData{{
-					Name:  "example.format",
-					Value: formatWithTypeParameter,
-					TypeExpressions: [][]codegen.OptionLocationStep{{
-						{Number: 2, Index: 0},
-					}},
+					Name:            "example.type",
+					Value:           typeParameter,
+					TypeExpressions: [][]codegen.OptionLocationStep{{}},
 				}},
 			}},
 		}},
@@ -173,7 +170,7 @@ func TestTemplateOptionExpansion(t *testing.T) {
 
 	// The type parameter contained in the value of the option
 	// should be replaced by the type of the type argument.
-	format, ok := reflection.NewOption[model_format_pb.FormatView]("example.format").GetFromField(value)
+	optionType, ok := reflection.NewOption[messagetype_pb.TypeView]("example.type").GetFromField(value)
 	require.True(t, ok)
-	require.Equal(t, util.Must(protorecord.Marshal(testmessages_pb.ScalarsView{}.Type())), format.GetProto().Raw())
+	require.Equal(t, util.Must(protorecord.Marshal(testmessages_pb.ScalarsView{}.Type())), optionType.Raw())
 }
