@@ -119,7 +119,7 @@ func NewPersistentEpochList(
 		el.synchronizedEpochs++
 	}
 
-	el.leaseTracker = newLeaseTracker(leaseTracking, persistentState.GetLeaseTracking(), maximumLocation)
+	el.leaseTracker = newLeaseTracker(leaseTracking, persistentState.GetLeaseTracking(), maximumLocation, maximumLocationSpan)
 	el.pruneStaleEpochs()
 	el.leaseTracker.update(el.minimumLocation, maximumLocation)
 	return el

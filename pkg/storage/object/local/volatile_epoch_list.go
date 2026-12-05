@@ -26,7 +26,7 @@ func (el *volatileEpochList) reinitialize() {
 	// All data is lost. Start with an empty timeline, and raise
 	// the watermark to the current time.
 	if el.leaseTracker == nil {
-		el.leaseTracker = newLeaseTracker(el.leaseTracking, nil, 0)
+		el.leaseTracker = newLeaseTracker(el.leaseTracking, nil, 0, el.maximumLocationSpan)
 	} else {
 		el.leaseTracker.reset()
 		el.leaseTracker.record(0)

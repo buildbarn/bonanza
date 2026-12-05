@@ -56,6 +56,10 @@ type leaseTracker struct {
 	watermarkLookahead      time.Duration
 	getLastIncarnationsHash func() []byte
 
+	// Data is overwritten once the maximum location exceeds it by
+	// this amount.
+	maximumLocationSpan uint64
+
 	// The incarnation of the store, and the last incarnations hash
 	// that was persisted alongside it.
 	incarnation          []byte
@@ -72,7 +76,7 @@ type leaseTracker struct {
 // though leases of such data may have been handed out. The watermark is
 // then raised to the current time to invalidate them, and a new
 // incarnation is generated.
-func newLeaseTracker(configuration *LeaseTrackingConfiguration, state *pb.LeaseTrackingState, maximumLocation uint64) *leaseTracker {
+func newLeaseTracker(configuration *LeaseTrackingConfiguration, state *pb.LeaseTrackingState, maximumLocation, maximumLocationSpan uint64) *leaseTracker {
 	if configuration == nil {
 		return nil
 	}
@@ -80,6 +84,7 @@ func newLeaseTracker(configuration *LeaseTrackingConfiguration, state *pb.LeaseT
 		clock:                   configuration.Clock,
 		watermarkLookahead:      configuration.WatermarkLookahead,
 		getLastIncarnationsHash: configuration.GetLastIncarnationsHash,
+		maximumLocationSpan:     maximumLocationSpan,
 		incarnation:             state.GetIncarnation(),
 		lastIncarnationsHash:    state.GetLastIncarnationsHash(),
 		locationTimeline: newLocationTimelineFromPersistentState(
@@ -122,10 +127,14 @@ func (lt *leaseTracker) update(minimumLocation, maximumLocation uint64) {
 	if lt != nil {
 		now := lt.clock.Now()
 		lt.locationTimeline.prune(minimumLocation)
-		lt.watermark = lt.locationTimeline.getWatermark(
-			minimumLocation+lt.locationTimeline.getLookaheadBytes(maximumLocation, lt.watermarkLookahead, now),
-			now,
-		)
+		// Account for the data that gets overwritten during the
+		// lookahead.
+		overwrittenLocation := minimumLocation
+		futureMaximumLocation := maximumLocation + lt.locationTimeline.getLookaheadBytes(maximumLocation, lt.watermarkLookahead, now)
+		if futureMaximumLocation > minimumLocation+lt.maximumLocationSpan {
+			overwrittenLocation = futureMaximumLocation - lt.maximumLocationSpan
+		}
+		lt.watermark = lt.locationTimeline.getWatermark(overwrittenLocation, now)
 	}
 }
 
