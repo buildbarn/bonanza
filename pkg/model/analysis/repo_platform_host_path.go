@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	go_path "path"
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -189,6 +190,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 				directoryEntriesReader: directoryReaders.DirectoryEntries,
 			},
 			virtualRootScopeWalkerFactory: virtualRootScopeWalkerFactory,
+			rootPath:                      key.GetAbsolutePath(),
 		}
 		if err := sr.relativizeSymlinksRecursively(
 			util.NewNonEmptyStack(&rootDirectory),
@@ -321,6 +323,28 @@ type changeTrackingDirectorySymlinksRelativizer[TReference object.BasicReference
 	environment                   RepoPlatformHostPathValueGetter[TReference]
 	directoryLoadOptions          *changeTrackingDirectoryLoadOptions[TReference]
 	virtualRootScopeWalkerFactory *path.VirtualRootScopeWalkerFactory
+
+	// Absolute path of the root directory on the host. It must be
+	// equal to the root path of virtualRootScopeWalkerFactory.
+	rootPath string
+}
+
+// getSymlinkHostPath returns the absolute path on the host of the
+// target of a symlink contained in directory dPath, relative to root
+// directory rootPath. "." and ".." components are removed lexically.
+//
+// TODO: This differs from how the kernel resolves ".." components if
+// the path contains symlinks to directories.
+func getSymlinkHostPath(rootPath string, dPath *path.Trace, target path.Parser) (path.Parser, error) {
+	targetBuilder, scopeWalker := path.EmptyBuilder.Join(path.VoidScopeWalker)
+	if err := path.Resolve(target, scopeWalker); err != nil {
+		return nil, err
+	}
+	targetPath := targetBuilder.GetUNIXString()
+	if !go_path.IsAbs(targetPath) {
+		targetPath = go_path.Join(rootPath, dPath.GetUNIXString(), targetPath)
+	}
+	return path.UNIXFormat.NewParser(go_path.Clean(targetPath)), nil
 }
 
 func (sr *changeTrackingDirectorySymlinksRelativizer[TReference, TMetadata]) relativizeSymlinksRecursively(dStack util.NonEmptyStack[*changeTrackingDirectory[TReference, TMetadata]], dPath *path.Trace, maximumEscapementLevels uint32) error {
@@ -342,14 +366,20 @@ func (sr *changeTrackingDirectorySymlinksRelativizer[TReference, TMetadata]) rel
 		}
 		if levels := escapementCounter.GetLevels(); levels == nil || *levels > maximumEscapementLevels {
 			// Target of this symlink is absolute or has too
-			// many ".." components.
+			// many ".." components. Resolve it as an absolute
+			// path, so that targets ascending above the root
+			// directory are captured from the host.
+			hostPath, err := getSymlinkHostPath(sr.rootPath, dPath, target)
+			if err != nil {
+				return fmt.Errorf("failed to resolve symlink %#v: %w", dPath.Append(name).GetUNIXString(), err)
+			}
 			r := changeTrackingDirectoryNormalizingPathResolver[TReference, TMetadata]{
 				loadOptions: sr.directoryLoadOptions,
 				directories: dStack.Copy(),
 				components:  append([]path.Component(nil), dPath.ToList()...),
 			}
 			normalizedPath, scopeWalker := path.EmptyBuilder.Join(sr.virtualRootScopeWalkerFactory.New(&r))
-			if err := path.Resolve(target, scopeWalker); err != nil {
+			if err := path.Resolve(hostPath, scopeWalker); err != nil {
 				return fmt.Errorf("failed to resolve symlink %#v: %w", dPath.Append(name).GetUNIXString(), err)
 			}
 			if r.gotScope {
