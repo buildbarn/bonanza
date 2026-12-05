@@ -59,6 +59,7 @@ func TestChangeTrackingDirectorySymlinksRelativizer(t *testing.T) {
 	lib := &testChangeTrackingDirectory{}
 	lib.setSymlinkSimple(newTestComponent("security"), path.UNIXFormat.NewParser("/etc/java-21-openjdk/security"))
 	lib.setSymlinkSimple(newTestComponent("release"), path.UNIXFormat.NewParser("/usr/lib/jvm/java-21-openjdk-amd64/release"))
+	lib.setSymlinkSimple(newTestComponent("libatk-wrapper.so"), path.UNIXFormat.NewParser("../../../x86_64-linux-gnu/jni/libatk-wrapper.so"))
 	root.setDirectorySimple(newTestComponent("lib"), lib)
 
 	sr := changeTrackingDirectorySymlinksRelativizer[model_core.CreatedObjectTree, model_core.CreatedObjectTree]{
@@ -66,6 +67,9 @@ func TestChangeTrackingDirectorySymlinksRelativizer(t *testing.T) {
 		environment: fakeRepoPlatformHostPathValueGetter{
 			"/usr/share/doc/openjdk-21-jre-headless": model_core.NewMessage(model_core.MustBuildView[model_analysis_pb.RepoPlatformHostPath_ValueView](capturedFile.Message), capturedFile.OutgoingReferences),
 			"/etc/java-21-openjdk/security":          model_core.NewMessage(model_core.MustBuildView[model_analysis_pb.RepoPlatformHostPath_ValueView](capturedFile.Message), capturedFile.OutgoingReferences),
+			"/usr/lib/x86_64-linux-gnu/jni/libatk-wrapper.so": model_core.NewSimpleMessage[model_core.CreatedObjectTree](
+				model_core.MustBuildView[model_analysis_pb.RepoPlatformHostPath_ValueView](&model_analysis_pb.RepoPlatformHostPath_ValueBuilder{}),
+			),
 		},
 		directoryLoadOptions:          &changeTrackingDirectoryLoadOptions[model_core.CreatedObjectTree]{},
 		virtualRootScopeWalkerFactory: util.Must(path.NewVirtualRootScopeWalkerFactory(path.UNIXFormat.NewParser(rootPath), nil)),
@@ -79,6 +83,11 @@ func TestChangeTrackingDirectorySymlinksRelativizer(t *testing.T) {
 	require.NotContains(t, root.symlinks, newTestComponent("docs"))
 	require.Contains(t, lib.files, newTestComponent("security"))
 	require.NotContains(t, lib.symlinks, newTestComponent("security"))
+
+	// Symlinks pointing to host paths that do not exist are
+	// removed.
+	require.NotContains(t, lib.symlinks, newTestComponent("libatk-wrapper.so"))
+	require.NotContains(t, lib.files, newTestComponent("libatk-wrapper.so"))
 
 	// Symlinks pointing into the root directory are made relative.
 	require.Equal(t, "RELEASE", getTestSymlinkTarget(t, root, "release"))

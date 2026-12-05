@@ -62,7 +62,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	}
 
 	// Request that the worker captures a given path by copying it
-	// into its input root directory, using "cp -RH".
+	// into its input root directory, using "cp -RH". Paths that do
+	// not exist yield no output, as opposed to failing.
 	const capturedFilename = "captured"
 	outputPathPattern, err := model_command.PrependDirectoryToPathPattern(
 		ctx,
@@ -83,7 +84,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
 		model_core.Nested(directoryCreationParametersMessage, directoryCreationParametersMessage.Message.GetDirectoryCreationParameters()),
 		model_core.Nested(fileCreationParametersMessage, fileCreationParametersMessage.Message.GetFileCreationParameters()),
-		newPlainArgumentList[TMetadata]("cp", "-RH", key.GetAbsolutePath(), capturedFilename),
+		newPlainArgumentList[TMetadata](
+			"sh", "-c", `if [ -e "$1" ]; then exec cp -RH "$1" "$2"; fi`,
+			"sh", key.GetAbsolutePath(), capturedFilename,
+		),
 		environmentVariableList,
 		outputPathPattern,
 	)
@@ -167,7 +171,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, fmt.Errorf("failed to look up captured path in output root: %w", err)
 	}
 	if !capturedNode.IsSet() {
-		return PatchedRepoPlatformHostPathValue[TMetadata]{}, errors.New("action did not capture host path")
+		// The path does not exist.
+		return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.RepoPlatformHostPath_ValueBuilder{}), nil
 	}
 	if capturedNode.Message.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_Directory_case {
 		// The captured path is a directory. Check whether it
@@ -433,6 +438,9 @@ func (sr *changeTrackingDirectorySymlinksRelativizer[TReference, TMetadata]) rel
 
 				delete(d.symlinks, name)
 				switch replacement.Message.WhichCapturedPath() {
+				case model_analysis_pb.RepoPlatformHostPath_Value_CapturedPath_not_set_case:
+					// The symlink is dangling. Leave it
+					// removed.
 				case model_analysis_pb.RepoPlatformHostPath_Value_File_case:
 					f, err := newChangeTrackingFileFromFileProperties[TReference, TMetadata](model_core.Nested(replacement, replacement.Message.GetFile()))
 					if err != nil {
