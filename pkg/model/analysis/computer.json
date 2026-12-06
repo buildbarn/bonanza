@@ -648,9 +648,9 @@
       },
       "RepoEnvironment": {
          "dependsOn": [
-            "BuildSpecification",
-            "RegisteredRepoPlatform"
-         ]
+            "BuildSpecification"
+         ],
+         "isLookup": true
       },
       "RepoPlatformHostPath": {
          "dependsOn": [
