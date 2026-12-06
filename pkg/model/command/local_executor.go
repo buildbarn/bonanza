@@ -35,6 +35,7 @@ import (
 	"github.com/buildbarn/bb-remote-execution/pkg/filesystem/pool"
 	"github.com/buildbarn/bb-remote-execution/pkg/filesystem/virtual"
 	runner_pb "github.com/buildbarn/bb-remote-execution/pkg/proto/runner"
+	re_runner "github.com/buildbarn/bb-remote-execution/pkg/runner"
 	"github.com/buildbarn/bb-storage/pkg/clock"
 	"github.com/buildbarn/bb-storage/pkg/filesystem"
 	"github.com/buildbarn/bb-storage/pkg/filesystem/path"
@@ -45,6 +46,7 @@ import (
 	"golang.org/x/sync/semaphore"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 // Filenames of objects to be created inside the build directory.
@@ -113,7 +115,7 @@ type localExecutor struct {
 	clock                               clock.Clock
 	uuidGenerator                       util.UUIDGenerator
 	maximumWritableFileUploadDelay      time.Duration
-	environmentVariables                map[string]string
+	environmentVariables                map[string]*runner_pb.StringTemplate
 	defaultAttributesSetter             virtual.DefaultAttributesSetter
 	readinessCheckingDirectory          virtual.Directory
 	maximumExecutionTimeoutCompensation time.Duration
@@ -147,7 +149,7 @@ func NewLocalExecutor(
 	workerID map[string]string,
 	binaryEncoderFactory model_encoding.BinaryEncoderFactory,
 ) remoteworker.Executor[*model_executewithstorage.NamespacedAction, *model_core.Decodable[object.LocalReference], *model_core.Decodable[object.LocalReference]] {
-	return &localExecutor{
+	e := &localExecutor{
 		objectDownloader:               objectDownloader,
 		objectStoreSemaphore:           objectStoreSemaphore,
 		parsedObjectPool:               parsedObjectPool,
@@ -163,7 +165,7 @@ func NewLocalExecutor(
 		clock:                          clock,
 		uuidGenerator:                  uuidGenerator,
 		maximumWritableFileUploadDelay: maximumWritableFileUploadDelay,
-		environmentVariables:           environmentVariables,
+		environmentVariables:           make(map[string]*runner_pb.StringTemplate, len(environmentVariables)),
 		defaultAttributesSetter:        defaultAttributesSetter,
 		readinessCheckingDirectory: handleAllocator.New().AsStatelessDirectory(
 			virtual.NewStaticDirectory(
@@ -175,6 +177,10 @@ func NewLocalExecutor(
 		workerID:                            workerID,
 		binaryEncoderFactory:                binaryEncoderFactory,
 	}
+	for name, value := range environmentVariables {
+		e.environmentVariables[name] = re_runner.NewPlainStringTemplate(value)
+	}
+	return e
 }
 
 func (e *localExecutor) CheckReadiness(ctx context.Context) error {
@@ -306,6 +312,25 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			return result
 		}
 
+		// If the command requires a stable input root path, we
+		// should attach the build directory name under a fixed
+		// name. We ideally don't want to do this, because it
+		// limits prevents any form of parallelism.
+		var buildDirectoryUUID uuid.UUID
+		if u := command.Message.GetStableInputRootPathUuid(); u != "" {
+			buildDirectoryUUID, err = uuid.Parse(u)
+			if err != nil {
+				setStatus(status.Convert(util.StatusWrap(err, "Invalid stable input root path UUID")))
+				return result
+			}
+		} else {
+			buildDirectoryUUID = util.Must(e.uuidGenerator())
+		}
+
+		buildDirectoryName := path.MustNewComponent(buildDirectoryUUID.String())
+		buildDirectoryPath := (*path.Trace)(nil).Append(buildDirectoryName)
+		inputRootDirectory := buildDirectoryPath.Append(inputRootDirectoryComponent).GetUNIXString()
+
 		// Convert arguments and environment variables stored in B-trees
 		// backed by storage to plain lists, so that they can be sent to
 		// the runner.
@@ -314,7 +339,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			setStatus(status.Convert(util.StatusWrap(err, "Failed to read arguments")))
 			return result
 		}
-		var arguments []string
+		var arguments []*runner_pb.StringTemplate
 		var errIter error
 		for argument := range btree.AllLeaves(
 			ctx,
@@ -328,7 +353,12 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			argumentsRoot,
 			&errIter,
 		) {
-			arguments = append(arguments, argument.Message.GetValue())
+			runnerArgument, err := newRunnerStringTemplate(argument.Message, inputRootDirectory)
+			if err != nil {
+				setStatus(status.Convert(util.StatusWrapf(err, "Invalid argument at index %d", len(arguments))))
+				return result
+			}
+			arguments = append(arguments, runnerArgument)
 		}
 		if errIter != nil {
 			setStatus(status.Convert(util.StatusWrap(errIter, "Failed to iterate arguments")))
@@ -353,10 +383,16 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			environmentVariablesRoot,
 			&errIter,
 		) {
-			if environmentVariables == nil {
-				environmentVariables = map[string]string{}
+			name := environmentVariable.Message.GetName()
+			value, err := newRunnerStringTemplate(environmentVariable.Message.GetValue(), inputRootDirectory)
+			if err != nil {
+				setStatus(status.Convert(util.StatusWrapf(err, "Invalid value of environment variable %#v", name)))
+				return result
 			}
-			environmentVariables[environmentVariable.Message.GetName()] = environmentVariable.Message.GetValue()
+			if environmentVariables == nil {
+				environmentVariables = map[string]*runner_pb.StringTemplate{}
+			}
+			environmentVariables[name] = value
 		}
 		if errIter != nil {
 			setStatus(status.Convert(util.StatusWrap(errIter, "Failed to iterate environment variables")))
@@ -501,22 +537,6 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			return result
 		}
 
-		// If the command requires a stable input root path, we
-		// should attach the build directory name under a fixed
-		// name. We ideally don't want to do this, because it
-		// limits prevents any form of parallelism.
-		var buildDirectoryUUID uuid.UUID
-		if u := command.Message.GetStableInputRootPathUuid(); u != "" {
-			buildDirectoryUUID, err = uuid.Parse(u)
-			if err != nil {
-				setStatus(status.Convert(util.StatusWrap(err, "Invalid stable input root path UUID")))
-				return result
-			}
-		} else {
-			buildDirectoryUUID = util.Must(e.uuidGenerator())
-		}
-
-		buildDirectoryName := path.MustNewComponent(buildDirectoryUUID.String())
 		if err := e.topLevelDirectory.AddChild(ctx, buildDirectoryName, virtual.DirectoryChild{}.FromDirectory(buildDirectory)); err != nil {
 			setStatus(status.Convert(util.StatusWrap(err, "Failed to attach build directory")))
 			return result
@@ -535,7 +555,6 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 		// error are written into the server logs directory, so
 		// that they are captured together with any other logs
 		// the runner chooses to write.
-		buildDirectoryPath := (*path.Trace)(nil).Append(buildDirectoryName)
 		serverLogsDirectoryPath := buildDirectoryPath.Append(serverLogsDirectoryComponent)
 		ctxWithTimeout, cancelTimeout := suspendableClock.NewContextWithTimeout(ctxWithIOError, executionTimeout)
 		runResponse, runErr := e.runner.Run(ctxWithTimeout, &runner_pb.RunRequest{
@@ -544,7 +563,7 @@ func (e *localExecutor) Execute(ctx context.Context, action *model_executewithst
 			WorkingDirectory:     command.Message.GetWorkingDirectory(),
 			StdoutPath:           serverLogsDirectoryPath.Append(stdoutComponent).GetUNIXString(),
 			StderrPath:           serverLogsDirectoryPath.Append(stderrComponent).GetUNIXString(),
-			InputRootDirectory:   buildDirectoryPath.Append(inputRootDirectoryComponent).GetUNIXString(),
+			InputRootDirectory:   inputRootDirectory,
 			TemporaryDirectory:   buildDirectoryPath.Append(temporaryDirectoryComponent).GetUNIXString(),
 			ServerLogsDirectory:  serverLogsDirectoryPath.GetUNIXString(),
 		})
@@ -961,3 +980,25 @@ func (f *prepopulatedCapturableFile) CreateFileMerkleTree(ctx context.Context) (
 }
 
 func (prepopulatedCapturableFile) Discard() {}
+
+// newRunnerStringTemplate converts a StringTemplate contained in a
+// Command to one that can be sent to the runner. The runner only
+// provides the absolute path of the build directory, so the absolute
+// path of the input root directory is expressed relative to it.
+func newRunnerStringTemplate(template model_command_pb.StringTemplateView, inputRootDirectory string) (*runner_pb.StringTemplate, error) {
+	runnerTemplate := &runner_pb.StringTemplate{Prefix: template.GetPrefix()}
+	for index, part := range template.GetParts().All() {
+		switch part.WhichDirective() {
+		case model_command_pb.StringTemplate_Part_InputRootAbsolutePath_case:
+			runnerTemplate.Parts = append(runnerTemplate.Parts, &runner_pb.StringTemplate_Part{
+				Directive: &runner_pb.StringTemplate_Part_BuildDirectoryAbsolutePath{
+					BuildDirectoryAbsolutePath: &emptypb.Empty{},
+				},
+				Suffix: "/" + inputRootDirectory + part.GetSuffix(),
+			})
+		default:
+			return nil, status.Errorf(codes.InvalidArgument, "Part at index %d does not contain a known directive", index)
+		}
+	}
+	return runnerTemplate, nil
+}

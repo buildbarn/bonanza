@@ -420,6 +420,20 @@ func TestNewPackagesQuery(t *testing.T) {
 	require.Equal(t, "let v0 = @@a+//x in packages($v0 + deps($v0))", newPackagesQuery("@@a+//x + deps(@@a+//x)"))
 }
 
+func TestNewTestsQuery(t *testing.T) {
+	newTestsQuery := func(query string) string {
+		q := label.NewTestsQuery(util.Must(label.NewQuery(query, label.NewCanonicalTargetPattern)))
+
+		// The resulting query should be in normal form.
+		s := label.QueryToString(q)
+		require.Equal(t, util.Must(label.NewQuery(s, label.NewCanonicalTargetPattern)), q)
+		return s
+	}
+
+	require.Equal(t, "tests(@@a+//x/...)", newTestsQuery("@@a+//x/..."))
+	require.Equal(t, "tests(@@a+//x/... - @@a+//x/y/...)", newTestsQuery("@@a+//x/... - @@a+//x/y/..."))
+}
+
 func TestReplaceQuerySets(t *testing.T) {
 	replace := func(query string, replacements map[string]string) string {
 		q, err := label.ReplaceQuerySets(

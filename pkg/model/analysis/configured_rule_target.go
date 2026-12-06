@@ -1109,7 +1109,8 @@ func (c *baseComputer[TReference, TMetadata]) computeRuleTargetValue(
 	if err != nil {
 		return PatchedConfiguredTargetValue[TMetadata]{}, err
 	}
-	return c.encodeRuleTargetValue(ctx, e, thread, analysisEncoders, valueEncodingOptionsFactory, emptyDefaultInfo, providerInstances, ruleDefinition.Message.GetProvides().ToSlice(), outputRegistrar, rc.targetContext)
+	isTest := ruleDefinition.Message.GetType() == model_starlark_pb.Rule_Definition_TEST
+	return c.encodeRuleTargetValue(ctx, e, thread, analysisEncoders, valueEncodingOptionsFactory, emptyDefaultInfo, providerInstances, ruleDefinition.Message.GetProvides().ToSlice(), isTest, ruleTarget.Message.GetTest(), outputRegistrar, rc.targetContext)
 }
 
 // checkProvides checks whether the implementation function of a rule
@@ -1246,6 +1247,8 @@ func (c *baseComputer[TReference, TMetadata]) encodeRuleTargetValue(
 	emptyDefaultInfo model_core.Message[model_starlark_pb.StructView, TReference],
 	providerInstances []*model_starlark.Struct[TReference, TMetadata],
 	provides []string,
+	isTest bool,
+	test model_starlark_pb.RuleTarget_TestView,
 	outputRegistrar *targetOutputRegistrar[TReference, TMetadata],
 	tc *targetContext[TReference, TMetadata],
 ) (PatchedConfiguredTargetValue[TMetadata], error) {
@@ -1298,6 +1301,17 @@ func (c *baseComputer[TReference, TMetadata]) encodeRuleTargetValue(
 		})
 
 		value := model_core.NewPatchedMessage(&model_analysis_pb.ConfiguredTarget_ValueBuilder{}, patcher)
+
+		// For test rules, capture the properties that are
+		// needed to execute the test.
+		if isTest {
+			encodedTest, err := tc.encodeTest(thread, providerInstances, test, patcher)
+			if err != nil {
+				return nil, err
+			}
+			value.Message.SetTest(encodedTest)
+		}
+
 		providerInstances := make([]protorecord.Built[model_starlark_pb.StructView], 0, len(encodedProviderInstances))
 		for _, providerInstance := range encodedProviderInstances {
 			providerInstances = append(providerInstances, providerInstance.value)
