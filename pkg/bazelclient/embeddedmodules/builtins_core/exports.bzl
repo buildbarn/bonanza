@@ -206,6 +206,33 @@ config_setting = rule(
     provides = [ConfigSettingInfo],
 )
 
+def _config_feature_flag_impl(ctx):
+    allowed_values = ctx.attr.allowed_values
+    if not allowed_values:
+        fail("allowed_values must contain at least one value")
+    if len(allowed_values) != len({value: None for value in allowed_values}):
+        fail("allowed_values must not contain duplicates")
+
+    # TODO: Bazel permits setting the value of feature flags through
+    # the feature_flags attr of rules like android_binary(). Add support
+    # for that if a ruleset needs it.
+    default_value = ctx.attr.default_value
+    if not default_value:
+        fail("feature flag has no default_value, and setting feature flags is not supported")
+    if default_value not in allowed_values:
+        fail("default_value %r is not one of allowed_values" % default_value)
+    return [FeatureFlagInfo(value = default_value)]
+
+config_feature_flag = rule(
+    implementation = _config_feature_flag_impl,
+    attrs = {
+        "allowed_values": attr.string_list(),
+        "default_value": attr.string(),
+    },
+    needs = [],
+    provides = [FeatureFlagInfo],
+)
+
 def configuration_field(fragment, name):
     # Don't provide actual support for late-bound defaults. Instead map
     # each of them to the respective command line option used by Bazel.
@@ -1590,6 +1617,7 @@ def builtins_internal_py_builtins_merge_runfiles_with_generated_inits_empty_file
 exported_rules = {
     "cc_libc_top_alias": cc_libc_top_alias,
     "cc_toolchain_suite": cc_toolchain_suite,
+    "config_feature_flag": config_feature_flag,
     "config_setting": config_setting,
     "constraint_setting": constraint_setting,
     "constraint_value": constraint_value,
