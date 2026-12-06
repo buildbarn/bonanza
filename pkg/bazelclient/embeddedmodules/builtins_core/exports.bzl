@@ -1061,16 +1061,9 @@ def _tool_get_tool_path_string(tool, cc_toolchain_path):
         p = cc_toolchain_path + "/" + p
     return p
 
-def _tool_is_with_features_satisfied(with_feature_sets, enabled_feature_names):
-    if not with_feature_sets:
-        return True
-    for feature_set in with_feature_sets:
-        fail("TODO: match feature_set.features and feature_set.not_features!")
-    return False
-
 def _action_config_get_tool(action_config, enabled_feature_names):
     for tool in action_config.tools:
-        if _tool_is_with_features_satisfied(tool.with_features, enabled_feature_names):
+        if is_with_features_satisfied(tool.with_features, enabled_feature_names):
             return tool
     fail("Matching tool for action %s not found for given feature configuration" % action_config.action_name)
 
