@@ -245,6 +245,7 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 	analysisEncoders *Encoders[TReference],
 	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
 	buildSettingValuesToApply []buildSettingValueToApply[TReference],
+	keepExistingOverride func(label string) bool,
 	valueEncodingOptions *model_starlark.ValueEncodingOptions[TReference, TMetadata],
 ) (model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata], error) {
 	analysisReaders := &analysisEncoders.Readers
@@ -275,12 +276,15 @@ func (c *baseComputer[TReference, TMetadata]) applyTransition(
 			cmp = strings.Compare(existingOverride.Message.GetLabel(), buildSettingValuesToApply[0].label)
 		}
 		if cmp < 0 {
-			// Preserve existing build setting.
-			if err := treeBuilder.PushLeaf(
-				model_core.Patch(e, existingOverride),
-				existingOverride.Message.GetLabel(),
-			); err != nil {
-				return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, err
+			// Preserve existing build setting, unless the
+			// caller wants it to be reset to its default value.
+			if keepExistingOverride == nil || keepExistingOverride(existingOverride.Message.GetLabel()) {
+				if err := treeBuilder.PushLeaf(
+					model_core.Patch(e, existingOverride),
+					existingOverride.Message.GetLabel(),
+				); err != nil {
+					return model_core.PatchedMessage[*model_core_pb.DecodableReferenceBuilder, TMetadata]{}, err
+				}
 			}
 		} else {
 			// Either replace or remove an existing build
@@ -720,6 +724,7 @@ func (c *baseComputer[TReference, TMetadata]) performAndApplyUserDefinedTransiti
 			analysisEncoders,
 			configurationReference,
 			buildSettingValuesToApply,
+			/* keepExistingOverride = */ nil,
 			valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
 		)
 		if err != nil {
