@@ -238,7 +238,7 @@ const rawAnalysisFileDescriptor = "" +
 	"\b." +
 	"$\x04\x01" +
 	"$\x06\x03\x02\b" +
-	"\f\x04\x02\x03" +
+	"\f\x04\x02\x05" +
 	"\x04\r" +
 	"\x1cHLuseDefaultShellEnv\b\x01" +
 	"\f\xb6\x00bonanza.model.analysis.TargetOutputDefinition\b\x1aF\x9e\xbc" +
