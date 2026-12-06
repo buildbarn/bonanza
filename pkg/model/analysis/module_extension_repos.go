@@ -158,7 +158,15 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 	)
 	defer treeBuilder.Discard()
 
-	var repos map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]
+	// Repos that are declared, but not yet added to the B-tree.
+	// These need to be discarded if evaluation fails.
+	repos := map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]{}
+	defer func() {
+		for _, repo := range repos {
+			repo.Discard()
+		}
+	}()
+
 	moduleExtension, err := label.NewModuleExtension(key.GetModuleExtension())
 	if err != nil {
 		return PatchedModuleExtensionReposValue[TMetadata]{}, fmt.Errorf("invalid module extension: %w", err)
@@ -186,7 +194,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 			ignoreDevDependencies: rootModuleValue.Message.GetIgnoreRootModuleDevDependencies() ||
 				moduleInstance.GetModule().String() != rootModuleValue.Message.GetRootModuleName(),
 			valueEncodingOptions: valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
-			repos:                map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]{},
+			repos:                repos,
 		}
 
 		if err := c.parseActiveModuleInstanceModuleDotBazel(
@@ -197,7 +205,6 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		); err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, err
 		}
-		repos = handler.repos
 	} else {
 		allBuiltinsModulesNames := e.GetBuiltinsModuleNamesValue(&model_analysis_pb.BuiltinsModuleNames_KeyBuilder{})
 		repoPlatform := e.GetRegisteredRepoPlatformValue(&model_analysis_pb.RegisteredRepoPlatform_KeyBuilder{})
@@ -373,7 +380,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		thread.SetLocal(model_starlark.CanonicalPackageKey, moduleExtension.GetModuleInstance().GetBareCanonicalRepo().GetRootPackage())
 		thread.SetLocal(model_starlark.ValueEncodingOptionsKey, valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil))
 
-		repoRegistrar := model_starlark.NewRepoRegistrar[TMetadata]()
+		repoRegistrar := model_starlark.NewRepoRegistrar(repos)
 		thread.SetLocal(model_starlark.RepoRegistrarKey, repoRegistrar)
 		thread.SetLocal(model_starlark.ExistingRulesResolverKey, moduleExtensionExistingRulesResolver[TReference]{})
 
@@ -450,12 +457,11 @@ func (c *baseComputer[TReference, TMetadata]) ComputeModuleExtensionReposValue(c
 		if err != nil {
 			return PatchedModuleExtensionReposValue[TMetadata]{}, formatStarlarkError(err)
 		}
-
-		repos = repoRegistrar.GetRepos()
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(repos)) {
 		repo := repos[name]
+		delete(repos, name)
 		if err := treeBuilder.PushLeaf(
 			model_core.NewPatchedMessage(repo.Message.Build(), repo.Patcher),
 			name,

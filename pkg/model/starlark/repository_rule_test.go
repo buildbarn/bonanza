@@ -46,7 +46,8 @@ func TestRepositoryRuleReference(t *testing.T) {
 						SetAttr((&model_starlark_pb.AttrBuilder{}).
 							SetString_((&model_starlark_pb.Attr_StringTypeBuilder{}).Build()).Build()).Build())).Build()).Build()))), nil
 	}))
-	repoRegistrar := model_starlark.NewRepoRegistrar[model_core.NoopReferenceMetadata]()
+	repos := map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, model_core.NoopReferenceMetadata]{}
+	repoRegistrar := model_starlark.NewRepoRegistrar(repos)
 	thread.SetLocal(model_starlark.RepoRegistrarKey, repoRegistrar)
 	thread.SetLocal(model_starlark.CanonicalPackageKey, util.Must(label.NewCanonicalPackage("@@rules+")))
 	thread.SetLocal(model_starlark.ValueEncodingOptionsKey, &model_starlark.ValueEncodingOptions[object.LocalReference, model_core.NoopReferenceMetadata]{
@@ -61,7 +62,6 @@ func TestRepositoryRuleReference(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, []string{"@@rules+//:defs.bzl%my_repository_rule"}, resolvedIdentifiers)
-	repos := repoRegistrar.GetRepos()
 	require.Contains(t, repos, "repo")
 	repo, err := toTopLevelView[model_starlark_pb.RepoView](repos["repo"], nil)
 	require.NoError(t, err)
