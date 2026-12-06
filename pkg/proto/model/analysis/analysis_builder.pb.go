@@ -22067,7 +22067,8 @@ func (b *TestResult_KeyBuilder) Build() protorecord.Built[TestResult_KeyView] {
 // TestResult_ValueBuilder constructs message bonanza.model.analysis.TestResult.Value.
 type TestResult_ValueBuilder struct {
 	f2    int64
-	f3    string
+	f3    protorecord.Built[TestResult_Value_LogView]
+	f4    protorecord.Built[TestResult_Value_LogView]
 	f1    TestResult_Value_Status
 	state uint8
 }
@@ -22088,21 +22089,17 @@ func (b *TestResult_ValueBuilder) SetExitCode(value int64) *TestResult_ValueBuil
 	return b
 }
 
-// SetLog sets field log.
-func (b *TestResult_ValueBuilder) SetLog(value string) *TestResult_ValueBuilder {
+// SetStdout sets field stdout. Providing an unset value clears the field.
+func (b *TestResult_ValueBuilder) SetStdout(value protorecord.Built[TestResult_Value_LogView]) *TestResult_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f3 = value
 	return b
 }
 
-// SetLogTruncated sets field log_truncated.
-func (b *TestResult_ValueBuilder) SetLogTruncated(value bool) *TestResult_ValueBuilder {
+// SetStderr sets field stderr. Providing an unset value clears the field.
+func (b *TestResult_ValueBuilder) SetStderr(value protorecord.Built[TestResult_Value_LogView]) *TestResult_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	if value {
-		b.state |= 0x20
-	} else {
-		b.state &^= 0x20
-	}
+	b.f4 = value
 	return b
 }
 
@@ -22116,14 +22113,14 @@ func (b *TestResult_ValueBuilder) GetExitCode() int64 {
 	return b.f2
 }
 
-// GetLog returns the value of field log.
-func (b *TestResult_ValueBuilder) GetLog() string {
-	return b.f3
+// HasStdout returns whether field stdout is set.
+func (b *TestResult_ValueBuilder) HasStdout() bool {
+	return b.f3.IsSet()
 }
 
-// GetLogTruncated returns the value of field log_truncated.
-func (b *TestResult_ValueBuilder) GetLogTruncated() bool {
-	return (b.state&0x20 != 0)
+// HasStderr returns whether field stderr is set.
+func (b *TestResult_ValueBuilder) HasStderr() bool {
+	return b.f4.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
@@ -22140,13 +22137,15 @@ func (b *TestResult_ValueBuilder) ComputeSize() (uint32, protorecord.PayloadFlag
 		mask |= 0x8
 		payloadsSize += uint64(protorecord.SizeInt(int64(b.f2)))
 	}
-	if !(len(b.f3) == 0) {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		payloadsSize += uint64(len(b.f3))
+		payloadsSize += uint64(b.f3.SizeBytes())
+		flags |= b.f3.Flags()
 	}
-	if b.state&0x20 != 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		payloadsSize += uint64(protorecord.SizeBool((b.state&0x20 != 0)))
+		payloadsSize += uint64(b.f4.SizeBytes())
+		flags |= b.f4.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -22167,14 +22166,20 @@ func (b *TestResult_ValueBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = protorecord.SizeInt(int64(b.f2))
 		n++
 	}
-	if !(len(b.f3) == 0) {
+	if b.f3.IsSet() {
 		mask |= 0x10
-		sizes[n] = len(b.f3)
+		sizes[n] = int(b.f3.SizeBytes())
+		if b.f3.ContainsLinks() {
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
+		}
 		n++
 	}
-	if b.state&0x20 != 0 {
+	if b.f4.IsSet() {
 		mask |= 0x20
-		sizes[n] = protorecord.SizeBool((b.state&0x20 != 0))
+		sizes[n] = int(b.f4.SizeBytes())
+		if b.f4.ContainsLinks() {
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
+		}
 		n++
 	}
 	if mask == 0 {
@@ -22188,10 +22193,10 @@ func (b *TestResult_ValueBuilder) AppendTo(dst []byte) []byte {
 		dst = protorecord.AppendInt(dst, int64(b.f2))
 	}
 	if mask&0x10 != 0 {
-		dst = append(dst, b.f3...)
+		dst = b.f3.AppendTo(dst)
 	}
 	if mask&0x20 != 0 {
-		dst = protorecord.AppendBool(dst, (b.state&0x20 != 0))
+		dst = b.f4.AppendTo(dst)
 	}
 	return dst
 }
@@ -22207,6 +22212,101 @@ func (b *TestResult_ValueBuilder) Build() protorecord.Built[TestResult_ValueView
 	}
 	b.state |= 0x1
 	return protorecord.BuildPayload[TestResult_ValueView](b)
+}
+
+// TestResult_Value_LogBuilder constructs message bonanza.model.analysis.TestResult.Value.Log.
+type TestResult_Value_LogBuilder struct {
+	f1    string
+	state uint8
+}
+
+var _ protorecord.PayloadBuilder = (*TestResult_Value_LogBuilder)(nil)
+
+// SetTail sets field tail.
+func (b *TestResult_Value_LogBuilder) SetTail(value string) *TestResult_Value_LogBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// SetTruncated sets field truncated.
+func (b *TestResult_Value_LogBuilder) SetTruncated(value bool) *TestResult_Value_LogBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	if value {
+		b.state |= 0x8
+	} else {
+		b.state &^= 0x8
+	}
+	return b
+}
+
+// GetTail returns the value of field tail.
+func (b *TestResult_Value_LogBuilder) GetTail() string {
+	return b.f1
+}
+
+// GetTruncated returns the value of field truncated.
+func (b *TestResult_Value_LogBuilder) GetTruncated() bool {
+	return (b.state&0x8 != 0)
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *TestResult_Value_LogBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
+	var mask uint64
+	var payloadsSize uint64
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += uint64(len(b.f1))
+	}
+	if b.state&0x8 != 0 {
+		mask |= 0x8
+		payloadsSize += uint64(protorecord.SizeBool((b.state&0x8 != 0)))
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *TestResult_Value_LogBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [2]int
+	var layouts [2]protorecord.FieldLayout
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if b.state&0x8 != 0 {
+		mask |= 0x8
+		sizes[n] = protorecord.SizeBool((b.state&0x8 != 0))
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	if mask&0x8 != 0 {
+		dst = protorecord.AppendBool(dst, (b.state&0x8 != 0))
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *TestResult_Value_LogBuilder) Build() protorecord.Built[TestResult_Value_LogView] {
+	if b == nil {
+		return protorecord.Built[TestResult_Value_LogView]{}
+	}
+	b.state |= 0x1
+	return protorecord.BuildPayload[TestResult_Value_LogView](b)
 }
 
 // TestSuiteTestsBuilder constructs message bonanza.model.analysis.TestSuiteTests.

@@ -3155,13 +3155,20 @@ message TestResult {
     // The exit code of the test, if it completed.
     int64 exit_code = 2;
 
-    // The tail of the combined standard output and standard error of
-    // the test.
-    string log = 3;
+    message Log {
+      // The tail of the log.
+      string tail = 1;
 
-    // Whether the log was truncated, because it exceeded the maximum
-    // size that is returned.
-    bool log_truncated = 4;
+      // Whether the log was truncated, because it exceeded the
+      // maximum size that is returned.
+      bool truncated = 2;
+    }
+
+    // The standard output of the test.
+    Log stdout = 3;
+
+    // The standard error of the test.
+    Log stderr = 4;
   }
 }
 

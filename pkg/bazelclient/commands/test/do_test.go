@@ -94,12 +94,15 @@ func writeTestSummary(w io.Writer, tests []model_analysis_pb.BuildResult_Value_T
 			testOutput == arguments.TestOutput_Streamed ||
 			(testOutput == arguments.TestOutput_Errors && result.GetStatus() != model_analysis_pb.TestResult_Value_PASSED) {
 			fmt.Fprintf(w, "==================== Test output for %s:\n", test.GetLabel())
-			if result.GetLogTruncated() {
-				fmt.Fprintln(w, "(log truncated)")
-			}
-			fmt.Fprint(w, result.GetLog())
-			if log := result.GetLog(); log != "" && !strings.HasSuffix(log, "\n") {
-				fmt.Fprintln(w)
+			for _, log := range []model_analysis_pb.TestResult_Value_LogView{result.GetStdout(), result.GetStderr()} {
+				if log.GetTruncated() {
+					fmt.Fprintln(w, "(log truncated)")
+				}
+				tail := log.GetTail()
+				fmt.Fprint(w, tail)
+				if tail != "" && !strings.HasSuffix(tail, "\n") {
+					fmt.Fprintln(w)
+				}
 			}
 			fmt.Fprintln(w, strings.Repeat("=", 80))
 		}

@@ -135,35 +135,13 @@ func getTestTimeoutSeconds(timeout model_starlark_pb.TestTimeout) int64 {
 	}
 }
 
-// testRunnerScript is a shell script that sets up the environment in
-// which a test is executed, similar to Bazel's test-setup.sh, and
-// subsequently executes the test through its runfiles directory. The
-// arguments are the input root relative path and the runfiles path of
-// the test's executable. Standard error is redirected to standard
-// output, so that a single log is captured.
-const testRunnerScript = `exec 2>&1
-set -e
-root=$PWD
-export RUNFILES_DIR="$root/$1.runfiles"
-case $2 in
-"$TEST_WORKSPACE"/*) export TEST_BINARY="${2#"$TEST_WORKSPACE"/}" ;;
-*) export TEST_BINARY="../$2" ;;
-esac
-shift 2
-export TEST_SRCDIR="$RUNFILES_DIR"
-export JAVA_RUNFILES="$RUNFILES_DIR"
-export PYTHON_RUNFILES="$RUNFILES_DIR"
-export TEST_TMPDIR="$root/_bonanza_test/tmp"
-export TEST_UNDECLARED_OUTPUTS_DIR="$root/_bonanza_test/outputs"
-export XML_OUTPUT_FILE="$root/_bonanza_test/test.xml"
-case $HOME in
-/*) ;;
-*) export HOME="$TEST_TMPDIR" ;;
-esac
-mkdir -p "$TEST_TMPDIR" "$TEST_UNDECLARED_OUTPUTS_DIR" "$RUNFILES_DIR/$TEST_WORKSPACE"
-cd "$RUNFILES_DIR/$TEST_WORKSPACE"
-exec "./$TEST_BINARY" "$@"
-`
+var (
+	// Names of the directories in the input root in which a test
+	// may write files.
+	testDirectoryComponent                  = path.MustNewComponent("_bonanza_test")
+	testTemporaryDirectoryComponent         = path.MustNewComponent("tmp")
+	testUndeclaredOutputsDirectoryComponent = path.MustNewComponent("outputs")
+)
 
 // maximumTestLogSizeBytes is the maximum number of bytes of a test's
 // log that is returned as part of its result.
@@ -228,6 +206,29 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestResultValue(ctx context
 	if err != nil {
 		return PatchedTestResultValue[TMetadata]{}, fmt.Errorf("failed to get runfiles path of test executable: %w", err)
 	}
+
+	// The test is executed from the main repository's directory
+	// in its runfiles directory, which the runfiles don't
+	// necessarily contain. Also create directories in which the
+	// test may write files.
+	runfilesDirectoryPath := executablePath + ".runfiles"
+	workingDirectoryPath := runfilesDirectoryPath + "/" + componentMainWorkspaceName.String()
+	workingDirectoryResolver := mergedDirectoryResolver[TReference]{
+		directory: &rootDirectory,
+	}
+	if err := path.Resolve(
+		path.UNIXFormat.NewParser(workingDirectoryPath),
+		path.NewRelativeScopeWalker(&workingDirectoryResolver),
+	); err != nil {
+		return PatchedTestResultValue[TMetadata]{}, fmt.Errorf("failed to create working directory of test: %w", err)
+	}
+	if workingDirectoryResolver.terminalName != nil {
+		workingDirectoryResolver.directory.GetOrCreateDirectory(*workingDirectoryResolver.terminalName)
+	}
+	testDirectory := rootDirectory.GetOrCreateDirectory(testDirectoryComponent)
+	testDirectory.GetOrCreateDirectory(testTemporaryDirectoryComponent)
+	testDirectory.GetOrCreateDirectory(testUndeclaredOutputsDirectoryComponent)
+
 	createdRootDirectory, err := model_filesystem.CreateMergedDirectory(
 		ctx,
 		directoryReaders.DirectoryEntries,
@@ -240,26 +241,57 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestResultValue(ctx context
 		return PatchedTestResultValue[TMetadata]{}, err
 	}
 
-	// Create the command. Like Bazel, let the environment variables
-	// that Bazel sets for tests take precedence over the ones
-	// provided by the rule.
+	// Create the command, which executes the test directly. Like
+	// Bazel, let the environment variables that Bazel sets for tests
+	// take precedence over the ones provided by the rule. Paths are
+	// absolute, as tests may pass them on to processes that run in
+	// other directories.
 	//
 	// TODO: Set PATH, and support RunEnvironmentInfo's
 	// inherited_environment and --test_env.
+	// TODO: Return undeclared outputs and the XML output file.
 	timeoutSeconds := getTestTimeoutSeconds(test.GetTimeout())
-	environment := map[string]string{}
-	for variable := range test.GetEnvironment().Values() {
-		environment[variable.GetName()] = variable.GetValue().GetPrefix()
+	testBinary, ok := strings.CutPrefix(executableRunfilesPath, componentMainWorkspaceName.String()+"/")
+	if !ok {
+		testBinary = "../" + executableRunfilesPath
 	}
-	maps.Copy(environment, map[string]string{
+	environment := map[string]protorecord.Built[model_command_pb.StringTemplateView]{}
+	for variable := range test.GetEnvironment().Values() {
+		environment[variable.GetName()] = protorecord.NewEmbedded(variable.GetValue(), noReferences)
+	}
+	for name, value := range map[string]string{
+		"TEST_BINARY":    testBinary,
 		"TEST_SIZE":      strings.ToLower(test.GetSize().String()),
 		"TEST_TARGET":    key.Message.GetLabel(),
 		"TEST_TIMEOUT":   strconv.FormatInt(timeoutSeconds, 10),
 		"TEST_WORKSPACE": componentMainWorkspaceName.String(),
 		"TZ":             "UTC",
-	})
+	} {
+		environment[name] = model_command.NewPlainStringTemplate(value)
+	}
+	testDirectoryPath := testDirectoryComponent.String()
+	testTemporaryDirectoryPath := testDirectoryPath + "/" + testTemporaryDirectoryComponent.String()
+	for name, inputRootPath := range map[string]string{
+		"HOME":                        testTemporaryDirectoryPath,
+		"JAVA_RUNFILES":               runfilesDirectoryPath,
+		"PYTHON_RUNFILES":             runfilesDirectoryPath,
+		"RUNFILES_DIR":                runfilesDirectoryPath,
+		"TEST_SRCDIR":                 runfilesDirectoryPath,
+		"TEST_TMPDIR":                 testTemporaryDirectoryPath,
+		"TEST_UNDECLARED_OUTPUTS_DIR": testDirectoryPath + "/" + testUndeclaredOutputsDirectoryComponent.String(),
+		"XML_OUTPUT_FILE":             testDirectoryPath + "/test.xml",
+	} {
+		environment[name] = (&model_command_pb.StringTemplateBuilder{}).
+			SetParts(protorecord.BuildRepeatedMessage(
+				(&model_command_pb.StringTemplate_PartBuilder{}).
+					SetInputRootAbsolutePath((&wellknown.EmptyBuilder{}).Build()).
+					SetSuffix("/" + inputRootPath).
+					Build(),
+			)).
+			Build()
+	}
 	referenceFormat := c.referenceFormat
-	environmentVariableList, err := convertDictToEnvironmentVariableList(ctx, environment, actionEncoders.Encoder, referenceFormat, e)
+	environmentVariableList, err := convertTemplateDictToEnvironmentVariableList(ctx, environment, actionEncoders.Encoder, referenceFormat, e)
 	if err != nil {
 		return PatchedTestResultValue[TMetadata]{}, err
 	}
@@ -269,10 +301,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestResultValue(ctx context
 		referenceFormat,
 		e,
 		(&model_command_pb.CommandBuilder{}).
-			SetWorkingDirectory(path.EmptyBuilder.GetUNIXString()),
+			SetWorkingDirectory(workingDirectoryPath),
 		model_core.Nested(directoryCreationParametersValue, directoryCreationParametersValue.Message.GetDirectoryCreationParameters()),
 		model_core.Nested(fileCreationParametersValue, fileCreationParametersValue.Message.GetFileCreationParameters()),
-		newPlainArgumentList[TMetadata]("/bin/sh", "-c", testRunnerScript, "bonanza-test-runner", executablePath, executableRunfilesPath),
+		newPlainArgumentList[TMetadata]("./"+testBinary),
 		environmentVariableList,
 		model_core.PatchedMessage[protorecord.Built[model_command_pb.PathPatternView], TMetadata]{},
 	)
@@ -352,15 +384,25 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestResultValue(ctx context
 		testResult.SetStatus(model_analysis_pb.TestResult_Value_FAILED)
 	}
 
-	// Return the tail of the test's log.
+	// Return the tails of the test's logs.
 	outputs, err := model_parser.MaybeDereference(ctx, directoryReaders.CommandOutputs, model_core.Nested(result, result.Message.GetOutputsReference()))
 	if err != nil {
 		return PatchedTestResultValue[TMetadata]{}, fmt.Errorf("failed to obtain outputs of test: %w", err)
 	}
-	if log := model_command.GetLog(outputs, model_command.StdoutLogName); log.IsSet() {
+	for _, l := range []struct {
+		name string
+		set  func(protorecord.Built[model_analysis_pb.TestResult_Value_LogView]) *model_analysis_pb.TestResult_ValueBuilder
+	}{
+		{model_command.StdoutLogName, testResult.SetStdout},
+		{model_command.StderrLogName, testResult.SetStderr},
+	} {
+		log := model_command.GetLog(outputs, l.name)
+		if !log.IsSet() {
+			continue
+		}
 		logContents, err := model_filesystem.NewFileContentsEntry(model_core.Nested(log, log.Message.GetContents()))
 		if err != nil {
-			return PatchedTestResultValue[TMetadata]{}, fmt.Errorf("invalid contents of log of test: %w", err)
+			return PatchedTestResultValue[TMetadata]{}, fmt.Errorf("invalid contents of log %#v of test: %w", l.name, err)
 		}
 		logSizeBytes := logContents.GetEndBytes()
 		offsetBytes := uint64(0)
@@ -370,10 +412,13 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestResultValue(ctx context
 		logTail := make([]byte, logSizeBytes-offsetBytes)
 		if len(logTail) > 0 {
 			if _, err := fileReader.FileReadAt(ctx, logContents, logTail, offsetBytes); err != nil {
-				return PatchedTestResultValue[TMetadata]{}, fmt.Errorf("failed to read log of test: %w", err)
+				return PatchedTestResultValue[TMetadata]{}, fmt.Errorf("failed to read log %#v of test: %w", l.name, err)
 			}
 		}
-		testResult.SetLog(getLogTail(logTail, offsetBytes > 0)).SetLogTruncated(offsetBytes > 0)
+		l.set((&model_analysis_pb.TestResult_Value_LogBuilder{}).
+			SetTail(getLogTail(logTail, offsetBytes > 0)).
+			SetTruncated(offsetBytes > 0).
+			Build())
 	}
 	return model_core.NewSimplePatchedMessage[TMetadata](testResult), nil
 }

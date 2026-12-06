@@ -16,7 +16,7 @@ func TestWriteTestSummary(t *testing.T) {
 		SetLabel("@@main+//foo:passing_test").
 		SetResult((&model_analysis_pb.TestResult_ValueBuilder{}).
 			SetStatus(model_analysis_pb.TestResult_Value_PASSED).
-			SetLog("all good\n").
+			SetStdout((&model_analysis_pb.TestResult_Value_LogBuilder{}).SetTail("all good\n").Build()).
 			Build()).
 		Build()
 	failedTest := (&model_analysis_pb.BuildResult_Value_TestBuilder{}).
@@ -24,7 +24,8 @@ func TestWriteTestSummary(t *testing.T) {
 		SetResult((&model_analysis_pb.TestResult_ValueBuilder{}).
 			SetStatus(model_analysis_pb.TestResult_Value_FAILED).
 			SetExitCode(1).
-			SetLog("assertion failed").
+			SetStdout((&model_analysis_pb.TestResult_Value_LogBuilder{}).SetTail("running\n").Build()).
+			SetStderr((&model_analysis_pb.TestResult_Value_LogBuilder{}).SetTail("assertion failed").SetTruncated(true).Build()).
 			Build()).
 		Build()
 	newTests := func(tests ...protorecord.Built[model_analysis_pb.BuildResult_Value_TestView]) []model_analysis_pb.BuildResult_Value_TestView {
@@ -54,7 +55,7 @@ func TestWriteTestSummary(t *testing.T) {
 		// Only the logs of failed tests are printed.
 		var b bytes.Buffer
 		require.Equal(t, 3, writeTestSummary(&b, newTests(failedTest, passedTest), arguments.TestOutput_Errors))
-		require.Contains(t, b.String(), "==================== Test output for @@main+//foo:failing_test:\nassertion failed\n")
+		require.Contains(t, b.String(), "==================== Test output for @@main+//foo:failing_test:\nrunning\n(log truncated)\nassertion failed\n")
 		require.NotContains(t, b.String(), "all good")
 		require.Contains(t, b.String(), " FAILED (exit code 1)\n")
 		require.Contains(t, b.String(), "Executed 2 out of 2 tests: 1 test passes and 1 fails.\n")

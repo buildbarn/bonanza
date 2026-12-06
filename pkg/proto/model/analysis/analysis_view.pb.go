@@ -30196,18 +30196,12 @@ func (TestResult_ValueView) validate(r protorecord.Region, maximumDepth, linkTab
 				return protorecord.FieldError("bonanza.model.analysis.TestResult.Value", "exit_code", err)
 			}
 		case 3:
-			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element.Raw())
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.analysis.TestResult.Value", "log", err)
+			if err := protorecord.ValidateMessageField[TestResult_Value_LogView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return protorecord.FieldError("bonanza.model.analysis.TestResult.Value", "stdout", err)
 			}
 		case 4:
-			payload := field.Region.Raw()
-			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
-				return protorecord.FieldError("bonanza.model.analysis.TestResult.Value", "log_truncated", err)
+			if err := protorecord.ValidateMessageField[TestResult_Value_LogView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return protorecord.FieldError("bonanza.model.analysis.TestResult.Value", "stderr", err)
 			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
@@ -30232,16 +30226,14 @@ func (v TestResult_ValueView) GetExitCode() int64 {
 	return int64(protorecord.DecodeInt(payload))
 }
 
-// GetLog returns the value of field log.
-func (v TestResult_ValueView) GetLog() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Region(), 3)
-	return protorecord.StringFromBytes(payload)
+// GetStdout returns the value of field stdout.
+func (v TestResult_ValueView) GetStdout() TestResult_Value_LogView {
+	return TestResult_Value_LogView{Message: protorecord.GetRecordMessage(v.Message, 3)}
 }
 
-// GetLogTruncated returns the value of field log_truncated.
-func (v TestResult_ValueView) GetLogTruncated() bool {
-	payload, _ := protorecord.GetRecordSingularField(v.Region(), 4)
-	return protorecord.DecodeLastBool(payload)
+// GetStderr returns the value of field stderr.
+func (v TestResult_ValueView) GetStderr() TestResult_Value_LogView {
+	return TestResult_Value_LogView{Message: protorecord.GetRecordMessage(v.Message, 4)}
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -30260,7 +30252,118 @@ func (v TestResult_ValueView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v TestResult_ValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Message, 0x3c, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x3c, 0x30, func(num protorecord.FieldNumber, element protorecord.Message) bool {
+		switch num {
+		case 3:
+			return TestResult_Value_LogView{Message: element}.HasUnknownFields()
+		case 4:
+			return TestResult_Value_LogView{Message: element}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
+// TestResult_Value_LogView is a read-only view of message bonanza.model.analysis.TestResult.Value.Log.
+type TestResult_Value_LogView struct {
+	protorecord.Message
+}
+
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (TestResult_Value_LogView) FromValidatedRegion(r protorecord.Region) TestResult_Value_LogView {
+	return TestResult_Value_LogView{Message: r.ValidatedMessage()}
+}
+
+// Type returns the type of message bonanza.model.analysis.TestResult.Value.Log. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (TestResult_Value_LogView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.analysis").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("TestResult").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Value").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Log").Build())).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.model.analysis.TestResult.Value.Log
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
+//
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v TestResult_Value_LogView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (TestResult_Value_LogView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
+		return TestResult_Value_LogView{}, err
+	}
+	return TestResult_Value_LogView{Message: r.ValidatedMessage()}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.analysis.TestResult.Value.Log.
+func (TestResult_Value_LogView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
+		return err
+	}
+	record, err := protorecord.ParseRecord(r)
+	if err != nil {
+		return err
+	}
+	for num, field := range record.Fields() {
+		switch num {
+		case 1:
+			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
+				if flagged {
+					return protorecord.ErrLinkFlagMismatch
+				}
+				return protorecord.ValidateUTF8(element.Raw())
+			}); err != nil {
+				return protorecord.FieldError("bonanza.model.analysis.TestResult.Value.Log", "tail", err)
+			}
+		case 2:
+			payload := field.Region.Raw()
+			if err := protorecord.ValidateBoolField(payload, field.Layout); err != nil {
+				return protorecord.FieldError("bonanza.model.analysis.TestResult.Value.Log", "truncated", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetTail returns the value of field tail.
+func (v TestResult_Value_LogView) GetTail() string {
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
+	return protorecord.StringFromBytes(payload)
+}
+
+// GetTruncated returns the value of field truncated.
+func (v TestResult_Value_LogView) GetTruncated() bool {
+	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
+	return protorecord.DecodeLastBool(payload)
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v TestResult_Value_LogView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v TestResult_Value_LogView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Region())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v TestResult_Value_LogView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
 }
 
 // TestSuiteTestsView is a read-only view of message bonanza.model.analysis.TestSuiteTests.
