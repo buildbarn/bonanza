@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	go_path "path"
 	"strings"
 
 	"bonanza.build/pkg/encoding/protorecord"
@@ -61,7 +62,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 	}
 
 	// Request that the worker captures a given path by copying it
-	// into its input root directory, using "cp -RH".
+	// into its input root directory, using "cp -RH". Paths that do
+	// not exist yield no output, as opposed to failing.
 	const capturedFilename = "captured"
 	outputPathPattern, err := model_command.PrependDirectoryToPathPattern(
 		ctx,
@@ -82,7 +84,10 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 			SetWorkingDirectory((*path.Trace)(nil).GetUNIXString()),
 		model_core.Nested(directoryCreationParametersMessage, directoryCreationParametersMessage.Message.GetDirectoryCreationParameters()),
 		model_core.Nested(fileCreationParametersMessage, fileCreationParametersMessage.Message.GetFileCreationParameters()),
-		newPlainArgumentList[TMetadata]("cp", "-RH", key.GetAbsolutePath(), capturedFilename),
+		newPlainArgumentList[TMetadata](
+			"sh", "-c", `if [ -e "$1" ]; then exec cp -RH "$1" "$2"; fi`,
+			"sh", key.GetAbsolutePath(), capturedFilename,
+		),
 		environmentVariableList,
 		outputPathPattern,
 	)
@@ -166,7 +171,8 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 		return PatchedRepoPlatformHostPathValue[TMetadata]{}, fmt.Errorf("failed to look up captured path in output root: %w", err)
 	}
 	if !capturedNode.IsSet() {
-		return PatchedRepoPlatformHostPathValue[TMetadata]{}, errors.New("action did not capture host path")
+		// The path does not exist.
+		return model_core.NewSimplePatchedMessage[TMetadata](&model_analysis_pb.RepoPlatformHostPath_ValueBuilder{}), nil
 	}
 	if capturedNode.Message.WhichKind() == model_filesystem_pb.DirectoryLeaf_Node_Directory_case {
 		// The captured path is a directory. Check whether it
@@ -189,6 +195,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeRepoPlatformHostPathValue(c
 				directoryEntriesReader: directoryReaders.DirectoryEntries,
 			},
 			virtualRootScopeWalkerFactory: virtualRootScopeWalkerFactory,
+			rootPath:                      key.GetAbsolutePath(),
 		}
 		if err := sr.relativizeSymlinksRecursively(
 			util.NewNonEmptyStack(&rootDirectory),
@@ -321,6 +328,28 @@ type changeTrackingDirectorySymlinksRelativizer[TReference object.BasicReference
 	environment                   RepoPlatformHostPathValueGetter[TReference]
 	directoryLoadOptions          *changeTrackingDirectoryLoadOptions[TReference]
 	virtualRootScopeWalkerFactory *path.VirtualRootScopeWalkerFactory
+
+	// Absolute path of the root directory on the host. It must be
+	// equal to the root path of virtualRootScopeWalkerFactory.
+	rootPath string
+}
+
+// getSymlinkHostPath returns the absolute path on the host of the
+// target of a symlink contained in directory dPath, relative to root
+// directory rootPath. "." and ".." components are removed lexically.
+//
+// TODO: This differs from how the kernel resolves ".." components if
+// the path contains symlinks to directories.
+func getSymlinkHostPath(rootPath string, dPath *path.Trace, target path.Parser) (path.Parser, error) {
+	targetBuilder, scopeWalker := path.EmptyBuilder.Join(path.VoidScopeWalker)
+	if err := path.Resolve(target, scopeWalker); err != nil {
+		return nil, err
+	}
+	targetPath := targetBuilder.GetUNIXString()
+	if !go_path.IsAbs(targetPath) {
+		targetPath = go_path.Join(rootPath, dPath.GetUNIXString(), targetPath)
+	}
+	return path.UNIXFormat.NewParser(go_path.Clean(targetPath)), nil
 }
 
 func (sr *changeTrackingDirectorySymlinksRelativizer[TReference, TMetadata]) relativizeSymlinksRecursively(dStack util.NonEmptyStack[*changeTrackingDirectory[TReference, TMetadata]], dPath *path.Trace, maximumEscapementLevels uint32) error {
@@ -342,14 +371,20 @@ func (sr *changeTrackingDirectorySymlinksRelativizer[TReference, TMetadata]) rel
 		}
 		if levels := escapementCounter.GetLevels(); levels == nil || *levels > maximumEscapementLevels {
 			// Target of this symlink is absolute or has too
-			// many ".." components.
+			// many ".." components. Resolve it as an absolute
+			// path, so that targets ascending above the root
+			// directory are captured from the host.
+			hostPath, err := getSymlinkHostPath(sr.rootPath, dPath, target)
+			if err != nil {
+				return fmt.Errorf("failed to resolve symlink %#v: %w", dPath.Append(name).GetUNIXString(), err)
+			}
 			r := changeTrackingDirectoryNormalizingPathResolver[TReference, TMetadata]{
 				loadOptions: sr.directoryLoadOptions,
 				directories: dStack.Copy(),
 				components:  append([]path.Component(nil), dPath.ToList()...),
 			}
 			normalizedPath, scopeWalker := path.EmptyBuilder.Join(sr.virtualRootScopeWalkerFactory.New(&r))
-			if err := path.Resolve(target, scopeWalker); err != nil {
+			if err := path.Resolve(hostPath, scopeWalker); err != nil {
 				return fmt.Errorf("failed to resolve symlink %#v: %w", dPath.Append(name).GetUNIXString(), err)
 			}
 			if r.gotScope {
@@ -403,6 +438,9 @@ func (sr *changeTrackingDirectorySymlinksRelativizer[TReference, TMetadata]) rel
 
 				delete(d.symlinks, name)
 				switch replacement.Message.WhichCapturedPath() {
+				case model_analysis_pb.RepoPlatformHostPath_Value_CapturedPath_not_set_case:
+					// The symlink is dangling. Leave it
+					// removed.
 				case model_analysis_pb.RepoPlatformHostPath_Value_File_case:
 					f, err := newChangeTrackingFileFromFileProperties[TReference, TMetadata](model_core.Nested(replacement, replacement.Message.GetFile()))
 					if err != nil {

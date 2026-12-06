@@ -212,6 +212,7 @@ go_test(
         "query_result_test.go",
         "query_targets_test.go",
         "repo_mapping_internal_test.go",
+        "repo_platform_host_path_internal_test.go",
         "resolved_toolchains_test.go",
         "rule_implementation_wrappers_test.go",
         "target_direct_dependencies_test.go",
