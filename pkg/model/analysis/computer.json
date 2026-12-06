@@ -25,6 +25,16 @@
             "type": "*Encoders[TReference]"
          }
       },
+      "ArchiveContents": {
+         "dependsOn": [
+            "DirectoryCreationParameters",
+            "FileAccessParameters",
+            "FileCreationParameters"
+         ],
+         "hasProgress": true,
+         "isLookup": false,
+         "keyContainsReferences": true
+      },
       "AspectChain": {
          "dependsOn": [
             "CompiledBzlFileGlobal"
@@ -311,12 +321,9 @@
       },
       "HTTPArchiveContents": {
          "dependsOn": [
-            "DirectoryCreationParameters",
-            "FileAccessParameters",
-            "FileCreationParameters",
+            "ArchiveContents",
             "HTTPFileContents"
-         ],
-         "hasProgress": true
+         ]
       },
       "HTTPFileContents": {
          "dependsOn": [
@@ -372,6 +379,7 @@
             "ActionEncoders",
             "ActionResult",
             "AnalysisEncoders",
+            "ArchiveContents",
             "BuiltinsModuleNames",
             "CanonicalRepoName",
             "CompiledBzlFile",
@@ -610,6 +618,7 @@
          "dependsOn": [
             "ActionEncoders",
             "ActionResult",
+            "ArchiveContents",
             "BuiltinsModuleNames",
             "CanonicalRepoName",
             "CompiledBzlFile",

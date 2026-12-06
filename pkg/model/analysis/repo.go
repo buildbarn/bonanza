@@ -477,29 +477,6 @@ func (d *changeTrackingDirectory[TReference, TMetadata]) overlayDirectory(other 
 	return nil
 }
 
-// newChangeTrackingDirectoryFromArchive converts the in-memory
-// representation of an extracted archive to a changeTrackingDirectory,
-// so that it can be placed in the input root of a module extension or
-// repository rule.
-func newChangeTrackingDirectoryFromArchive[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](ad *archiveDirectory[TReference]) *changeTrackingDirectory[TReference, TMetadata] {
-	d := &changeTrackingDirectory[TReference, TMetadata]{}
-	for name, child := range ad.directories {
-		d.setDirectorySimple(name, newChangeTrackingDirectoryFromArchive[TReference, TMetadata](child))
-	}
-	for name, f := range ad.files {
-		d.setFileSimple(name, &changeTrackingFile[TReference, TMetadata]{
-			isExecutable: f.isExecutable,
-			contents: unmodifiedFileContents[TReference, TMetadata]{
-				contents: f.contents,
-			},
-		})
-	}
-	for name, target := range ad.symlinks {
-		d.setSymlinkSimple(name, target)
-	}
-	return d
-}
-
 type changeTrackingDirectoryLoadOptions[TReference any] struct {
 	context                context.Context
 	directoryEntriesReader model_parser.MessageObjectReader[TReference, list_pb.ListView[model_filesystem_pb.DirectoryEntryView]]
@@ -571,7 +548,6 @@ func (f *changeTrackingFile[TReference, TMetadata]) isEqualTo(other *changeTrack
 type changeTrackingFileContents[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] interface {
 	createFileMerkleTree(ctx context.Context, options *capturableChangeTrackingDirectoryOptions[TReference, TMetadata]) (model_core.PatchedMessage[protorecord.Built[model_filesystem_pb.FileContentsView], TMetadata], error)
 	openRead(ctx context.Context, fileReader *model_filesystem.FileReader[TReference], patchedFiles io.ReaderAt) (io.Reader, error)
-	openReadAt(ctx context.Context, fileReader *model_filesystem.FileReader[TReference], patchedFiles io.ReaderAt) (io.ReaderAt, uint64, error)
 }
 
 type unmodifiedFileContents[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
@@ -588,14 +564,6 @@ func (fc unmodifiedFileContents[TReference, TMetadata]) openRead(ctx context.Con
 		return nil, err
 	}
 	return fileReader.FileOpenRead(ctx, entry, 0), nil
-}
-
-func (fc unmodifiedFileContents[TReference, TMetadata]) openReadAt(ctx context.Context, fileReader *model_filesystem.FileReader[TReference], patchedFiles io.ReaderAt) (io.ReaderAt, uint64, error) {
-	entry, err := model_filesystem.NewFileContentsEntry(fc.contents)
-	if err != nil {
-		return nil, 0, err
-	}
-	return fileReader.FileOpenReadAt(ctx, entry), entry.GetEndBytes(), nil
 }
 
 type patchedFileContents[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
@@ -615,10 +583,6 @@ func (fc patchedFileContents[TReference, TMetadata]) createFileMerkleTree(ctx co
 
 func (fc patchedFileContents[TReference, TMetadata]) openRead(ctx context.Context, fileReader *model_filesystem.FileReader[TReference], patchedFiles io.ReaderAt) (io.Reader, error) {
 	return io.NewSectionReader(patchedFiles, fc.offsetBytes, fc.sizeBytes), nil
-}
-
-func (fc patchedFileContents[TReference, TMetadata]) openReadAt(ctx context.Context, fileReader *model_filesystem.FileReader[TReference], patchedFiles io.ReaderAt) (io.ReaderAt, uint64, error) {
-	return io.NewSectionReader(patchedFiles, fc.offsetBytes, fc.sizeBytes), uint64(fc.sizeBytes), nil
 }
 
 type changeTrackingDirectoryResolver[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] struct {
@@ -978,19 +942,19 @@ func (r *changeTrackingDirectoryNewFileResolver[TReference, TMetadata]) OnUp() (
 	return r, nil
 }
 
-func inferArchiveFormatFromURL(url string) (model_analysis_pb.HttpArchiveContents_Key_Format, bool) {
+func inferArchiveFormatFromURL(url string) (model_analysis_pb.ArchiveContents_Key_Format, bool) {
 	// File extensions recognized by Bazel, in the order in which
 	// they are matched.
 	for _, format := range []struct {
 		suffixes []string
-		format   model_analysis_pb.HttpArchiveContents_Key_Format
+		format   model_analysis_pb.ArchiveContents_Key_Format
 	}{
-		{[]string{".zip", ".jar", ".war", ".aar", ".nupkg", ".whl"}, model_analysis_pb.HttpArchiveContents_Key_ZIP},
-		{[]string{".tar"}, model_analysis_pb.HttpArchiveContents_Key_TAR},
-		{[]string{".tar.gz", ".tgz"}, model_analysis_pb.HttpArchiveContents_Key_TAR_GZ},
-		{[]string{".tar.xz", ".txz"}, model_analysis_pb.HttpArchiveContents_Key_TAR_XZ},
-		{[]string{".tar.zst", ".tzst"}, model_analysis_pb.HttpArchiveContents_Key_TAR_ZST},
-		{[]string{".tar.bz2", ".tbz"}, model_analysis_pb.HttpArchiveContents_Key_TAR_BZ2},
+		{[]string{".zip", ".jar", ".war", ".aar", ".nupkg", ".whl"}, model_analysis_pb.ArchiveContents_Key_ZIP},
+		{[]string{".tar"}, model_analysis_pb.ArchiveContents_Key_TAR},
+		{[]string{".tar.gz", ".tgz"}, model_analysis_pb.ArchiveContents_Key_TAR_GZ},
+		{[]string{".tar.xz", ".txz"}, model_analysis_pb.ArchiveContents_Key_TAR_XZ},
+		{[]string{".tar.zst", ".tzst"}, model_analysis_pb.ArchiveContents_Key_TAR_ZST},
+		{[]string{".tar.bz2", ".tbz"}, model_analysis_pb.ArchiveContents_Key_TAR_BZ2},
 	} {
 		for _, suffix := range format.suffixes {
 			if strings.HasSuffix(url, suffix) {
@@ -1560,10 +1524,11 @@ func newRepositoryOS[TReference object.BasicReference, TMetadata model_core.Refe
 }
 
 type moduleOrRepositoryContextEnvironment[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata] interface {
-	model_core.ObjectManager[TReference, TMetadata]
+	model_core.ObjectCapturer[TReference, TMetadata]
 
 	ActionEncodersObjectGetter[TReference]
 	ActionResultValueGetter[TReference, TMetadata]
+	ArchiveContentsValueGetter[TReference, TMetadata]
 	DirectoryCreationParametersObjectGetter
 	DirectoryCreationParametersValueGetter[TReference]
 	DirectoryAccessParametersObjectGetter[TReference]
@@ -2332,9 +2297,8 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExecute(thread *e
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExtract(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
 	mrc.maybeGetDirectoryReaders()
 	mrc.maybeGetFileCreationParameters()
-	mrc.maybeGetFileReader()
 	stableInputRootPathError := mrc.maybeGetStableInputRootPath()
-	if mrc.directoryLoadOptions == nil || mrc.fileCreationParameters == nil || mrc.fileReader == nil {
+	if mrc.directoryLoadOptions == nil || mrc.fileCreationParameters == nil {
 		return nil, evaluation.ErrMissingDependency
 	}
 	if stableInputRootPathError != nil {
@@ -2388,45 +2352,48 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doExtract(thread *e
 	if err != nil {
 		return nil, fmt.Errorf("cannot get file %#v: %w", archive.GetUNIXString(), err)
 	}
-	sequentialReader, err := archiveFile.contents.openRead(mrc.context, mrc.fileReader, mrc.patchedFiles)
-	if err != nil {
-		return nil, fmt.Errorf("failed to open file %#v: %w", archive.GetUNIXString(), err)
-	}
-	randomAccessReader, sizeBytes, err := archiveFile.contents.openReadAt(mrc.context, mrc.fileReader, mrc.patchedFiles)
-	if err != nil {
-		return nil, fmt.Errorf("failed to open file %#v: %w", archive.GetUNIXString(), err)
-	}
-
-	// Extract the archive, storing the contents of files as Merkle
-	// trees.
-	fileMerkleTreeCapturer := model_filesystem.NewSimpleFileMerkleTreeCapturer(mrc.environment)
-	fileBufferedReader := mrc.fileCreationParameters.NewChunkingReader(nil)
-	extractedDirectory, err := extractArchive(
-		archiveFormat,
-		sequentialReader,
-		randomAccessReader,
-		sizeBytes,
-		renameFiles,
-		func(r io.Reader) (model_core.Message[model_filesystem_pb.FileContentsView, TReference], error) {
-			fileBufferedReader.Reset(r)
-			fileContents, err := model_filesystem.CreateFileMerkleTree(mrc.context, mrc.fileCreationParameters, fileBufferedReader, fileMerkleTreeCapturer)
-			if err != nil {
-				return model_core.Message[model_filesystem_pb.FileContentsView, TReference]{}, err
-			}
-			return model_core.Unpatch(mrc.environment, fileContents).Decay(), nil
+	archiveContents, err := archiveFile.contents.createFileMerkleTree(
+		mrc.context,
+		&capturableChangeTrackingDirectoryOptions[TReference, TMetadata]{
+			context:                mrc.context,
+			fileCreationParameters: mrc.fileCreationParameters,
+			fileMerkleTreeCapturer: model_filesystem.NewSimpleFileMerkleTreeCapturer(mrc.environment),
+			patchedFiles:           mrc.patchedFiles,
+			objectCapturer:         mrc.environment,
 		},
-		func(*model_analysis_pb.HttpArchiveContents_ProgressBuilder) {},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to extract %#v: %w", archive.GetUNIXString(), err)
+		return nil, fmt.Errorf("failed to create Merkle tree of file %#v: %w", archive.GetUNIXString(), err)
+	}
+
+	renamedFiles := make([]protorecord.Built[model_analysis_pb.ArchiveContents_Key_RenamedFileView], 0, len(renameFiles))
+	for _, from := range slices.Sorted(maps.Keys(renameFiles)) {
+		renamedFiles = append(
+			renamedFiles,
+			(&model_analysis_pb.ArchiveContents_Key_RenamedFileBuilder{}).
+				SetFrom(from).
+				SetTo(renameFiles[from]).
+				Build(),
+		)
+	}
+	archiveContentsValue := mrc.environment.GetArchiveContentsValue(
+		model_core.MustBuildPatchedMessage(func(patcher *model_core.ReferencePatcher[TMetadata]) *model_analysis_pb.ArchiveContents_KeyBuilder {
+			return (&model_analysis_pb.ArchiveContents_KeyBuilder{}).
+				SetArchive(archiveContents.Merge(patcher)).
+				SetFormat(archiveFormat).
+				SetRenameFiles(protorecord.BuildRepeatedMessage(renamedFiles...))
+		}),
+	)
+	if !archiveContentsValue.IsSet() {
+		return nil, evaluation.ErrMissingDependency
 	}
 
 	// Apply strip_prefix.
 	rootDirectoryResolver := changeTrackingDirectoryResolver[TReference, TMetadata]{
 		loadOptions: mrc.directoryLoadOptions,
-		stack: util.NewNonEmptyStack(
-			newChangeTrackingDirectoryFromArchive[TReference, TMetadata](extractedDirectory),
-		),
+		stack: util.NewNonEmptyStack(&changeTrackingDirectory[TReference, TMetadata]{
+			unmodifiedDirectory: newUnmodifiedDirectoryFromReference(model_core.Nested(archiveContentsValue, archiveContentsValue.Message.GetContents())),
+		}),
 	}
 	if err := path.Resolve(stripPrefix, path.NewRelativeScopeWalker(&rootDirectoryResolver)); err != nil {
 		return nil, fmt.Errorf("failed to strip prefix from contents of %#v: %w", archive.GetUNIXString(), err)

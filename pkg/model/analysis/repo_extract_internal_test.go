@@ -23,23 +23,20 @@ func TestChangeTrackingDirectoryOverlayArchive(t *testing.T) {
 	)
 	component := path.MustNewComponent
 
-	// Contents of the archive, as returned by extractArchive().
-	archive := &archiveDirectory[object.LocalReference]{
-		directories: map[path.Component]*archiveDirectory[object.LocalReference]{
-			component("lib"): {
-				files: map[path.Component]archiveFile[object.LocalReference]{
-					component("new.txt"): {contents: contents},
-				},
-			},
-		},
-		files: map[path.Component]archiveFile[object.LocalReference]{
-			component("tool.sh"):  {contents: contents, isExecutable: true},
-			component("conflict"): {contents: contents},
-		},
-		symlinks: map[path.Component]path.Parser{
-			component("link"): path.UNIXFormat.NewParser("tool.sh"),
-		},
+	// Contents of the archive.
+	newFile := func(isExecutable bool) *testFile {
+		return &testFile{
+			isExecutable: isExecutable,
+			contents:     unmodifiedFileContents[object.LocalReference, model_core.ReferenceMetadata]{contents: contents},
+		}
 	}
+	archive := &testDirectory{}
+	archiveLib := &testDirectory{}
+	archiveLib.setFileSimple(component("new.txt"), newFile(false))
+	archive.setDirectorySimple(component("lib"), archiveLib)
+	archive.setFileSimple(component("tool.sh"), newFile(true))
+	archive.setFileSimple(component("conflict"), newFile(false))
+	archive.setSymlinkSimple(component("link"), path.UNIXFormat.NewParser("tool.sh"))
 
 	// Existing contents of the output directory, which contains a
 	// BUILD file written before extraction, and entries that
@@ -53,10 +50,7 @@ func TestChangeTrackingDirectoryOverlayArchive(t *testing.T) {
 	existingLib.setFileSimple(component("old.txt"), existingLibFile)
 	output.setDirectorySimple(component("lib"), existingLib)
 
-	require.NoError(t, output.overlayDirectory(
-		newChangeTrackingDirectoryFromArchive[object.LocalReference, model_core.ReferenceMetadata](archive),
-		nil,
-	))
+	require.NoError(t, output.overlayDirectory(archive, nil))
 
 	// Files not contained in the archive are preserved, while
 	// directories present on both sides are merged.
@@ -99,19 +93,13 @@ func TestChangeTrackingDirectoryOverlayUnloaded(t *testing.T) {
 		),
 	}
 
-	archive := &archiveDirectory[model_core.CreatedObjectTree]{
-		directories: map[path.Component]*archiveDirectory[model_core.CreatedObjectTree]{
-			newTestComponent("include"): {
-				files: map[path.Component]archiveFile[model_core.CreatedObjectTree]{
-					newTestComponent("b.h"): {},
-				},
-			},
-		},
-	}
-	require.NoError(t, output.overlayDirectory(
-		newChangeTrackingDirectoryFromArchive[model_core.CreatedObjectTree, model_core.CreatedObjectTree](archive),
-		loadOptions,
-	))
+	archiveInclude := &testChangeTrackingDirectory{}
+	archiveInclude.setFileSimple(newTestComponent("b.h"), &changeTrackingFile[model_core.CreatedObjectTree, model_core.CreatedObjectTree]{
+		contents: unmodifiedFileContents[model_core.CreatedObjectTree, model_core.CreatedObjectTree]{},
+	})
+	archive := &testChangeTrackingDirectory{}
+	archive.setDirectorySimple(newTestComponent("include"), archiveInclude)
+	require.NoError(t, output.overlayDirectory(archive, loadOptions))
 
 	include := output.directories[newTestComponent("include")]
 	require.NoError(t, include.maybeLoadContents(loadOptions))

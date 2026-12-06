@@ -115,17 +115,17 @@ func testFetchOptions() *model_analysis_pb.HttpFetchOptionsBuilder {
 	)
 }
 
-// httpArchiveContentsResult contains the outcome of calling
-// ComputeHTTPArchiveContentsValue().
-type httpArchiveContentsResult struct {
-	value    model_analysis.PatchedHTTPArchiveContentsValue[model_core.CreatedObjectTree]
+// archiveContentsResult contains the outcome of calling
+// ComputeArchiveContentsValue().
+type archiveContentsResult struct {
+	value    model_analysis.PatchedArchiveContentsValue[model_core.CreatedObjectTree]
 	err      error
-	progress []model_analysis_pb.HttpArchiveContents_ProgressView
+	progress []model_analysis_pb.ArchiveContents_ProgressView
 }
 
-// computeHTTPArchiveContents calls ComputeHTTPArchiveContentsValue(),
-// letting HttpFileContents return the provided archive.
-func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t *testing.T, ctrl *gomock.Controller, format model_analysis_pb.HttpArchiveContents_Key_Format, archive []byte) httpArchiveContentsResult {
+// computeArchiveContents calls ComputeArchiveContentsValue() for the
+// provided archive.
+func (bct *baseComputerTester) computeArchiveContents(ctx context.Context, t *testing.T, ctrl *gomock.Controller, format model_analysis_pb.ArchiveContents_Key_Format, archive []byte, renamedFiles ...protorecord.Built[model_analysis_pb.ArchiveContents_Key_RenamedFileView]) archiveContentsResult {
 	capturer := createdObjectTreeCapturer{}
 	fileCreationParameters := bct.newFileCreationParameters()
 	archiveContents, err := model_filesystem.CreateFileMerkleTree(
@@ -137,7 +137,7 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 	require.NoError(t, err)
 	archiveContentsMessage := model_core.Unpatch(capturer, archiveContents).Decay()
 
-	e := NewMockHTTPArchiveContentsEnvironmentForTesting(ctrl)
+	e := NewMockArchiveContentsEnvironmentForTesting(ctrl)
 	e.EXPECT().GetFileAccessParametersObject(
 		eqKey(&model_analysis_pb.FileAccessParameters_KeyBuilder{}),
 	).Return(bct.newFileReader(), true)
@@ -146,12 +146,7 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 	).Return(bct.newDirectoryCreationParameters(), true)
 	e.EXPECT().GetFileCreationParametersObject(
 		eqKey(&model_analysis_pb.FileCreationParameters_KeyBuilder{}),
-	).Return(bct.newFileCreationParameters(), true)
-	e.EXPECT().GetHTTPFileContentsValue(
-		eqKey((&model_analysis_pb.HttpFileContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build())),
-	).Return(testMessageBuilderView[model_analysis_pb.HttpFileContents_ValueView](model_core.Nested(archiveContentsMessage, (&model_analysis_pb.HttpFileContents_ValueBuilder{}).
-		SetExists((&model_fetch_pb.Result_SuccessBuilder{}).
-			SetContents(protorecordtest.EmbedWithSameLinks(archiveContentsMessage.Message)).Build()))))
+	).Return(fileCreationParameters, true)
 	e.EXPECT().CaptureCreatedObject(gomock.Any(), gomock.Any()).
 		DoAndReturn(capturer.CaptureCreatedObject).AnyTimes()
 	e.EXPECT().CaptureExistingObject(gomock.Any()).
@@ -159,32 +154,33 @@ func (bct *baseComputerTester) computeHTTPArchiveContents(ctx context.Context, t
 	e.EXPECT().ReferenceObject(gomock.Any()).
 		DoAndReturn(capturer.ReferenceObject).AnyTimes()
 
-	var result httpArchiveContentsResult
-	e.EXPECT().ReportHTTPArchiveContentsProgress(gomock.Any()).
-		Do(func(progress *model_analysis_pb.HttpArchiveContents_ProgressBuilder) {
+	var result archiveContentsResult
+	e.EXPECT().ReportArchiveContentsProgress(gomock.Any()).
+		Do(func(progress *model_analysis_pb.ArchiveContents_ProgressBuilder) {
 			data := util.Must(protorecord.Marshal(progress.Build()))
-			view, err := protorecord.Parse[model_analysis_pb.HttpArchiveContents_ProgressView](data, protorecord.UnknownLinkTableSize)
+			view, err := protorecord.Parse[model_analysis_pb.ArchiveContents_ProgressView](data, protorecord.UnknownLinkTableSize)
 			require.NoError(t, err)
 			result.progress = append(result.progress, view)
 		}).AnyTimes()
 
-	result.value, result.err = bct.computer.ComputeHTTPArchiveContentsValue(
+	result.value, result.err = bct.computer.ComputeArchiveContentsValue(
 		ctx,
-		testBuilderView[model_analysis_pb.HttpArchiveContents_KeyView]((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build()).SetFormat(format)),
+		testMessageBuilderView[model_analysis_pb.ArchiveContents_KeyView](model_core.Nested(archiveContentsMessage, (&model_analysis_pb.ArchiveContents_KeyBuilder{}).
+			SetArchive(protorecordtest.EmbedWithSameLinks(archiveContentsMessage.Message)).
+			SetFormat(format).
+			SetRenameFiles(protorecord.BuildRepeatedMessage(renamedFiles...)))),
 		e,
 	)
 	return result
 }
 
-// readHTTPArchiveContents flattens the directory hierarchy returned by
-// ComputeHTTPArchiveContentsValue(), so that it can be compared
-// against expected contents. Directories are suffixed with "/". Files
-// map to "file:" or "executable:", followed by their contents. Symbolic
-// links map to "symlink:", followed by their target.
-func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *testing.T, value model_analysis.PatchedHTTPArchiveContentsValue[model_core.CreatedObjectTree]) map[string]string {
+// readArchiveContents flattens the directory hierarchy returned by
+// ComputeArchiveContentsValue(), so that it can be compared against
+// expected contents. Directories are suffixed with "/". Files map to
+// "file:" or "executable:", followed by their contents. Symbolic links
+// map to "symlink:", followed by their target.
+func (bct *baseComputerTester) readArchiveContents(ctx context.Context, t *testing.T, value model_analysis.PatchedArchiveContentsValue[model_core.CreatedObjectTree]) map[string]string {
 	m := model_core.Unpatch(createdObjectTreeCapturer{}, model_core.BuildPatched(value)).Decay()
-	valueView := m.Message
-	require.True(t, valueView.GetExists().IsSet())
 
 	directoryReader := model_parser.LookupParsedObjectReader(
 		bct.parsedObjectPoolIngester,
@@ -226,7 +222,7 @@ func (bct *baseComputerTester) readHTTPArchiveContents(ctx context.Context, t *t
 		require.NoError(t, errIter)
 	}
 
-	rootDirectory, err := model_filesystem.DirectoryDereference(ctx, directoryReader, model_core.Nested(m, valueView.GetExists().GetContents()))
+	rootDirectory, err := model_filesystem.DirectoryDereference(ctx, directoryReader, model_core.Nested(m, m.Message.GetContents()))
 	require.NoError(t, err)
 	walk("", rootDirectory)
 	return contents
@@ -240,16 +236,13 @@ func TestHTTPArchiveContents(t *testing.T) {
 		// If the archive has not been downloaded yet, the
 		// evaluation function should request it.
 		e := NewMockHTTPArchiveContentsEnvironmentForTesting(ctrl)
-		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(bct.newFileReader(), true)
-		e.EXPECT().GetDirectoryCreationParametersObject(gomock.Any()).Return(bct.newDirectoryCreationParameters(), true)
-		e.EXPECT().GetFileCreationParametersObject(gomock.Any()).Return(bct.newFileCreationParameters(), true)
 		e.EXPECT().GetHTTPFileContentsValue(
 			eqKey((&model_analysis_pb.HttpFileContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build())),
 		).Return(model_core.Message[model_analysis_pb.HttpFileContents_ValueView, model_core.CreatedObjectTree]{})
 
 		_, err := bct.computer.ComputeHTTPArchiveContentsValue(
 			ctx,
-			testBuilderView[model_analysis_pb.HttpArchiveContents_KeyView]((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build()).SetFormat(model_analysis_pb.HttpArchiveContents_Key_TAR_GZ)),
+			testBuilderView[model_analysis_pb.HttpArchiveContents_KeyView]((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build()).SetFormat(model_analysis_pb.ArchiveContents_Key_TAR_GZ)),
 			e,
 		)
 		require.Equal(t, evaluation.ErrMissingDependency, err)
@@ -259,22 +252,72 @@ func TestHTTPArchiveContents(t *testing.T) {
 		// If the server returned a non-200 status code, there is
 		// no archive to extract.
 		e := NewMockHTTPArchiveContentsEnvironmentForTesting(ctrl)
-		e.EXPECT().GetFileAccessParametersObject(gomock.Any()).Return(bct.newFileReader(), true)
-		e.EXPECT().GetDirectoryCreationParametersObject(gomock.Any()).Return(bct.newDirectoryCreationParameters(), true)
-		e.EXPECT().GetFileCreationParametersObject(gomock.Any()).Return(bct.newFileCreationParameters(), true)
 		e.EXPECT().GetHTTPFileContentsValue(gomock.Any()).
 			Return(testMessageBuilderView[model_analysis_pb.HttpFileContents_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](&model_analysis_pb.HttpFileContents_ValueBuilder{})))
 
 		_, err := bct.computer.ComputeHTTPArchiveContentsValue(
 			ctx,
-			testBuilderView[model_analysis_pb.HttpArchiveContents_KeyView]((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build()).SetFormat(model_analysis_pb.HttpArchiveContents_Key_TAR_GZ)),
+			testBuilderView[model_analysis_pb.HttpArchiveContents_KeyView]((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build()).SetFormat(model_analysis_pb.ArchiveContents_Key_TAR_GZ)),
 			e,
 		)
 		require.EqualError(t, err, "file does not exist")
 	})
 
+	// computeHTTPArchiveContents calls
+	// ComputeHTTPArchiveContentsValue(), letting HttpFileContents
+	// return an archive and ArchiveContents return the result of
+	// extracting it.
+	computeHTTPArchiveContents := func(t *testing.T, archive []byte) (model_analysis.PatchedHTTPArchiveContentsValue[model_core.CreatedObjectTree], error) {
+		archiveContents := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_TAR_GZ, archive)
+		require.NoError(t, archiveContents.err)
+		archiveContentsValue := model_core.Unpatch(createdObjectTreeCapturer{}, model_core.BuildPatched(archiveContents.value)).Decay()
+
+		capturer := createdObjectTreeCapturer{}
+		e := NewMockHTTPArchiveContentsEnvironmentForTesting(ctrl)
+		e.EXPECT().GetHTTPFileContentsValue(gomock.Any()).
+			Return(testMessageBuilderView[model_analysis_pb.HttpFileContents_ValueView](model_core.NewSimpleMessage[model_core.CreatedObjectTree](
+				(&model_analysis_pb.HttpFileContents_ValueBuilder{}).
+					SetExists((&model_fetch_pb.Result_SuccessBuilder{}).
+						SetSha256([]byte{1, 2, 3}).Build()),
+			)))
+		e.EXPECT().GetArchiveContentsValue(gomock.Any()).Return(archiveContentsValue)
+		e.EXPECT().CaptureExistingObject(gomock.Any()).
+			DoAndReturn(capturer.CaptureExistingObject).AnyTimes()
+
+		return bct.computer.ComputeHTTPArchiveContentsValue(
+			ctx,
+			testBuilderView[model_analysis_pb.HttpArchiveContents_KeyView]((&model_analysis_pb.HttpArchiveContents_KeyBuilder{}).SetFetchOptions(testFetchOptions().Build()).SetFormat(model_analysis_pb.ArchiveContents_Key_TAR_GZ)),
+			e,
+		)
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		value, err := computeHTTPArchiveContents(t, newTestTarball(t, newGzipCompressor, []testArchiveEntry{
+			{name: "file.txt", typeflag: tar.TypeReg, body: "Hello"},
+		}))
+		require.NoError(t, err)
+		m := model_core.Unpatch(createdObjectTreeCapturer{}, model_core.BuildPatched(value)).Decay()
+		require.Equal(t, []byte{1, 2, 3}, m.Message.GetExists().GetSha256())
+		require.True(t, m.Message.GetExists().GetContents().IsSet())
+	})
+
+	t.Run("SymlinkEscapesArchive", func(t *testing.T) {
+		// Such archives can be extracted using
+		// repository_ctx.extract(), but not by
+		// HttpArchiveContents.
+		_, err := computeHTTPArchiveContents(t, newTestTarball(t, newGzipCompressor, []testArchiveEntry{
+			{name: "link", typeflag: tar.TypeSymlink, linkname: "../outside"},
+		}))
+		require.EqualError(t, err, "archive contains one or more symbolic links that potentially escape the archive's root directory")
+	})
+}
+
+func TestArchiveContents(t *testing.T) {
+	ctrl, ctx := gomock.WithContext(t.Context(), t)
+	bct := newBaseComputerTester(ctrl)
+
 	t.Run("UnknownFormat", func(t *testing.T) {
-		result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_UNKNOWN, []byte("Hello"))
+		result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_UNKNOWN, []byte("Hello"))
 		require.EqualError(t, result.err, "unknown archive format")
 	})
 
@@ -306,23 +349,23 @@ func TestHTTPArchiveContents(t *testing.T) {
 
 	t.Run("TarGz", func(t *testing.T) {
 		archive := newTestTarball(t, newGzipCompressor, tarballEntries)
-		result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_TAR_GZ, archive)
+		result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_TAR_GZ, archive)
 		require.NoError(t, result.err)
-		require.Equal(t, expectedTarballContents, bct.readHTTPArchiveContents(ctx, t, result.value))
+		require.Equal(t, expectedTarballContents, bct.readArchiveContents(ctx, t, result.value))
 	})
 
 	t.Run("TarXz", func(t *testing.T) {
 		archive := newTestTarball(t, newXZCompressor, tarballEntries)
-		result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_TAR_XZ, archive)
+		result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_TAR_XZ, archive)
 		require.NoError(t, result.err)
-		require.Equal(t, expectedTarballContents, bct.readHTTPArchiveContents(ctx, t, result.value))
+		require.Equal(t, expectedTarballContents, bct.readArchiveContents(ctx, t, result.value))
 	})
 
 	t.Run("Tar", func(t *testing.T) {
 		archive := newTestTarball(t, newNopCompressor, tarballEntries)
-		result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_TAR, archive)
+		result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_TAR, archive)
 		require.NoError(t, result.err)
-		require.Equal(t, expectedTarballContents, bct.readHTTPArchiveContents(ctx, t, result.value))
+		require.Equal(t, expectedTarballContents, bct.readArchiveContents(ctx, t, result.value))
 	})
 
 	t.Run("TarBz2", func(t *testing.T) {
@@ -338,16 +381,16 @@ func TestHTTPArchiveContents(t *testing.T) {
 				"K3GG9AO4u5IpwoSFvznjQA==",
 		)
 		require.NoError(t, err)
-		result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_TAR_BZ2, archive)
+		result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_TAR_BZ2, archive)
 		require.NoError(t, result.err)
-		require.Equal(t, expectedTarballContents, bct.readHTTPArchiveContents(ctx, t, result.value))
+		require.Equal(t, expectedTarballContents, bct.readArchiveContents(ctx, t, result.value))
 	})
 
 	t.Run("TarZst", func(t *testing.T) {
 		archive := newTestTarball(t, newZstdCompressor, tarballEntries)
-		result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_TAR_ZST, archive)
+		result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_TAR_ZST, archive)
 		require.NoError(t, result.err)
-		require.Equal(t, expectedTarballContents, bct.readHTTPArchiveContents(ctx, t, result.value))
+		require.Equal(t, expectedTarballContents, bct.readArchiveContents(ctx, t, result.value))
 	})
 
 	t.Run("Zip", func(t *testing.T) {
@@ -359,7 +402,7 @@ func TestHTTPArchiveContents(t *testing.T) {
 			{name: "dir/empty"},
 			{name: "implicit/nested/file.txt", body: "Nested"},
 		})
-		result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_ZIP, archive)
+		result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_ZIP, archive)
 		require.NoError(t, result.err)
 		require.Equal(t, map[string]string{
 			"dir/":                     "directory",
@@ -368,7 +411,25 @@ func TestHTTPArchiveContents(t *testing.T) {
 			"implicit/":                "directory",
 			"implicit/nested/":         "directory",
 			"implicit/nested/file.txt": "executable:Nested",
-		}, bct.readHTTPArchiveContents(ctx, t, result.value))
+		}, bct.readArchiveContents(ctx, t, result.value))
+	})
+
+	t.Run("RenameFiles", func(t *testing.T) {
+		archive := newTestTarball(t, newGzipCompressor, []testArchiveEntry{
+			{name: "a/File.txt", typeflag: tar.TypeReg, body: "Upper"},
+			{name: "a/file.txt", typeflag: tar.TypeReg, body: "Lower"},
+		})
+		result := bct.computeArchiveContents(
+			ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_TAR_GZ, archive,
+			(&model_analysis_pb.ArchiveContents_Key_RenamedFileBuilder{}).SetFrom("a/File.txt").SetTo("b/upper.txt").Build(),
+		)
+		require.NoError(t, result.err)
+		require.Equal(t, map[string]string{
+			"a/":          "directory",
+			"a/file.txt":  "file:Lower",
+			"b/":          "directory",
+			"b/upper.txt": "file:Upper",
+		}, bct.readArchiveContents(ctx, t, result.value))
 	})
 
 	t.Run("InvalidArchives", func(t *testing.T) {
@@ -407,17 +468,10 @@ func TestHTTPArchiveContents(t *testing.T) {
 				},
 				err: "invalid hard link target \"dir\": path does not resolve to a previously extracted regular file",
 			},
-			{
-				name: "SymlinkEscapesArchive",
-				entries: []testArchiveEntry{
-					{name: "link", typeflag: tar.TypeSymlink, linkname: "../outside"},
-				},
-				err: "archive contains one or more symbolic links that potentially escape the archive's root directory",
-			},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				archive := newTestTarball(t, newGzipCompressor, tc.entries)
-				result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_TAR_GZ, archive)
+				result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_TAR_GZ, archive)
 				require.EqualError(t, result.err, tc.err)
 			})
 		}
@@ -426,7 +480,7 @@ func TestHTTPArchiveContents(t *testing.T) {
 	t.Run("Progress", func(t *testing.T) {
 		// requireProgress checks that progress messages report
 		// an increasing number of bytes, starting at zero.
-		requireProgress := func(t *testing.T, progress []model_analysis_pb.HttpArchiveContents_ProgressView, totalBytes uint64) []uint64 {
+		requireProgress := func(t *testing.T, progress []model_analysis_pb.ArchiveContents_ProgressView, totalBytes uint64) []uint64 {
 			var current []uint64
 			for i, p := range progress {
 				require.Equal(t, totalBytes, p.GetExtracted().GetTotal())
@@ -448,7 +502,7 @@ func TestHTTPArchiveContents(t *testing.T) {
 			archive := newTestTarball(t, newGzipCompressor, []testArchiveEntry{
 				{name: "random", typeflag: tar.TypeReg, body: testRandomData(3 << 20)},
 			})
-			result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_TAR_GZ, archive)
+			result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_TAR_GZ, archive)
 			require.NoError(t, result.err)
 
 			current := requireProgress(t, result.progress, uint64(len(archive)))
@@ -463,7 +517,7 @@ func TestHTTPArchiveContents(t *testing.T) {
 				{name: "small", body: "Hello"},
 				{name: "random", body: testRandomData(2 << 20)},
 			})
-			result := bct.computeHTTPArchiveContents(ctx, t, ctrl, model_analysis_pb.HttpArchiveContents_Key_ZIP, archive)
+			result := bct.computeArchiveContents(ctx, t, ctrl, model_analysis_pb.ArchiveContents_Key_ZIP, archive)
 			require.NoError(t, result.err)
 
 			zipReader, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
