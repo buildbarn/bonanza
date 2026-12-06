@@ -1398,7 +1398,10 @@ def builtins_internal_cc_internal_create_shared_non_lto_artifacts(
     return shared_non_lto_backends
 
 def builtins_internal_cc_internal_declare_compile_output_file(*, configuration, ctx, label, output_name):
-    return ctx.actions.declare_file(output_name)
+    # Place outputs in a directory that is unique to the target, so
+    # that targets in the same package can have sources with the same
+    # name.
+    return ctx.actions.declare_file("_objs/%s/%s" % (label.name, output_name))
 
 def _escaped_path(p):
     return "".join([
