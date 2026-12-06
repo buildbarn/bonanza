@@ -684,7 +684,7 @@ type BuildSpecification_ValueBuilder struct {
 	f14   string
 	f18   string
 	f15   []byte
-	f19   protorecord.Built[protorecord.RepeatedMessage[command.EnvironmentVariableView]]
+	f19   protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]
 	state uint16
 }
 
@@ -814,7 +814,7 @@ func (b *BuildSpecification_ValueBuilder) SetFetchPlatformPkixPublicKey(value []
 
 // SetRepoEnvironment sets repeated field repo_environment. Providing an
 // unset value clears the field.
-func (b *BuildSpecification_ValueBuilder) SetRepoEnvironment(value protorecord.Built[protorecord.RepeatedMessage[command.EnvironmentVariableView]]) *BuildSpecification_ValueBuilder {
+func (b *BuildSpecification_ValueBuilder) SetRepoEnvironment(value protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]) *BuildSpecification_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f19 = value
 	return b
@@ -17804,7 +17804,7 @@ func (b *RepoEnvironment_KeyBuilder) Build() protorecord.Built[RepoEnvironment_K
 
 // RepoEnvironment_ValueBuilder constructs message bonanza.model.analysis.RepoEnvironment.Value.
 type RepoEnvironment_ValueBuilder struct {
-	f1    protorecord.Built[protorecord.RepeatedMessage[command.EnvironmentVariableView]]
+	f1    protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]
 	state uint8
 }
 
@@ -17812,7 +17812,7 @@ var _ protorecord.PayloadBuilder = (*RepoEnvironment_ValueBuilder)(nil)
 
 // SetEnvironmentVariables sets repeated field environment_variables. Providing an
 // unset value clears the field.
-func (b *RepoEnvironment_ValueBuilder) SetEnvironmentVariables(value protorecord.Built[protorecord.RepeatedMessage[command.EnvironmentVariableView]]) *RepoEnvironment_ValueBuilder {
+func (b *RepoEnvironment_ValueBuilder) SetEnvironmentVariables(value protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]) *RepoEnvironment_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b

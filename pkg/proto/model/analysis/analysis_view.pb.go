@@ -1403,7 +1403,7 @@ func (BuildSpecification_ValueView) validate(r protorecord.Region, maximumDepth,
 				return protorecord.FieldError("bonanza.model.analysis.BuildSpecification.Value", "fetch_platform_pkix_public_key", err)
 			}
 		case 19:
-			if err := protorecord.ValidateMessageField[command.EnvironmentVariableView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.BuildSpecification.Value", "repo_environment", err)
 			}
 		default:
@@ -1505,8 +1505,8 @@ func (v BuildSpecification_ValueView) GetFetchPlatformPkixPublicKey() []byte {
 }
 
 // GetRepoEnvironment returns the value of field repo_environment.
-func (v BuildSpecification_ValueView) GetRepoEnvironment() protorecord.RepeatedMessage[command.EnvironmentVariableView] {
-	return protorecord.NewRepeatedMessageFromValidatedField[command.EnvironmentVariableView](v.Message, 19)
+func (v BuildSpecification_ValueView) GetRepoEnvironment() protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedMessageFromValidatedField[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]](v.Message, 19)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -1542,7 +1542,7 @@ func (v BuildSpecification_ValueView) HasUnknownFields() bool {
 		case 17:
 			return encoding.BinaryEncoderView{Message: element}.HasUnknownFields()
 		case 19:
-			return command.EnvironmentVariableView{Message: element}.HasUnknownFields()
+			return btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -24312,7 +24312,7 @@ func (RepoEnvironment_ValueView) validate(r protorecord.Region, maximumDepth, li
 	for num, field := range record.Fields() {
 		switch num {
 		case 1:
-			if err := protorecord.ValidateMessageField[command.EnvironmentVariableView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.RepoEnvironment.Value", "environment_variables", err)
 			}
 		default:
@@ -24327,8 +24327,8 @@ func (RepoEnvironment_ValueView) validate(r protorecord.Region, maximumDepth, li
 }
 
 // GetEnvironmentVariables returns the value of field environment_variables.
-func (v RepoEnvironment_ValueView) GetEnvironmentVariables() protorecord.RepeatedMessage[command.EnvironmentVariableView] {
-	return protorecord.NewRepeatedMessageFromValidatedField[command.EnvironmentVariableView](v.Message, 1)
+func (v RepoEnvironment_ValueView) GetEnvironmentVariables() protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]] {
+	return protorecord.NewRepeatedMessageFromValidatedField[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]](v.Message, 1)
 }
 
 // AppendLinkSlots appends the locations of the indices of all links
@@ -24350,7 +24350,7 @@ func (v RepoEnvironment_ValueView) HasUnknownFields() bool {
 	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
-			return command.EnvironmentVariableView{Message: element}.HasUnknownFields()
+			return btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]{Message: element}.HasUnknownFields()
 		}
 		return false
 	})

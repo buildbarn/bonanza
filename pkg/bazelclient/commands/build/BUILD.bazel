@@ -28,6 +28,7 @@ go_library(
         "//pkg/encoding/protorecord/wellknown",
         "//pkg/glob",
         "//pkg/label",
+        "//pkg/model/chunking",
         "//pkg/model/core",
         "//pkg/model/core/btree",
         "//pkg/model/encoding",

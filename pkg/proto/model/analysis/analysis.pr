@@ -203,8 +203,10 @@ message BuildSpecification {
 
     // Environment variables to provide to module extensions and
     // repository rules, as provided through --repo_env. Entries MUST
-    // be sorted by name, and names MUST be unique.
-    repeated bonanza.model.command.EnvironmentVariable repo_environment = 19;
+    // be sorted by name, and names MUST be unique. Objects of the
+    // B-tree are encoded using the action encoders, so that the
+    // B-tree can be embedded into commands.
+    repeated bonanza.model.command.EnvironmentVariableList repo_environment = 19;
   }
 }
 
@@ -2608,7 +2610,7 @@ message RepoEnvironment {
     // rules, and of the commands they run, as provided through
     // --repo_env. Entries MUST be sorted by name, and names MUST be
     // unique.
-    repeated bonanza.model.command.EnvironmentVariable environment_variables = 1;
+    repeated bonanza.model.command.EnvironmentVariableList environment_variables = 1;
   }
 }
 
