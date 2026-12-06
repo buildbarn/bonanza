@@ -34,6 +34,10 @@ func (createdObjectTreeCapturer) CaptureExistingObject(reference model_core.Crea
 	return reference
 }
 
+func (createdObjectTreeCapturer) ReferenceObject(entry model_core.MetadataEntry[model_core.CreatedObjectTree]) model_core.CreatedObjectTree {
+	return entry.Metadata
+}
+
 // countingObjectReader wraps createdObjectReader, counting the number
 // of objects that are read.
 type countingObjectReader struct {
@@ -276,6 +280,26 @@ func TestMergedDirectory(t *testing.T) {
 		d.MergeDirectoryContents(mt.contents(testTree{"dir": testTree{"f": "executable"}}))
 		_, err := mt.merge(model_filesystem.MergeConflictPolicyError, &d)
 		require.ErrorContains(t, err, `Conflicting files or symbolic links at "dir/f"`)
+	})
+
+	t.Run("ErrorDiscardsCreatedNodes", func(t *testing.T) {
+		// Entries that were created before a conflict is
+		// detected should be discarded, so that no metadata
+		// is leaked. Directory "a" is large enough that its
+		// B-tree refers to other objects.
+		mt := newMergedDirectoryTester(t)
+		large := testTree{}
+		for i := 0; i < 500; i++ {
+			large[fmt.Sprintf("dir%04d", i)] = testTree{"one": "file"}
+		}
+		var d model_filesystem.MergedDirectory[model_core.CreatedObjectTree]
+		d.GetOrCreateDirectory(bb_path.MustNewComponent("a")).MergeDirectoryContents(mt.contents(large))
+		d.MergeDirectoryContents(mt.contents(testTree{"z": "file"}))
+		d.MergeDirectoryContents(mt.contents(testTree{"z": "executable"}))
+		objectManager := model_core.NewLeakCheckingObjectManager[model_core.CreatedObjectTree, model_core.CreatedObjectTree](createdObjectTreeCapturer{})
+		_, err := model_filesystem.CreateMergedDirectory(mt.ctx, mt.reader, mt.parameters, objectManager, model_filesystem.MergeConflictPolicyError, &d)
+		require.ErrorContains(t, err, `Conflicting files or symbolic links at "z"`)
+		require.Zero(t, objectManager.GetCurrentValidMetadataCount(), objectManager.FormatLeaks())
 	})
 
 	t.Run("ErrorOnFileAndDirectory", func(t *testing.T) {
