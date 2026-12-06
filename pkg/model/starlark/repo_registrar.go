@@ -13,18 +13,12 @@ type RepoRegistrar[TMetadata model_core.ReferenceMetadata] struct {
 	repos map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]
 }
 
-// NewRepoRegistrar creates a new RepoRegistrar that is in the initial
-// state (i.e., having no registered repositories).
-func NewRepoRegistrar[TMetadata model_core.ReferenceMetadata]() *RepoRegistrar[TMetadata] {
+// NewRepoRegistrar creates a new RepoRegistrar that adds repos to the
+// provided map. The caller is responsible for discarding them.
+func NewRepoRegistrar[TMetadata model_core.ReferenceMetadata](repos map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]) *RepoRegistrar[TMetadata] {
 	return &RepoRegistrar[TMetadata]{
-		repos: map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]{},
+		repos: repos,
 	}
-}
-
-// GetRepos returns the set of repositories that have been registered by a
-// previously evaluated module extension.
-func (rr *RepoRegistrar[TMetadata]) GetRepos() map[string]model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata] {
-	return rr.repos
 }
 
 func (rr *RepoRegistrar[TMetadata]) registerRepo(name string, repo model_core.PatchedMessage[*model_starlark_pb.RepoBuilder, TMetadata]) error {

@@ -12,12 +12,14 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/label"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/evaluation"
 	model_starlark "bonanza.build/pkg/model/starlark"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_starlark_pb "bonanza.build/pkg/proto/model/starlark"
 	"bonanza.build/pkg/starlark/eval"
+	"bonanza.build/pkg/storage/object"
 )
 
 type createInitialConfigurationEnvironment[TReference any, TMetadata model_core.ReferenceMetadata] interface {
@@ -117,6 +119,7 @@ func (c *baseComputer[TReference, TMetadata]) createInitialConfiguration(
 		analysisEncoders,
 		model_core.NewSimpleMessage[TReference](model_core_pb.DecodableReferenceView{}),
 		buildSettingValuesToApply,
+		/* keepExistingOverride = */ nil,
 		valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
 	)
 }
@@ -159,9 +162,22 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 		return PatchedExecTransitionValue[TMetadata]{}, fmt.Errorf("failed to resolve target platform %#v: %w", apparentTargetPlatform.String(), err)
 	}
 
+	// Determine which build settings retain their value in the
+	// exec configuration. Missing dependencies are reported after
+	// invoking the exec transition, so that they are all discovered
+	// at once.
+	inputConfigurationReference := model_core.Nested(key, key.Message.GetInputConfigurationReference())
+	missingDependencies := false
+	propagatingBuildSettings, err := getExecPropagatingBuildSettings(ctx, e, analysisReaders, inputConfigurationReference)
+	if err != nil {
+		if !errors.Is(err, evaluation.ErrMissingDependency) {
+			return PatchedExecTransitionValue[TMetadata]{}, err
+		}
+		missingDependencies = true
+	}
+
 	// Obtain the identifier of the Starlark transition that is used
 	// for exec transitions.
-	inputConfigurationReference := model_core.Nested(key, key.Message.GetInputConfigurationReference())
 	execConfigCommandLineOption := "@@bazel_tools+//command_line_option:experimental_exec_config"
 	execConfigValue, err := c.getBuildSettingValue(
 		ctx,
@@ -201,6 +217,9 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 	if err != nil {
 		return PatchedExecTransitionValue[TMetadata]{}, err
 	}
+	if missingDependencies {
+		return PatchedExecTransitionValue[TMetadata]{}, evaluation.ErrMissingDependency
+	}
 
 	if l := len(outputsDict); l > 1 {
 		return PatchedExecTransitionValue[TMetadata]{}, fmt.Errorf("exec transition yielded %d configurations, while exactly 1 was expected", l)
@@ -238,14 +257,20 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 	)
 
 	// Create new configuration to include any build settings
-	// yielded by the exec transition.
+	// yielded by the exec transition. All other build settings are
+	// reset to their default values, except for ones that propagate
+	// into the exec configuration.
 	outputConfigurationReference, err := c.applyTransition(
 		ctx,
 		thread,
 		e,
 		analysisEncoders,
-		model_core.NewSimpleMessage[TReference](model_core_pb.DecodableReferenceView{}),
+		inputConfigurationReference,
 		buildSettingValuesToApply,
+		func(label string) bool {
+			_, ok := propagatingBuildSettings[label]
+			return ok
+		},
 		valueEncodingOptionsFactory.newValueEncodingOptions(ctx, nil),
 	)
 	if err != nil {
@@ -256,4 +281,63 @@ func (c *baseComputer[TReference, TMetadata]) ComputeExecTransitionValue(ctx con
 		(&model_analysis_pb.ExecTransition_ValueBuilder{}).SetOutputConfigurationReference(outputConfigurationReference.Message.Build()),
 		outputConfigurationReference.Patcher,
 	), nil
+}
+
+// getExecPropagatingBuildSettings returns the labels of the build
+// settings in a configuration whose values need to be retained when
+// transitioning to an exec configuration. These are the ones declared
+// with scope = "universal".
+//
+// TODO: Build settings declared with scope = "target" should be set to
+// the value of "on_leave_scope" if provided, as opposed to being reset
+// to their default value.
+//
+// TODO: Add support for scope = "project" and scope = "exec:--<label>".
+// The latter also applies to build settings that are not set in the
+// input configuration.
+func getExecPropagatingBuildSettings[TReference object.BasicReference, TMetadata model_core.ReferenceMetadata](
+	ctx context.Context,
+	e ExecTransitionEnvironment[TReference, TMetadata],
+	analysisReaders *Readers[TReference],
+	configurationReference model_core.Message[model_core_pb.DecodableReferenceView, TReference],
+) (map[string]struct{}, error) {
+	propagatingBuildSettings := map[string]struct{}{}
+	missingDependencies := false
+	var errIter error
+	for override := range btree.AllLeaves(
+		ctx,
+		analysisReaders.BuildSettingOverride,
+		getBuildSettingOverridesFromReference(configurationReference),
+		&errIter,
+	) {
+		overrideLabel := override.Message.GetLabel()
+		targetValue := e.GetTargetValue((&model_analysis_pb.Target_KeyBuilder{}).SetLabel(overrideLabel))
+		if !targetValue.IsSet() {
+			missingDependencies = true
+			continue
+		}
+		var scope model_starlark_pb.BuildSettingScopeView
+		switch definition := targetValue.Message.GetDefinition(); definition.WhichKind() {
+		case model_starlark_pb.Target_Definition_LabelSetting_case:
+			scope = definition.GetLabelSetting().GetScope()
+		case model_starlark_pb.Target_Definition_RuleTarget_case:
+			buildSetting := definition.GetRuleTarget().GetBuildSetting()
+			if !buildSetting.IsSet() {
+				return nil, fmt.Errorf("target %#v is not a build setting", overrideLabel)
+			}
+			scope = buildSetting.GetScope()
+		default:
+			return nil, fmt.Errorf("target %#v is not a build setting", overrideLabel)
+		}
+		if scope.WhichKind() == model_starlark_pb.BuildSettingScope_Universal_case {
+			propagatingBuildSettings[overrideLabel] = struct{}{}
+		}
+	}
+	if errIter != nil {
+		return nil, errIter
+	}
+	if missingDependencies {
+		return nil, evaluation.ErrMissingDependency
+	}
+	return propagatingBuildSettings, nil
 }

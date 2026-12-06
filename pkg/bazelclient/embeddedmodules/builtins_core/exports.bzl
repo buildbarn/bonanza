@@ -847,6 +847,9 @@ def feature_expand_environment(feature, action, variables, enabled_feature_names
             env_builder,
         )
 
+def builtins_internal_cc_common_empty_variables():
+    return {}
+
 def builtins_internal_cc_common_get_environment_variables(
         feature_configuration,
         action_name,
@@ -1061,16 +1064,9 @@ def _tool_get_tool_path_string(tool, cc_toolchain_path):
         p = cc_toolchain_path + "/" + p
     return p
 
-def _tool_is_with_features_satisfied(with_feature_sets, enabled_feature_names):
-    if not with_feature_sets:
-        return True
-    for feature_set in with_feature_sets:
-        fail("TODO: match feature_set.features and feature_set.not_features!")
-    return False
-
 def _action_config_get_tool(action_config, enabled_feature_names):
     for tool in action_config.tools:
-        if _tool_is_with_features_satisfied(tool.with_features, enabled_feature_names):
+        if is_with_features_satisfied(tool.with_features, enabled_feature_names):
             return tool
     fail("Matching tool for action %s not found for given feature configuration" % action_config.action_name)
 
@@ -1398,7 +1394,10 @@ def builtins_internal_cc_internal_create_shared_non_lto_artifacts(
     return shared_non_lto_backends
 
 def builtins_internal_cc_internal_declare_compile_output_file(*, configuration, ctx, label, output_name):
-    return ctx.actions.declare_file(output_name)
+    # Place outputs in a directory that is unique to the target, so
+    # that targets in the same package can have sources with the same
+    # name.
+    return ctx.actions.declare_file("_objs/%s/%s" % (label.name, output_name))
 
 def _escaped_path(p):
     return "".join([
@@ -1644,6 +1643,7 @@ exported_toplevels["_builtins"] = struct(
         cc_common = struct(
             action_is_enabled = builtins_internal_cc_common_action_is_enabled,
             do_not_use_tools_cpp_compiler_present = None,
+            empty_variables = builtins_internal_cc_common_empty_variables,
             get_environment_variables = builtins_internal_cc_common_get_environment_variables,
             get_execution_requirements = builtins_internal_cc_common_get_execution_requirements,
             get_memory_inefficient_command_line = builtins_internal_cc_common_get_memory_inefficient_command_line,

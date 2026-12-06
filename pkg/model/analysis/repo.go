@@ -908,14 +908,24 @@ func (r *changeTrackingDirectoryNewFileResolver[TReference, TMetadata]) OnUp() (
 }
 
 func inferArchiveFormatFromURL(url string) (model_analysis_pb.HttpArchiveContents_Key_Format, bool) {
-	if strings.HasSuffix(url, ".tar.gz") {
-		return model_analysis_pb.HttpArchiveContents_Key_TAR_GZ, true
-	}
-	if strings.HasSuffix(url, ".tar.xz") {
-		return model_analysis_pb.HttpArchiveContents_Key_TAR_XZ, true
-	}
-	if strings.HasSuffix(url, ".zip") {
-		return model_analysis_pb.HttpArchiveContents_Key_ZIP, true
+	// File extensions recognized by Bazel, in the order in which
+	// they are matched.
+	for _, format := range []struct {
+		suffixes []string
+		format   model_analysis_pb.HttpArchiveContents_Key_Format
+	}{
+		{[]string{".zip", ".jar", ".war", ".aar", ".nupkg", ".whl"}, model_analysis_pb.HttpArchiveContents_Key_ZIP},
+		{[]string{".tar"}, model_analysis_pb.HttpArchiveContents_Key_TAR},
+		{[]string{".tar.gz", ".tgz"}, model_analysis_pb.HttpArchiveContents_Key_TAR_GZ},
+		{[]string{".tar.xz", ".txz"}, model_analysis_pb.HttpArchiveContents_Key_TAR_XZ},
+		{[]string{".tar.zst", ".tzst"}, model_analysis_pb.HttpArchiveContents_Key_TAR_ZST},
+		{[]string{".tar.bz2", ".tbz"}, model_analysis_pb.HttpArchiveContents_Key_TAR_BZ2},
+	} {
+		for _, suffix := range format.suffixes {
+			if strings.HasSuffix(url, suffix) {
+				return format.format, true
+			}
+		}
 	}
 	return 0, false
 }
@@ -1970,7 +1980,7 @@ func bytesToValidString(p []byte) (string, bool) {
 type (
 	// argumentListNode is a node of a B-tree of type
 	// Command.ArgumentNode that is under construction.
-	argumentListNode = btree.Node[wellknown.StringValueView, wellknown.EmptyView, struct{}]
+	argumentListNode = btree.Node[model_command_pb.StringTemplateView, wellknown.EmptyView, struct{}]
 	// environmentVariableListNode is a node of a B-tree of type
 	// EnvironmentVariableList that is under construction.
 	environmentVariableListNode = btree.Node[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}]
@@ -1991,14 +2001,14 @@ func buildAllPatched[
 // newArgumentListLeaf creates a leaf of a B-tree of type Command.ArgumentNode
 // that is under construction.
 func newArgumentListLeaf(argument string) argumentListNode {
-	return btree.NewLeaf[wellknown.StringValueView, wellknown.EmptyView](wellknown.NewStringValue(argument), struct{}{})
+	return btree.NewLeaf[model_command_pb.StringTemplateView, wellknown.EmptyView](model_command.NewPlainStringTemplate(argument), struct{}{})
 }
 
-func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[wellknown.StringValueView, wellknown.EmptyView, struct{}, TMetadata] {
+func newArgumentsBuilder[TMetadata model_core.ReferenceMetadata](ctx context.Context, actionEncoder model_encoding.DeterministicBinaryEncoder, referenceFormat object.ReferenceFormat, objectCapturer model_core.CreatedObjectCapturer[TMetadata]) btree.Builder[model_command_pb.StringTemplateView, wellknown.EmptyView, struct{}, TMetadata] {
 	return btree.NewBuilder(
 		ctx,
 		newActionBTreeOptions(actionEncoder, referenceFormat, objectCapturer),
-		btree.Summarizer[wellknown.StringValueView, wellknown.EmptyView, struct{}](btree.NoSummarizer[wellknown.StringValueView]{}),
+		btree.Summarizer[model_command_pb.StringTemplateView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_command_pb.StringTemplateView]{}),
 	)
 }
 

@@ -101,7 +101,7 @@ func (tc *targetContext[TReference, TMetadata]) encodeTest(
 			for _, name := range slices.Sorted(maps.Keys(variables)) {
 				encodedVariables = append(encodedVariables, (&model_command_pb.EnvironmentVariableBuilder{}).
 					SetName(name).
-					SetValue(variables[name]).
+					SetValue(model_command.NewPlainStringTemplate(variables[name])).
 					Build())
 			}
 			encodedTest.SetEnvironment(protorecord.BuildRepeatedMessage(encodedVariables...))
@@ -249,7 +249,7 @@ func (c *baseComputer[TReference, TMetadata]) ComputeTestResultValue(ctx context
 	timeoutSeconds := getTestTimeoutSeconds(test.GetTimeout())
 	environment := map[string]string{}
 	for variable := range test.GetEnvironment().Values() {
-		environment[variable.GetName()] = variable.GetValue()
+		environment[variable.GetName()] = variable.GetValue().GetPrefix()
 	}
 	maps.Copy(environment, map[string]string{
 		"TEST_SIZE":      strings.ToLower(test.GetSize().String()),

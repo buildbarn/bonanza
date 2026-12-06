@@ -362,6 +362,16 @@ func (c *mergedDirectoryCreator[TReference, TMetadata]) create(d *MergedDirector
 
 	nodes := make([]DirectoryNode[TMetadata], 0, len(names))
 	createdDirectories := make([]CreatedDirectory[TMetadata], 0, len(names))
+	defer func() {
+		// Discard nodes and subdirectories if creation fails
+		// before they are handed over to CreateDirectory().
+		for i := range nodes {
+			nodes[i].leaf.Discard()
+		}
+		for i := range createdDirectories {
+			createdDirectories[i].Discard()
+		}
+	}()
 	for _, name := range names {
 		nameOccurrences := occurrences[name]
 		childPath := dPath.Append(path.MustNewComponent(name))
@@ -409,6 +419,7 @@ func (c *mergedDirectoryCreator[TReference, TMetadata]) create(d *MergedDirector
 	}
 
 	createdDirectory, err := CreateDirectory(c.context, c.parameters, c.capturer, nodes)
+	nodes, createdDirectories = nil, nil
 	if err != nil {
 		return CreatedDirectory[TMetadata]{}, util.StatusWrapf(err, "Failed to create directory %#v", dPath.GetUNIXString())
 	}

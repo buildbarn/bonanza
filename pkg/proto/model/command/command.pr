@@ -8,22 +8,26 @@ import "bonanza.build/pkg/proto/model/filesystem/filesystem.pr";
 import "google/protobuf/any.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/empty.proto";
-import "google/protobuf/wrappers.proto";
 import "google/rpc/status.proto";
 
 message Command {
   // A node of a B-tree containing the arguments of a command.
-  alias ArgumentNode = bonanza.model.core.btree.Node<google.protobuf.StringValue, google.protobuf.Empty>;
+  alias ArgumentNode = bonanza.model.core.btree.Node<StringTemplate, google.protobuf.Empty>;
+
+  // Field numbers 1 and 2 are reserved. Workers that don't support
+  // StringTemplate don't see the arguments and environment variables
+  // below, so they reject commands instead of running them with
+  // directives removed.
 
   // The arguments of the command.
-  bonanza.model.core.spill.SpillableList<Command, ArgumentNode> arguments = 1;
+  bonanza.model.core.spill.SpillableList<Command, ArgumentNode> arguments = 9;
 
   // The environment variables to set when running the program. If no
   // environment variables need to be set, this field is left unset.
   bonanza.model.core.spill.SpillableList<
     Command,
     EnvironmentVariableList
-  > environment_variables = 2;
+  > environment_variables = 10;
 
   // Parameters that the client used to create objects containing
   // Directory and Leaves messages. The worker MUST also use these
@@ -106,10 +110,38 @@ message PathPattern {
   > children = 1;
 }
 
+// A string containing directives that are expanded by the worker right
+// before the command is run, such as the absolute path of the input
+// root directory.
+//
+// This representation ensures that every string has exactly one
+// encoding. A string that does not contain any directives only has its
+// prefix set.
+message StringTemplate {
+  message Part {
+    // The value to insert into the string. This field MUST be set.
+    oneof directive {
+      // The absolute path of the input root directory, in the pathname
+      // format that is native to the operating system. The path does
+      // not have a trailing pathname separator.
+      google.protobuf.Empty input_root_absolute_path = 2;
+    }
+
+    // Literal text to place after the expanded directive.
+    string suffix = 1;
+  }
+
+  // Literal text to place at the start of the string.
+  string prefix = 1;
+
+  // Directives to expand, each followed by literal text.
+  repeated Part parts = 2;
+}
+
 // An environment variable to set when running a command.
 message EnvironmentVariable {
   string name = 1;
-  string value = 2;
+  StringTemplate value = 2;
 }
 
 // The environment variables of a command, stored as a B-tree.
