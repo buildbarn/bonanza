@@ -80,19 +80,11 @@ func newNopCompressor(w io.Writer) io.WriteCloser {
 }
 
 func newZstdCompressor(w io.Writer) io.WriteCloser {
-	compressor, err := zstd.NewWriter(w)
-	if err != nil {
-		panic(err)
-	}
-	return compressor
+	return util.Must(zstd.NewWriter(w))
 }
 
 func newXZCompressor(w io.Writer) io.WriteCloser {
-	compressor, err := xz.NewWriter(w)
-	if err != nil {
-		panic(err)
-	}
-	return compressor
+	return util.Must(xz.NewWriter(w))
 }
 
 func newTestZIPArchive(t *testing.T, entries []testArchiveEntry) []byte {
