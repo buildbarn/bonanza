@@ -74,6 +74,75 @@ message ActionResult {
   }
 }
 
+message ArchiveContents {
+  message Key {
+    option (bonanza.model.evaluation.description.key_description) = {
+      template: "Extracting archive"
+    };
+    // The contents of the archive file.
+    bonanza.model.filesystem.FileContents archive = 1;
+
+    enum Format {
+      // The format of the archive is not specified.
+      UNKNOWN = 0;
+
+      // Gzip compressed tarball.
+      TAR_GZ = 1;
+
+      // XZ compressed tarball.
+      TAR_XZ = 2;
+
+      // ZIP archive, using the file format documented at
+      // https://support.pkware.com/pkzip/appnote.
+      ZIP = 3;
+
+      // Uncompressed tarball.
+      TAR = 4;
+
+      // Bzip2 compressed tarball.
+      TAR_BZ2 = 5;
+
+      // Zstandard compressed tarball.
+      TAR_ZST = 6;
+    }
+
+    // The format of the archive.
+    Format format = 2;
+
+    message RenamedFile {
+      // The path of the entry in the archive.
+      string from = 1;
+
+      // The path at which the entry is placed in the resulting
+      // directory hierarchy.
+      string to = 2;
+    }
+
+    // Entries of the archive to place at a different path, as
+    // provided to the rename_files argument of
+    // repository_ctx.extract(). Entries MUST be sorted by "from", and
+    // values of "from" MUST be unique.
+    repeated RenamedFile rename_files = 3;
+  }
+
+  message Progress {
+    option (bonanza.model.evaluation.description.progress_description) = {
+      template: "{extracted}"
+    };
+
+    // The number of bytes of the archive that have been extracted.
+    // For tarballs, this corresponds to the compressed size of the
+    // archive. For ZIP archives, this corresponds to the sum of the
+    // compressed sizes of the files contained in the archive.
+    bonanza.model.evaluation.ProgressCounter extracted = 1;
+  }
+
+  message Value {
+    // The contents of the archive.
+    bonanza.model.filesystem.DirectoryReference contents = 1;
+  }
+}
+
 message BuildSpecification {
   message Key {
     option (bonanza.model.evaluation.description.key_description) = {
@@ -1550,44 +1619,8 @@ message HttpArchiveContents {
     // URLs and options for determining how to fetch the file.
     HttpFetchOptions fetch_options = 1;
 
-    enum Format {
-      // The format of the archive is not specified.
-      UNKNOWN = 0;
-
-      // Gzip compressed tarball.
-      TAR_GZ = 1;
-
-      // XZ compressed tarball.
-      TAR_XZ = 2;
-
-      // ZIP archive, using the file format documented at
-      // https://support.pkware.com/pkzip/appnote.
-      ZIP = 3;
-
-      // Uncompressed tarball.
-      TAR = 4;
-
-      // Bzip2 compressed tarball.
-      TAR_BZ2 = 5;
-
-      // Zstandard compressed tarball.
-      TAR_ZST = 6;
-    }
-
     // The format of the archive.
-    Format format = 2;
-  }
-
-  message Progress {
-    option (bonanza.model.evaluation.description.progress_description) = {
-      template: "{extracted}"
-    };
-
-    // The number of bytes of the archive that have been extracted.
-    // For tarballs, this corresponds to the compressed size of the
-    // archive. For ZIP archives, this corresponds to the sum of the
-    // compressed sizes of the files contained in the archive.
-    bonanza.model.evaluation.ProgressCounter extracted = 1;
+    ArchiveContents.Key.Format format = 2;
   }
 
   message Value {
