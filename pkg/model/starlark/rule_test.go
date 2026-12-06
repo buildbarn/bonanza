@@ -335,3 +335,15 @@ func TestRuleCallBuildSetting(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestRuleOutputToGenfiles(t *testing.T) {
+	// Rules such as gRPC's generate_cc set output_to_genfiles,
+	// which needs to be accepted.
+	_, err := execBzlFile(
+		newTestThread(t),
+		util.Must(label.NewCanonicalLabel("@@rules+//:defs.bzl")),
+		"def _impl(ctx):\n    pass\nmy_rule = rule(implementation = _impl, output_to_genfiles = True)\n",
+		nil,
+	)
+	require.NoError(t, err)
+}

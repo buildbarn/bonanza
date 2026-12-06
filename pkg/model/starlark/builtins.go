@@ -1924,6 +1924,7 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 				var fragments []pg_label.TargetName
 				var initializer eval.Function
 				var needs []string
+				outputToGenfiles := false
 				outputs := map[pg_label.StarlarkIdentifier]string{}
 				var provides []*Provider[TReference, TMetadata]
 				var subrules []*Subrule[TReference, TMetadata]
@@ -1944,6 +1945,11 @@ func GetBuiltins[TReference object.BasicReference, TMetadata model_core.Referenc
 					"exec_groups?", unpack.Bind(&execGroups, unpack.Dict(unpack.String, unpack.Type[*ExecGroup[TReference, TMetadata]]("exec_group"))),
 					"fragments?", unpack.Bind(&fragments, unpack.List(unpack.TargetName)),
 					"initializer?", unpack.Bind(&initializer, unpack.IfNotNone(functionUnpackerInto)),
+					// Ignored, as generated files are always
+					// placed in the bin directory, as if
+					// --incompatible_merge_genfiles_directory
+					// is set.
+					"output_to_genfiles?", unpack.Bind(&outputToGenfiles, unpack.Bool),
 					"outputs?", unpack.Bind(&outputs, unpack.Dict(unpack.StarlarkIdentifier, unpack.String)),
 					"needs?", unpack.Bind(&needs, unpack.IfNotNone(unpack.List(unpack.String))),
 					"provides?", unpack.Bind(&provides, unpack.List(unpack.Type[*Provider[TReference, TMetadata]]("provider"))),
