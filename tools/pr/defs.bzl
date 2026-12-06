@@ -33,7 +33,13 @@ PrInfo = provider(
 
 def _pr_library_impl(ctx):
     src = ctx.file.src
-    import_path = src.short_path
+
+    # Like proto_library, use the path of the file relative to the root
+    # of its repo. Unlike File.short_path, this doesn't depend on
+    # whether the file is in the main repo.
+    import_path = src.owner.name
+    if src.owner.package:
+        import_path = src.owner.package + "/" + import_path
     if ctx.attr.import_prefix:
         import_path = ctx.attr.import_prefix + "/" + import_path
     entry = "%s=%s=%s" % (import_path, ctx.attr.importpath, src.path)

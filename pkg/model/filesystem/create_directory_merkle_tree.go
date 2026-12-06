@@ -408,12 +408,25 @@ func newDirectoryContents(entries []directoryEntry) *list_pb.ListBuilder[model_f
 // This function can be used to construct directory hierarchies from
 // existing files and directories, as opposed to obtaining them from a
 // file system, as done by CreateDirectoryMerkleTree().
+//
+// Ownership of the nodes and the subdirectories they refer to is
+// transferred to this function, even if it fails.
 func CreateDirectory[TDirectory model_core.ReferenceMetadata](
 	ctx context.Context,
 	parameters *DirectoryCreationParameters,
 	capturer model_core.CreatedObjectCapturer[TDirectory],
 	nodes []DirectoryNode[TDirectory],
 ) (CreatedDirectory[TDirectory], error) {
+	defer func() {
+		for i := range nodes {
+			node := &nodes[i]
+			node.leaf.Discard()
+			if node.directory != nil {
+				node.directory.Discard()
+			}
+		}
+	}()
+
 	treeBuilder := newDirectoryEntriesBTreeBuilder(ctx, parameters, capturer)
 	defer treeBuilder.Discard()
 
