@@ -1411,6 +1411,10 @@ func (BuildSpecification_ValueView) validate(r protorecord.Region, maximumDepth,
 			}); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.BuildSpecification.Value", "fetch_platform_pkix_public_key", err)
 			}
+		case 19:
+			if err := protorecord.ValidateMessageField[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return protorecord.FieldError("bonanza.model.analysis.BuildSpecification.Value", "repo_environment", err)
+			}
 		default:
 			// Unknown fields can only be validated to the extent needed to locate
 			// the links contained in them.
@@ -1509,6 +1513,11 @@ func (v BuildSpecification_ValueView) GetFetchPlatformPkixPublicKey() []byte {
 	return payload
 }
 
+// GetRepoEnvironment returns the value of field repo_environment.
+func (v BuildSpecification_ValueView) GetRepoEnvironment() protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]] {
+	return protorecord.NewRepeatedMessageFromValidatedField[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]](v.Message, 19)
+}
+
 // AppendLinkSlots appends the locations of the indices of all links
 // contained in the message.
 func (v BuildSpecification_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
@@ -1525,7 +1534,7 @@ func (v BuildSpecification_ValueView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v BuildSpecification_ValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Message, 0xfdfec, 0x610e4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x1fdfec, 0x1610e4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
 		switch num {
 		case 1:
 			return BuildSpecification_Value_ModuleView{Message: element}.HasUnknownFields()
@@ -1541,6 +1550,8 @@ func (v BuildSpecification_ValueView) HasUnknownFields() bool {
 			return encoding.BinaryEncoderView{Message: element}.HasUnknownFields()
 		case 17:
 			return encoding.BinaryEncoderView{Message: element}.HasUnknownFields()
+		case 19:
+			return btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -4938,7 +4949,7 @@ func (TargetActionDefinitionView) validate(r protorecord.Region, maximumDepth, l
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "initial_output_directory", err)
 			}
 		case 7:
-			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+			if err := protorecord.ValidateMessageField[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.TargetActionDefinition", "env", err)
 			}
 		case 8:
@@ -4989,8 +5000,8 @@ func (v TargetActionDefinitionView) GetInitialOutputDirectory() spill.SpillableV
 }
 
 // GetEnv returns the value of field env.
-func (v TargetActionDefinitionView) GetEnv() spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]] {
-	return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]{Message: protorecord.GetRecordMessage(v.Message, 7)}
+func (v TargetActionDefinitionView) GetEnv() spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]] {
+	return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]{Message: protorecord.GetRecordMessage(v.Message, 7)}
 }
 
 // GetUseDefaultShellEnv returns the value of field use_default_shell_env.
@@ -5028,7 +5039,7 @@ func (v TargetActionDefinitionView) HasUnknownFields() bool {
 		case 6:
 			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]{Message: element}.HasUnknownFields()
 		case 7:
-			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]{Message: element}.HasUnknownFields()
+			return spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]{Message: element}.HasUnknownFields()
 		}
 		return false
 	})
@@ -22584,10 +22595,6 @@ func (RegisteredRepoPlatform_ValueView) validate(r protorecord.Region, maximumDe
 			}); err != nil {
 				return protorecord.FieldError("bonanza.model.analysis.RegisteredRepoPlatform.Value", "repository_os_arch", err)
 			}
-		case 3:
-			if err := protorecord.ValidateMessageField[RegisteredRepoPlatform_Value_EnvironmentVariableView](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
-				return protorecord.FieldError("bonanza.model.analysis.RegisteredRepoPlatform.Value", "repository_os_environ", err)
-			}
 		case 4:
 			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
 				if flagged {
@@ -22620,11 +22627,6 @@ func (v RegisteredRepoPlatform_ValueView) GetRepositoryOsArch() string {
 	return protorecord.StringFromBytes(payload)
 }
 
-// GetRepositoryOsEnviron returns the value of field repository_os_environ.
-func (v RegisteredRepoPlatform_ValueView) GetRepositoryOsEnviron() protorecord.RepeatedMessage[RegisteredRepoPlatform_Value_EnvironmentVariableView] {
-	return protorecord.NewRepeatedMessageFromValidatedField[RegisteredRepoPlatform_Value_EnvironmentVariableView](v.Message, 3)
-}
-
 // GetRepositoryOsName returns the value of field repository_os_name.
 func (v RegisteredRepoPlatform_ValueView) GetRepositoryOsName() string {
 	payload, _ := protorecord.GetRecordSingularField(v.Region(), 4)
@@ -22647,120 +22649,7 @@ func (v RegisteredRepoPlatform_ValueView) ContainsLinks() bool {
 // are unknown to the schema, either directly or in messages nested in
 // it.
 func (v RegisteredRepoPlatform_ValueView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Message, 0x3c, 0x10, func(num protorecord.FieldNumber, element protorecord.Message) bool {
-		switch num {
-		case 3:
-			return RegisteredRepoPlatform_Value_EnvironmentVariableView{Message: element}.HasUnknownFields()
-		}
-		return false
-	})
-}
-
-// RegisteredRepoPlatform_Value_EnvironmentVariableView is a read-only view of message bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable.
-type RegisteredRepoPlatform_Value_EnvironmentVariableView struct {
-	protorecord.Message
-}
-
-// FromValidatedRegion creates a view of a message contained in a
-// region of a buffer that has already been validated. It is
-// provided, so that generic code can create views of a given type.
-func (RegisteredRepoPlatform_Value_EnvironmentVariableView) FromValidatedRegion(r protorecord.Region) RegisteredRepoPlatform_Value_EnvironmentVariableView {
-	return RegisteredRepoPlatform_Value_EnvironmentVariableView{Message: r.ValidatedMessage()}
-}
-
-// Type returns the type of message bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable. It is provided,
-// so that generic code can describe the format of payloads
-// containing views of a given type.
-func (RegisteredRepoPlatform_Value_EnvironmentVariableView) Type() protorecord.Built[messagetype.TypeView] {
-	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.analysis").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("RegisteredRepoPlatform").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Value").Build(), (&messagetype.Type_MessageBuilder{}).SetName("EnvironmentVariable").Build())).Build()
-}
-
-// Parse validates the marshaled form of message bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable
-// contained in a region of a buffer, and returns a view of it. The
-// view refers to the data in the buffer, which must therefore not be
-// modified while the view is in use. As it has a value receiver, it can
-// be called against the zero value of the view.
-//
-// The message may contain up to maximumDepth levels of nested
-// messages. All links contained in the message must have an index
-// below linkTableSize, which is the number of entries in the table
-// that links refer to.
-func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (RegisteredRepoPlatform_Value_EnvironmentVariableView, error) {
-	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
-		return RegisteredRepoPlatform_Value_EnvironmentVariableView{}, err
-	}
-	return RegisteredRepoPlatform_Value_EnvironmentVariableView{Message: r.ValidatedMessage()}, nil
-}
-
-// validate validates the marshaled form of message bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable.
-func (RegisteredRepoPlatform_Value_EnvironmentVariableView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
-	if err := protorecord.CheckDepth(maximumDepth); err != nil {
-		return err
-	}
-	record, err := protorecord.ParseRecord(r)
-	if err != nil {
-		return err
-	}
-	for num, field := range record.Fields() {
-		switch num {
-		case 1:
-			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element.Raw())
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable", "name", err)
-			}
-		case 2:
-			if err := protorecord.ValidateFieldElements(field.Region, field.Layout, func(_ int, element protorecord.Region, flagged bool) error {
-				if flagged {
-					return protorecord.ErrLinkFlagMismatch
-				}
-				return protorecord.ValidateUTF8(element.Raw())
-			}); err != nil {
-				return protorecord.FieldError("bonanza.model.analysis.RegisteredRepoPlatform.Value.EnvironmentVariable", "value", err)
-			}
-		default:
-			// Unknown fields can only be validated to the extent needed to locate
-			// the links contained in them.
-			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// GetName returns the value of field name.
-func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) GetName() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Region(), 1)
-	return protorecord.StringFromBytes(payload)
-}
-
-// GetValue returns the value of field value.
-func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) GetValue() string {
-	payload, _ := protorecord.GetRecordSingularField(v.Region(), 2)
-	return protorecord.StringFromBytes(payload)
-}
-
-// AppendLinkSlots appends the locations of the indices of all links
-// contained in the message.
-func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
-	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
-}
-
-// ContainsLinks returns whether the message contains any links,
-// including those contained in fields that are unknown to the schema.
-func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) ContainsLinks() bool {
-	return protorecord.RecordHasLinks(v.Region())
-}
-
-// HasUnknownFields returns whether the message contains fields that
-// are unknown to the schema, either directly or in messages nested in
-// it.
-func (v RegisteredRepoPlatform_Value_EnvironmentVariableView) HasUnknownFields() bool {
-	return protorecord.RecordHasUnknownFields(v.Message, 0xc, 0, nil)
+	return protorecord.RecordHasUnknownFields(v.Message, 0x2c, 0, nil)
 }
 
 // RegisteredToolchainView is a read-only view of message bonanza.model.analysis.RegisteredToolchain.
@@ -24225,6 +24114,252 @@ func (v RepoDefaultAttrs_ValueView) HasUnknownFields() bool {
 		switch num {
 		case 1:
 			return starlark.InheritableAttrsView{Message: element}.HasUnknownFields()
+		}
+		return false
+	})
+}
+
+// RepoEnvironmentView is a read-only view of message bonanza.model.analysis.RepoEnvironment.
+type RepoEnvironmentView struct {
+	protorecord.Message
+}
+
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (RepoEnvironmentView) FromValidatedRegion(r protorecord.Region) RepoEnvironmentView {
+	return RepoEnvironmentView{Message: r.ValidatedMessage()}
+}
+
+// Type returns the type of message bonanza.model.analysis.RepoEnvironment. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (RepoEnvironmentView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.analysis").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("RepoEnvironment").Build())).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.model.analysis.RepoEnvironment
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
+//
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v RepoEnvironmentView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (RepoEnvironmentView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
+		return RepoEnvironmentView{}, err
+	}
+	return RepoEnvironmentView{Message: r.ValidatedMessage()}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.analysis.RepoEnvironment.
+func (RepoEnvironmentView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
+		return err
+	}
+	record, err := protorecord.ParseRecord(r)
+	if err != nil {
+		return err
+	}
+	for num, field := range record.Fields() {
+		switch num {
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v RepoEnvironmentView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v RepoEnvironmentView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Region())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoEnvironmentView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x0, 0, nil)
+}
+
+// RepoEnvironment_KeyView is a read-only view of message bonanza.model.analysis.RepoEnvironment.Key.
+type RepoEnvironment_KeyView struct {
+	protorecord.Message
+}
+
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (RepoEnvironment_KeyView) FromValidatedRegion(r protorecord.Region) RepoEnvironment_KeyView {
+	return RepoEnvironment_KeyView{Message: r.ValidatedMessage()}
+}
+
+// Type returns the type of message bonanza.model.analysis.RepoEnvironment.Key. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (RepoEnvironment_KeyView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.analysis").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("RepoEnvironment").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Key").Build())).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.model.analysis.RepoEnvironment.Key
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
+//
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v RepoEnvironment_KeyView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (RepoEnvironment_KeyView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
+		return RepoEnvironment_KeyView{}, err
+	}
+	return RepoEnvironment_KeyView{Message: r.ValidatedMessage()}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.analysis.RepoEnvironment.Key.
+func (RepoEnvironment_KeyView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
+		return err
+	}
+	record, err := protorecord.ParseRecord(r)
+	if err != nil {
+		return err
+	}
+	for num, field := range record.Fields() {
+		switch num {
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v RepoEnvironment_KeyView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v RepoEnvironment_KeyView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Region())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoEnvironment_KeyView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x0, 0, nil)
+}
+
+// RepoEnvironment_ValueView is a read-only view of message bonanza.model.analysis.RepoEnvironment.Value.
+type RepoEnvironment_ValueView struct {
+	protorecord.Message
+}
+
+// FromValidatedRegion creates a view of a message contained in a
+// region of a buffer that has already been validated. It is
+// provided, so that generic code can create views of a given type.
+func (RepoEnvironment_ValueView) FromValidatedRegion(r protorecord.Region) RepoEnvironment_ValueView {
+	return RepoEnvironment_ValueView{Message: r.ValidatedMessage()}
+}
+
+// Type returns the type of message bonanza.model.analysis.RepoEnvironment.Value. It is provided,
+// so that generic code can describe the format of payloads
+// containing views of a given type.
+func (RepoEnvironment_ValueView) Type() protorecord.Built[messagetype.TypeView] {
+	return (&messagetype.TypeBuilder{}).SetPackage("bonanza.model.analysis").SetMessages(protorecord.BuildRepeatedMessage((&messagetype.Type_MessageBuilder{}).SetName("RepoEnvironment").Build(), (&messagetype.Type_MessageBuilder{}).SetName("Value").Build())).Build()
+}
+
+// Parse validates the marshaled form of message bonanza.model.analysis.RepoEnvironment.Value
+// contained in a region of a buffer, and returns a view of it. The
+// view refers to the data in the buffer, which must therefore not be
+// modified while the view is in use. As it has a value receiver, it can
+// be called against the zero value of the view.
+//
+// The message may contain up to maximumDepth levels of nested
+// messages. All links contained in the message must have an index
+// below linkTableSize, which is the number of entries in the table
+// that links refer to.
+func (v RepoEnvironment_ValueView) Parse(r protorecord.Region, maximumDepth, linkTableSize int) (RepoEnvironment_ValueView, error) {
+	if err := v.validate(r, maximumDepth, linkTableSize); err != nil {
+		return RepoEnvironment_ValueView{}, err
+	}
+	return RepoEnvironment_ValueView{Message: r.ValidatedMessage()}, nil
+}
+
+// validate validates the marshaled form of message bonanza.model.analysis.RepoEnvironment.Value.
+func (RepoEnvironment_ValueView) validate(r protorecord.Region, maximumDepth, linkTableSize int) error {
+	if err := protorecord.CheckDepth(maximumDepth); err != nil {
+		return err
+	}
+	record, err := protorecord.ParseRecord(r)
+	if err != nil {
+		return err
+	}
+	for num, field := range record.Fields() {
+		switch num {
+		case 1:
+			if err := protorecord.ValidateMessageField[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]](field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return protorecord.FieldError("bonanza.model.analysis.RepoEnvironment.Value", "environment_variables", err)
+			}
+		default:
+			// Unknown fields can only be validated to the extent needed to locate
+			// the links contained in them.
+			if err := protorecord.ValidateLinksOfLayout(field.Region, field.Layout, maximumDepth-1, linkTableSize); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// GetEnvironmentVariables returns the value of field environment_variables.
+func (v RepoEnvironment_ValueView) GetEnvironmentVariables() protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]] {
+	return protorecord.NewRepeatedMessageFromValidatedField[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]](v.Message, 1)
+}
+
+// AppendLinkSlots appends the locations of the indices of all links
+// contained in the message.
+func (v RepoEnvironment_ValueView) AppendLinkSlots(dst []protorecord.LinkSlot, offset int) []protorecord.LinkSlot {
+	return protorecord.AppendRecordLinkSlots(dst, v.Region(), offset)
+}
+
+// ContainsLinks returns whether the message contains any links,
+// including those contained in fields that are unknown to the schema.
+func (v RepoEnvironment_ValueView) ContainsLinks() bool {
+	return protorecord.RecordHasLinks(v.Region())
+}
+
+// HasUnknownFields returns whether the message contains fields that
+// are unknown to the schema, either directly or in messages nested in
+// it.
+func (v RepoEnvironment_ValueView) HasUnknownFields() bool {
+	return protorecord.RecordHasUnknownFields(v.Message, 0x4, 0x4, func(num protorecord.FieldNumber, element protorecord.Message) bool {
+		switch num {
+		case 1:
+			return btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]{Message: element}.HasUnknownFields()
 		}
 		return false
 	})

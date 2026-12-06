@@ -200,6 +200,13 @@ message BuildSpecification {
     // sources, and through repository_ctx.download() in PKIX, ASN.1 DER
     // form.
     bytes fetch_platform_pkix_public_key = 15;
+
+    // Environment variables to provide to module extensions and
+    // repository rules, as provided through --repo_env. Entries MUST
+    // be sorted by name, and names MUST be unique. Objects of the
+    // B-tree are encoded using the action encoders, so that the
+    // B-tree can be embedded into commands.
+    repeated bonanza.model.command.EnvironmentVariableList repo_environment = 19;
   }
 }
 
@@ -2448,23 +2455,12 @@ message RegisteredRepoPlatform {
   }
 
   message Value {
-    message EnvironmentVariable {
-      // The name of the environment variable.
-      string name = 1;
-
-      // The value of the environment variable.
-      string value = 2;
-    }
-
     // The elliptic-curve public key that identifies the platform that
     // should be used to execute the action in PKIX, ASN.1 DER form.
     bytes exec_pkix_public_key = 1;
 
     // The name of the architecture to announce via repository_os.arch.
     string repository_os_arch = 2;
-
-    // Environment variables to announce via repository_os.environ.
-    repeated EnvironmentVariable repository_os_environ = 3;
 
     // The name of the operating system to announce via
     // repository_os.name.
@@ -2608,6 +2604,22 @@ message RepoDefaultAttrs {
     // Default values of attributes that need to be attached to all
     // targets in this repo.
     bonanza.model.starlark.InheritableAttrs inheritable_attrs = 1;
+  }
+}
+
+message RepoEnvironment {
+  message Key {
+    option (bonanza.model.evaluation.description.key_description) = {
+      template: "Obtaining repo environment"
+    };
+  }
+
+  message Value {
+    // Environment variables of module extensions and repository
+    // rules, and of the commands they run, as provided through
+    // --repo_env. Entries MUST be sorted by name, and names MUST be
+    // unique.
+    repeated bonanza.model.command.EnvironmentVariableList environment_variables = 1;
   }
 }
 

@@ -1,0 +1,13 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "environment",
+    srcs = ["summarizer.go"],
+    importpath = "bonanza.build/pkg/model/command/environment",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//pkg/encoding/protorecord",
+        "//pkg/model/core/btree",
+        "//pkg/proto/model/command",
+    ],
+)

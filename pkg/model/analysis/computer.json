@@ -385,6 +385,7 @@
             "ModuleDotBazelContents",
             "RegisteredRepoPlatform",
             "Repo",
+            "RepoEnvironment",
             "RepoPlatformHostPath",
             "RootModule",
             "StableInputRootPath",
@@ -628,6 +629,7 @@
             "ModuleWithLocalOverrideRootDirectory",
             "RegisteredRepoPlatform",
             "Repo",
+            "RepoEnvironment",
             "RepoPlatformHostPath",
             "RootModule",
             "StableInputRootPath",
@@ -644,6 +646,12 @@
             "StarlarkValueEncoders"
          ]
       },
+      "RepoEnvironment": {
+         "dependsOn": [
+            "BuildSpecification"
+         ],
+         "isLookup": true
+      },
       "RepoPlatformHostPath": {
          "dependsOn": [
             "ActionEncoders",
@@ -651,6 +659,7 @@
             "DirectoryCreationParameters",
             "FileCreationParameters",
             "RegisteredRepoPlatform",
+            "RepoEnvironment",
             "RepoPlatformHostPath",
             "SuccessfulActionResult"
          ]
@@ -728,6 +737,7 @@
             "FileAccessParameters",
             "FileCreationParameters",
             "RegisteredRepoPlatform",
+            "RepoEnvironment",
             "SuccessfulActionResult"
          ],
          "objectType": {

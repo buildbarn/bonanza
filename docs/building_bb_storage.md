@@ -108,6 +108,12 @@ common:bonanza --remote_executor_client_certificate_chain=/Users/ed/projects/bon
 # build is expected to behave as if it is run on macOS.
 common:bonanza --repo_platform=//platforms:repo
 
+# Environment variables of module extensions and repository rules, and
+# of the commands they run. As the repo platform may differ from the
+# system running bonanza_bazel, variables like PATH are best provided
+# with an explicit value.
+common:bonanza --repo_env=PATH=/usr/local/bin:/usr/bin:/bin
+
 # Just like Buildbarn, Bonanza comes with a web service named
 # bonanza_browser that can be used to inspect objects in storage. By
 # setting this flag to the address of this service, bonanza_bazel is

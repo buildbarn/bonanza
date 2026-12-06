@@ -28,7 +28,10 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/label"
+	"bonanza.build/pkg/model/chunking"
+	model_command_environment "bonanza.build/pkg/model/command/environment"
 	model_core "bonanza.build/pkg/model/core"
+	"bonanza.build/pkg/model/core/btree"
 	model_encoding "bonanza.build/pkg/model/encoding"
 	model_evaluation "bonanza.build/pkg/model/evaluation"
 	model_executewithstorage "bonanza.build/pkg/model/executewithstorage"
@@ -41,6 +44,7 @@ import (
 	encryptedaction_pb "bonanza.build/pkg/proto/encryptedaction"
 	model_analysis_pb "bonanza.build/pkg/proto/model/analysis"
 	model_chunking_pb "bonanza.build/pkg/proto/model/chunking"
+	model_command_pb "bonanza.build/pkg/proto/model/command"
 	model_core_pb "bonanza.build/pkg/proto/model/core"
 	model_core_spill_pb "bonanza.build/pkg/proto/model/core/spill"
 	model_encoding_pb "bonanza.build/pkg/proto/model/encoding"
@@ -697,6 +701,48 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 		buildSpecification.SetModuleRegistryUrls(protorecord.BuildRepeatedString("https://bcr.bazel.build/"))
 	}
 	buildSpecificationPatcher := model_core.NewReferencePatcher[dag.ObjectContentsWalker]()
+	chunkingParameters := util.Must(chunking.NewParameters(8*1024, 8*8*1024, referenceFormat))
+
+	// Store the environment variables provided through --repo_env
+	// in a B-tree, so that they can be embedded into commands.
+	repoEnvironment, err := getRepoEnvironment(commonFlags.RepoEnv, os.LookupEnv)
+	if err != nil {
+		logger.Fatal(formatted.Textf("Invalid --repo_env: %s", err))
+	}
+	actionEncoder, err := binaryEncoderFactory.NewDeterministicBinaryEncoder(
+		actionEncoders,
+		uint32(referenceFormat.GetMaximumObjectSizeBytes()),
+	)
+	if err != nil {
+		logger.Fatal(formatted.Textf("Failed to create action encoder: %s", err))
+	}
+	repoEnvironmentBuilder := btree.NewBuilder(
+		ctx,
+		btree.Options[dag.ObjectContentsWalker]{
+			Capturer:           model_core.WalkableCreatedObjectCapturer,
+			Encoder:            actionEncoder,
+			ChunkingParameters: chunkingParameters,
+		},
+		btree.Summarizer[model_command_pb.EnvironmentVariableView, model_command_pb.EnvironmentVariableListSummaryView, string](model_command_environment.VariableListSummarizer),
+	)
+	for _, name := range slices.Sorted(maps.Keys(repoEnvironment)) {
+		if err := repoEnvironmentBuilder.PushLeaf(
+			model_core.NewSimplePatchedMessage[dag.ObjectContentsWalker](
+				(&model_command_pb.EnvironmentVariableBuilder{}).
+					SetName(name).
+					SetValue(repoEnvironment[name]).
+					Build(),
+			),
+			name,
+		); err != nil {
+			logger.Fatal(formatted.Textf("Failed to store --repo_env: %s", err))
+		}
+	}
+	repoEnvironmentList, err := repoEnvironmentBuilder.FinalizeList()
+	if err != nil {
+		logger.Fatal(formatted.Textf("Failed to store --repo_env: %s", err))
+	}
+	buildSpecification.SetRepoEnvironment(btree.BuildAll(repoEnvironmentList.Merge(buildSpecificationPatcher)))
 
 	modules := make([]protorecord.Built[model_analysis_pb.BuildSpecification_Value_ModuleView], 0, len(moduleNames))
 	for i, moduleName := range moduleNames {
@@ -838,8 +884,8 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 				SetLeaf((&model_core_pb.AnyBuilder{}).
 					SetValue(protorecord.NewEmbedded(requestedKeyAny.Message, noLinks)).Build()).Build())).
 			SetChunkingParameters((&model_chunking_pb.ParametersBuilder{}).
-				SetMinimumSizeBytes(8 * 1024).
-				SetHorizonSizeBytes(8 * 8 * 1024).Build()), nil
+				SetMinimumSizeBytes(uint32(chunkingParameters.GetMinimumSizeBytes())).
+				SetHorizonSizeBytes(uint32(chunkingParameters.GetHorizonSizeBytes())).Build()), nil
 	})
 	if err != nil {
 		logger.Fatal(formatted.Textf("Failed to create action message: %s", err))
