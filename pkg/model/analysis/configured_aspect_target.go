@@ -284,6 +284,11 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		}
 		missingDependencies = true
 	}
+	// Like Bazel, the aspect sees the features of the rule target.
+	features, err := a.getFeatures()
+	if err != nil {
+		return PatchedConfiguredTargetValue[TMetadata]{}, err
+	}
 	if missingDependencies || a.missingDependencies {
 		return PatchedConfiguredTargetValue[TMetadata]{}, evaluation.ErrMissingDependency
 	}
@@ -375,6 +380,7 @@ func (c *baseComputer[TReference, TMetadata]) computeAspectTargetValue(
 		},
 		aspectIDs:  aspectIDs,
 		attr:       model_starlark.NewStructFromDict[TReference, TMetadata](nil, aspectAttrValues),
+		features:   features,
 		executable: model_starlark.NewStructFromDict[TReference, TMetadata](nil, aspectFiles.executableValues),
 		file:       model_starlark.NewStructFromDict[TReference, TMetadata](nil, aspectFiles.fileValues),
 		files:      model_starlark.NewStructFromDict[TReference, TMetadata](nil, aspectFiles.filesValues),
@@ -639,6 +645,7 @@ type aspectContext[TReference object.BasicReference, TMetadata model_core.Refere
 
 	aspectIDs  eval.Value
 	attr       eval.Value
+	features   model_starlark.FeatureSet
 	executable eval.Value
 	file       eval.Value
 	files      eval.Value
@@ -679,12 +686,16 @@ func (ac *aspectContext[TReference, TMetadata]) Attr(thread *eval.Thread, name s
 		return model_starlark.NewStructFromDict[TReference, TMetadata](nil, map[string]any{
 			"path": eval.String(model_starlark.ComponentStrBazelOut + "/" + configurationComponent + "/" + model_starlark.ComponentStrBin),
 		}), nil
+	case "disabled_features":
+		return stringsToStarlarkList(ac.features.GetDisabled()), nil
 	case "exec_groups":
 		return &targetContextExecGroups[TReference, TMetadata]{
 			targetContext: ac.targetContext,
 		}, nil
 	case "executable":
 		return ac.executable, nil
+	case "features":
+		return stringsToStarlarkList(ac.features.GetEnabled()), nil
 	case "file":
 		return ac.file, nil
 	case "files":
@@ -703,8 +714,10 @@ var aspectContextAttrNames = []string{
 	"aspect_ids",
 	"attr",
 	"bin_dir",
+	"disabled_features",
 	"exec_groups",
 	"executable",
+	"features",
 	"file",
 	"files",
 	"label",
