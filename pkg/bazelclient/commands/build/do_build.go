@@ -29,6 +29,7 @@ import (
 	"bonanza.build/pkg/glob"
 	"bonanza.build/pkg/label"
 	"bonanza.build/pkg/model/chunking"
+	model_command_environment "bonanza.build/pkg/model/command/environment"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_encoding "bonanza.build/pkg/model/encoding"
@@ -722,7 +723,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 			Encoder:            actionEncoder,
 			ChunkingParameters: chunkingParameters,
 		},
-		btree.Summarizer[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}](btree.NoSummarizer[model_command_pb.EnvironmentVariableView]{}),
+		btree.Summarizer[model_command_pb.EnvironmentVariableView, model_command_pb.EnvironmentVariableListSummaryView, string](model_command_environment.VariableListSummarizer),
 	)
 	for _, name := range slices.Sorted(maps.Keys(repoEnvironment)) {
 		if err := repoEnvironmentBuilder.PushLeaf(
@@ -732,7 +733,7 @@ func Evaluate(logger logging.Logger, commonFlags *arguments.CommonFlags, workspa
 					SetValue(repoEnvironment[name]).
 					Build(),
 			),
-			struct{}{},
+			name,
 		); err != nil {
 			logger.Fatal(formatted.Textf("Failed to store --repo_env: %s", err))
 		}

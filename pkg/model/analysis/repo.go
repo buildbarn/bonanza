@@ -23,6 +23,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/label"
 	model_command "bonanza.build/pkg/model/command"
+	model_command_environment "bonanza.build/pkg/model/command/environment"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	model_encoding "bonanza.build/pkg/model/encoding"
@@ -1999,7 +2000,7 @@ type (
 	argumentListNode = btree.Node[wellknown.StringValueView, wellknown.EmptyView, struct{}]
 	// environmentVariableListNode is a node of a B-tree of type
 	// EnvironmentVariableList that is under construction.
-	environmentVariableListNode = btree.Node[model_command_pb.EnvironmentVariableView, wellknown.EmptyView, struct{}]
+	environmentVariableListNode = btree.Node[model_command_pb.EnvironmentVariableView, model_command_pb.EnvironmentVariableListSummaryView, string]
 )
 
 // buildAllPatched converts the nodes of the root of a B-tree to their
@@ -2358,8 +2359,10 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doFile(thread *eval
 }
 
 func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doGetenv(thread *eval.Thread, b *eval.Builtin, args eval.Args) (eval.Value, error) {
-	if err := mrc.maybeGetRepoEnvironmentVariables(); err != nil {
-		return nil, err
+	mrc.maybeGetActionEncoder()
+	mrc.maybeGetRepoEnvironment()
+	if mrc.actionReaders == nil || !mrc.repoEnvironment.IsSet() {
+		return nil, evaluation.ErrMissingDependency
 	}
 
 	var name string
@@ -2376,8 +2379,23 @@ func (mrc *moduleOrRepositoryContext[TReference, TMetadata]) doGetenv(thread *ev
 	// rules if the environment variables they read through getenv()
 	// change. We rerun all of them if any environment variable
 	// changes, as they depend on RepoEnvironment as a whole.
-	if value, ok := mrc.repoEnvironmentVariables[name]; ok {
-		return eval.String(value), nil
+	environmentVariable, err := btree.Find(
+		mrc.context,
+		mrc.actionReaders.CommandEnvironmentVariableList,
+		model_core.Nested(mrc.repoEnvironment, mrc.repoEnvironment.Message.GetEnvironmentVariables()),
+		model_command_environment.VariableListSummarizer,
+		func(leaf model_command_pb.EnvironmentVariableView) int {
+			return strings.Compare(name, leaf.GetName())
+		},
+		func(firstName string) int {
+			return strings.Compare(name, firstName)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	if environmentVariable.IsSet() {
+		return eval.String(environmentVariable.Message.GetValue()), nil
 	}
 	if defaultValue == nil {
 		return eval.None, nil

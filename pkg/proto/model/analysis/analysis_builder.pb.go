@@ -684,7 +684,7 @@ type BuildSpecification_ValueBuilder struct {
 	f14   string
 	f18   string
 	f15   []byte
-	f19   protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]
+	f19   protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]
 	state uint16
 }
 
@@ -814,7 +814,7 @@ func (b *BuildSpecification_ValueBuilder) SetFetchPlatformPkixPublicKey(value []
 
 // SetRepoEnvironment sets repeated field repo_environment. Providing an
 // unset value clears the field.
-func (b *BuildSpecification_ValueBuilder) SetRepoEnvironment(value protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]) *BuildSpecification_ValueBuilder {
+func (b *BuildSpecification_ValueBuilder) SetRepoEnvironment(value protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]) *BuildSpecification_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f19 = value
 	return b
@@ -3841,7 +3841,7 @@ type TargetActionDefinitionBuilder struct {
 	f4    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[ArgsView, wellknown.EmptyView]]]]
 	f5    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, command.PathPatternView]]
 	f6    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[filesystem.DirectoryLeafView, filesystem.DirectorySummaryView]]]]
-	f7    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]
+	f7    protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]]
 	state uint16
 }
 
@@ -3890,7 +3890,7 @@ func (b *TargetActionDefinitionBuilder) SetInitialOutputDirectory(value protorec
 }
 
 // SetEnv sets field env. Providing an unset value clears the field.
-func (b *TargetActionDefinitionBuilder) SetEnv(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]]) *TargetActionDefinitionBuilder {
+func (b *TargetActionDefinitionBuilder) SetEnv(value protorecord.Built[spill.SpillableView[TargetActionDefinitionView, list.ListView[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]]) *TargetActionDefinitionBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f7 = value
 	return b
@@ -17804,7 +17804,7 @@ func (b *RepoEnvironment_KeyBuilder) Build() protorecord.Built[RepoEnvironment_K
 
 // RepoEnvironment_ValueBuilder constructs message bonanza.model.analysis.RepoEnvironment.Value.
 type RepoEnvironment_ValueBuilder struct {
-	f1    protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]
+	f1    protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]
 	state uint8
 }
 
@@ -17812,7 +17812,7 @@ var _ protorecord.PayloadBuilder = (*RepoEnvironment_ValueBuilder)(nil)
 
 // SetEnvironmentVariables sets repeated field environment_variables. Providing an
 // unset value clears the field.
-func (b *RepoEnvironment_ValueBuilder) SetEnvironmentVariables(value protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, wellknown.EmptyView]]]) *RepoEnvironment_ValueBuilder {
+func (b *RepoEnvironment_ValueBuilder) SetEnvironmentVariables(value protorecord.Built[protorecord.RepeatedMessage[btree.NodeView[command.EnvironmentVariableView, command.EnvironmentVariableListSummaryView]]]) *RepoEnvironment_ValueBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f1 = value
 	return b

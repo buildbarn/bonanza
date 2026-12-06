@@ -29,6 +29,7 @@ go_library(
         "//pkg/glob",
         "//pkg/label",
         "//pkg/model/chunking",
+        "//pkg/model/command/environment",
         "//pkg/model/core",
         "//pkg/model/core/btree",
         "//pkg/model/encoding",
