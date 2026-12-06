@@ -12,6 +12,7 @@ import (
 	"bonanza.build/pkg/encoding/protorecord"
 	"bonanza.build/pkg/encoding/protorecord/wellknown"
 	"bonanza.build/pkg/model/chunking"
+	model_command "bonanza.build/pkg/model/command"
 	model_core "bonanza.build/pkg/model/core"
 	"bonanza.build/pkg/model/core/btree"
 	"bonanza.build/pkg/model/core/spill"
@@ -125,7 +126,7 @@ func convertDictToEnvironmentVariableList[TMetadata model_core.ReferenceMetadata
 			model_core.NewSimplePatchedMessage[TMetadata](
 				(&model_command_pb.EnvironmentVariableBuilder{}).
 					SetName(name).
-					SetValue(environment[name]).
+					SetValue(model_command.NewPlainStringTemplate(environment[name])).
 					Build(),
 			),
 			struct{}{},

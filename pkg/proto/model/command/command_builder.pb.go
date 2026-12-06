@@ -11,12 +11,13 @@ import (
 	btree "bonanza.build/pkg/proto/model/core/btree"
 	spill "bonanza.build/pkg/proto/model/core/spill"
 	filesystem "bonanza.build/pkg/proto/model/filesystem"
+	bits "math/bits"
 )
 
 // CommandBuilder constructs message bonanza.model.command.Command.
 type CommandBuilder struct {
-	f1    protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]]
-	f2    protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]]
+	f9    protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[StringTemplateView, wellknown.EmptyView]]]]
+	f10   protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]]
 	f3    protorecord.Built[filesystem.DirectoryCreationParametersView]
 	f4    protorecord.Built[filesystem.FileCreationParametersView]
 	f5    protorecord.Built[spill.SpillableView[CommandView, PathPatternView]]
@@ -28,16 +29,16 @@ type CommandBuilder struct {
 var _ protorecord.PayloadBuilder = (*CommandBuilder)(nil)
 
 // SetArguments sets field arguments. Providing an unset value clears the field.
-func (b *CommandBuilder) SetArguments(value protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[wellknown.StringValueView, wellknown.EmptyView]]]]) *CommandBuilder {
+func (b *CommandBuilder) SetArguments(value protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[StringTemplateView, wellknown.EmptyView]]]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f1 = value
+	b.f9 = value
 	return b
 }
 
 // SetEnvironmentVariables sets field environment_variables. Providing an unset value clears the field.
 func (b *CommandBuilder) SetEnvironmentVariables(value protorecord.Built[spill.SpillableView[CommandView, list.ListView[btree.NodeView[EnvironmentVariableView, wellknown.EmptyView]]]]) *CommandBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
-	b.f2 = value
+	b.f10 = value
 	return b
 }
 
@@ -89,12 +90,12 @@ func (b *CommandBuilder) SetNeedsWritableInputFiles(value bool) *CommandBuilder 
 
 // HasArguments returns whether field arguments is set.
 func (b *CommandBuilder) HasArguments() bool {
-	return b.f1.IsSet()
+	return b.f9.IsSet()
 }
 
 // HasEnvironmentVariables returns whether field environment_variables is set.
 func (b *CommandBuilder) HasEnvironmentVariables() bool {
-	return b.f2.IsSet()
+	return b.f10.IsSet()
 }
 
 // HasDirectoryCreationParameters returns whether field directory_creation_parameters is set.
@@ -133,16 +134,6 @@ func (b *CommandBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 	var mask uint64
 	var payloadsSize uint64
 	var flags protorecord.PayloadFlags
-	if b.f1.IsSet() {
-		mask |= 0x4
-		payloadsSize += uint64(b.f1.SizeBytes())
-		flags |= b.f1.Flags()
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		payloadsSize += uint64(b.f2.SizeBytes())
-		flags |= b.f2.Flags()
-	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		payloadsSize += uint64(b.f3.SizeBytes())
@@ -170,6 +161,16 @@ func (b *CommandBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
 		mask |= 0x200
 		payloadsSize += uint64(protorecord.SizeBool((b.state&0x200 != 0)))
 	}
+	if b.f9.IsSet() {
+		mask |= 0x400
+		payloadsSize += uint64(b.f9.SizeBytes())
+		flags |= b.f9.Flags()
+	}
+	if b.f10.IsSet() {
+		mask |= 0x800
+		payloadsSize += uint64(b.f10.SizeBytes())
+		flags |= b.f10.Flags()
+	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
 
@@ -179,22 +180,6 @@ func (b *CommandBuilder) AppendTo(dst []byte) []byte {
 	var sizes [8]int
 	var layouts [8]protorecord.FieldLayout
 	n := 0
-	if b.f1.IsSet() {
-		mask |= 0x4
-		sizes[n] = int(b.f1.SizeBytes())
-		if b.f1.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
-		n++
-	}
-	if b.f2.IsSet() {
-		mask |= 0x8
-		sizes[n] = int(b.f2.SizeBytes())
-		if b.f2.ContainsLinks() {
-			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
-		}
-		n++
-	}
 	if b.f3.IsSet() {
 		mask |= 0x10
 		sizes[n] = int(b.f3.SizeBytes())
@@ -234,16 +219,26 @@ func (b *CommandBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = protorecord.SizeBool((b.state&0x200 != 0))
 		n++
 	}
+	if b.f9.IsSet() {
+		mask |= 0x400
+		sizes[n] = int(b.f9.SizeBytes())
+		if b.f9.ContainsLinks() {
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
+		}
+		n++
+	}
+	if b.f10.IsSet() {
+		mask |= 0x800
+		sizes[n] = int(b.f10.SizeBytes())
+		if b.f10.ContainsLinks() {
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
+		}
+		n++
+	}
 	if mask == 0 {
 		return dst
 	}
 	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
-	if mask&0x4 != 0 {
-		dst = b.f1.AppendTo(dst)
-	}
-	if mask&0x8 != 0 {
-		dst = b.f2.AppendTo(dst)
-	}
 	if mask&0x10 != 0 {
 		dst = b.f3.AppendTo(dst)
 	}
@@ -261,6 +256,12 @@ func (b *CommandBuilder) AppendTo(dst []byte) []byte {
 	}
 	if mask&0x200 != 0 {
 		dst = protorecord.AppendBool(dst, (b.state&0x200 != 0))
+	}
+	if mask&0x400 != 0 {
+		dst = b.f9.AppendTo(dst)
+	}
+	if mask&0x800 != 0 {
+		dst = b.f10.AppendTo(dst)
 	}
 	return dst
 }
@@ -445,10 +446,210 @@ func (b *PathPattern_ChildBuilder) Build() protorecord.Built[PathPattern_ChildVi
 	return protorecord.BuildPayload[PathPattern_ChildView](b)
 }
 
+// StringTemplateBuilder constructs message bonanza.model.command.StringTemplate.
+type StringTemplateBuilder struct {
+	f1    string
+	f2    protorecord.Built[protorecord.RepeatedMessage[StringTemplate_PartView]]
+	state uint8
+}
+
+var _ protorecord.PayloadBuilder = (*StringTemplateBuilder)(nil)
+
+// SetPrefix sets field prefix.
+func (b *StringTemplateBuilder) SetPrefix(value string) *StringTemplateBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// SetParts sets repeated field parts. Providing an
+// unset value clears the field.
+func (b *StringTemplateBuilder) SetParts(value protorecord.Built[protorecord.RepeatedMessage[StringTemplate_PartView]]) *StringTemplateBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f2 = value
+	return b
+}
+
+// GetPrefix returns the value of field prefix.
+func (b *StringTemplateBuilder) GetPrefix() string {
+	return b.f1
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *StringTemplateBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
+	var mask uint64
+	var payloadsSize uint64
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += uint64(len(b.f1))
+	}
+	if b.f2.IsSet() {
+		mask |= 0x8
+		elementsSize, _ := b.f2.FieldSize()
+		payloadsSize += uint64(elementsSize)
+		flags |= b.f2.Flags()
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *StringTemplateBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [2]int
+	var layouts [2]protorecord.FieldLayout
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if b.f2.IsSet() {
+		mask |= 0x8
+		size, layout := b.f2.FieldSize()
+		sizes[n], layouts[n] = int(size), layout
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	if mask&0x8 != 0 {
+		dst = b.f2.AppendTo(dst)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *StringTemplateBuilder) Build() protorecord.Built[StringTemplateView] {
+	if b == nil {
+		return protorecord.Built[StringTemplateView]{}
+	}
+	b.state |= 0x1
+	return protorecord.BuildPayload[StringTemplateView](b)
+}
+
+// StringTemplate_PartBuilder constructs message bonanza.model.command.StringTemplate.Part.
+type StringTemplate_PartBuilder struct {
+	f1                    string
+	oneofDirectivePayload protorecord.Built[[]byte]
+	state                 uint8
+}
+
+var _ protorecord.PayloadBuilder = (*StringTemplate_PartBuilder)(nil)
+
+// SetInputRootAbsolutePath sets field input_root_absolute_path. Providing an unset value clears the field.
+func (b *StringTemplate_PartBuilder) SetInputRootAbsolutePath(value protorecord.Built[wellknown.EmptyView]) *StringTemplate_PartBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	if value.IsSet() {
+		b.oneofDirectivePayload = value.Untyped()
+		b.state = b.state&^0x8 | 0x8
+	} else {
+		b.state &^= 0x8
+	}
+	return b
+}
+
+// SetSuffix sets field suffix.
+func (b *StringTemplate_PartBuilder) SetSuffix(value string) *StringTemplate_PartBuilder {
+	protorecord.CheckMutable(b.state&0x1 != 0)
+	b.f1 = value
+	return b
+}
+
+// HasInputRootAbsolutePath returns whether field input_root_absolute_path is set.
+func (b *StringTemplate_PartBuilder) HasInputRootAbsolutePath() bool {
+	return b.state&0x8 != 0
+}
+
+// GetSuffix returns the value of field suffix.
+func (b *StringTemplate_PartBuilder) GetSuffix() string {
+	return b.f1
+}
+
+// WhichDirective returns which member of oneof directive is set.
+func (b *StringTemplate_PartBuilder) WhichDirective() case_StringTemplate_Part_Directive {
+	if members := uint64(b.state & 0x8); members != 0 {
+		return case_StringTemplate_Part_Directive(bits.TrailingZeros64(members) - 1)
+	}
+	return 0
+}
+
+// ComputeSize returns the size of the marshaled message, and its
+// flags.
+func (b *StringTemplate_PartBuilder) ComputeSize() (uint32, protorecord.PayloadFlags) {
+	var mask uint64
+	var payloadsSize uint64
+	var flags protorecord.PayloadFlags
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		payloadsSize += uint64(len(b.f1))
+	}
+	if b.state&0x8 != 0 {
+		mask |= 0x8
+		payloadsSize += uint64(b.oneofDirectivePayload.SizeBytes())
+		flags |= b.oneofDirectivePayload.Flags()
+	}
+	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
+}
+
+// AppendTo appends the marshaled message to a buffer.
+func (b *StringTemplate_PartBuilder) AppendTo(dst []byte) []byte {
+	var mask uint64
+	var sizes [2]int
+	var layouts [2]protorecord.FieldLayout
+	n := 0
+	if !(len(b.f1) == 0) {
+		mask |= 0x4
+		sizes[n] = len(b.f1)
+		n++
+	}
+	if b.state&0x8 != 0 {
+		mask |= 0x8
+		sizes[n] = int(b.oneofDirectivePayload.SizeBytes())
+		if b.oneofDirectivePayload.ContainsLinks() {
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
+		}
+		n++
+	}
+	if mask == 0 {
+		return dst
+	}
+	dst = protorecord.AppendRecordHeader(dst, mask, sizes[:n], layouts[:n])
+	if mask&0x4 != 0 {
+		dst = append(dst, b.f1...)
+	}
+	if mask&0x8 != 0 {
+		dst = b.oneofDirectivePayload.AppendTo(dst)
+	}
+	return dst
+}
+
+// Build freezes the message, so that it can be stored in fields of
+// other messages under construction, or be marshaled. The builder
+// may no longer be modified afterwards. Calling Build() on a nil
+// builder yields an unset message, so that fields set to it are
+// cleared.
+func (b *StringTemplate_PartBuilder) Build() protorecord.Built[StringTemplate_PartView] {
+	if b == nil {
+		return protorecord.Built[StringTemplate_PartView]{}
+	}
+	b.state |= 0x1
+	return protorecord.BuildPayload[StringTemplate_PartView](b)
+}
+
 // EnvironmentVariableBuilder constructs message bonanza.model.command.EnvironmentVariable.
 type EnvironmentVariableBuilder struct {
 	f1    string
-	f2    string
+	f2    protorecord.Built[StringTemplateView]
 	state uint8
 }
 
@@ -461,8 +662,8 @@ func (b *EnvironmentVariableBuilder) SetName(value string) *EnvironmentVariableB
 	return b
 }
 
-// SetValue sets field value.
-func (b *EnvironmentVariableBuilder) SetValue(value string) *EnvironmentVariableBuilder {
+// SetValue sets field value. Providing an unset value clears the field.
+func (b *EnvironmentVariableBuilder) SetValue(value protorecord.Built[StringTemplateView]) *EnvironmentVariableBuilder {
 	protorecord.CheckMutable(b.state&0x1 != 0)
 	b.f2 = value
 	return b
@@ -473,9 +674,9 @@ func (b *EnvironmentVariableBuilder) GetName() string {
 	return b.f1
 }
 
-// GetValue returns the value of field value.
-func (b *EnvironmentVariableBuilder) GetValue() string {
-	return b.f2
+// HasValue returns whether field value is set.
+func (b *EnvironmentVariableBuilder) HasValue() bool {
+	return b.f2.IsSet()
 }
 
 // ComputeSize returns the size of the marshaled message, and its
@@ -488,9 +689,10 @@ func (b *EnvironmentVariableBuilder) ComputeSize() (uint32, protorecord.PayloadF
 		mask |= 0x4
 		payloadsSize += uint64(len(b.f1))
 	}
-	if !(len(b.f2) == 0) {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		payloadsSize += uint64(len(b.f2))
+		payloadsSize += uint64(b.f2.SizeBytes())
+		flags |= b.f2.Flags()
 	}
 	return protorecord.ComputeRecordSizeBytes(mask, payloadsSize), flags
 }
@@ -506,9 +708,12 @@ func (b *EnvironmentVariableBuilder) AppendTo(dst []byte) []byte {
 		sizes[n] = len(b.f1)
 		n++
 	}
-	if !(len(b.f2) == 0) {
+	if b.f2.IsSet() {
 		mask |= 0x8
-		sizes[n] = len(b.f2)
+		sizes[n] = int(b.f2.SizeBytes())
+		if b.f2.ContainsLinks() {
+			layouts[n] = protorecord.FieldLayoutLinkOrMessageWithLinks
+		}
 		n++
 	}
 	if mask == 0 {
@@ -519,7 +724,7 @@ func (b *EnvironmentVariableBuilder) AppendTo(dst []byte) []byte {
 		dst = append(dst, b.f1...)
 	}
 	if mask&0x8 != 0 {
-		dst = append(dst, b.f2...)
+		dst = b.f2.AppendTo(dst)
 	}
 	return dst
 }
@@ -1242,11 +1447,11 @@ type EnvironmentVariableListBuilder = btree.NodeBuilder[EnvironmentVariableView,
 // EnvironmentVariableList_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.EnvironmentVariable,google.protobuf.Empty>.Parent.
 type EnvironmentVariableList_ParentBuilder = btree.Node_ParentBuilder[EnvironmentVariableView, wellknown.EmptyView]
 
-// Command_ArgumentNodeBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.
-type Command_ArgumentNodeBuilder = btree.NodeBuilder[wellknown.StringValueView, wellknown.EmptyView]
+// Command_ArgumentNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.StringTemplate,google.protobuf.Empty>.
+type Command_ArgumentNodeBuilder = btree.NodeBuilder[StringTemplateView, wellknown.EmptyView]
 
-// Command_ArgumentNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<google.protobuf.StringValue,google.protobuf.Empty>.Parent.
-type Command_ArgumentNode_ParentBuilder = btree.Node_ParentBuilder[wellknown.StringValueView, wellknown.EmptyView]
+// Command_ArgumentNode_ParentBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.StringTemplate,google.protobuf.Empty>.Parent.
+type Command_ArgumentNode_ParentBuilder = btree.Node_ParentBuilder[StringTemplateView, wellknown.EmptyView]
 
 // PathPattern_ChildNodeBuilder is an alias of bonanza.model.core.btree.Node<bonanza.model.command.PathPattern.Child,google.protobuf.Empty>.
 type PathPattern_ChildNodeBuilder = btree.NodeBuilder[PathPattern_ChildView, wellknown.EmptyView]

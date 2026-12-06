@@ -27,8 +27,8 @@ github.com/bmatcuk/doublestar/v4 v4.9.1 h1:X8jg9rRZmJd4yRy7ZeNDRnM+T3ZfHv15JiBJ/
 github.com/bmatcuk/doublestar/v4 v4.9.1/go.mod h1:xBQ8jztBU6kakFMg+8WGxn0c6z1fTSPVIjEY1Wr7jzc=
 github.com/bored-engineer/go-launchd v0.0.0-20241220214420-b514778f4f80 h1:O7c0CDkfGaIa7eNktOIBoPpuaq0zazOqB3iTghXIySw=
 github.com/bored-engineer/go-launchd v0.0.0-20241220214420-b514778f4f80/go.mod h1:fuBezjGxBjQFkJeCIN1eTo9c27q2WxjHK7tRlfBkyQk=
-github.com/buildbarn/bb-remote-execution v0.0.0-20261120202529-e9f6d456803e h1:89cyo7FWpgj7IR8uqNOYgSzSFObNMnVzhjeeFKxQt6g=
-github.com/buildbarn/bb-remote-execution v0.0.0-20261120202529-e9f6d456803e/go.mod h1:1JDcZElcPyZydnnZzzhgBZHKhirLzMFcol45GvP2FoY=
+github.com/buildbarn/bb-remote-execution v0.0.0-20261206130404-b8de922b7fe8 h1:sAlPOOriHAST1On32MmASX/c2WqlKh7C/ccHcMnndjY=
+github.com/buildbarn/bb-remote-execution v0.0.0-20261206130404-b8de922b7fe8/go.mod h1:4UXSqmX1HeAaA3ID9PpLfizp0S3C1JW1z/H/LSgp8IQ=
 github.com/buildbarn/bb-storage v0.0.0-20261127055204-556e569cb85c h1:c9yDVPYDmRgEuuHqQklTH2ZuEmSJxlreBEIEnQ+INn8=
 github.com/buildbarn/bb-storage v0.0.0-20261127055204-556e569cb85c/go.mod h1:LdQb4vvLrd3nAyd2dM+1SQegHiMp8Ci0T9COelDtAFI=
 github.com/buildbarn/go-cdc v0.0.11 h1:NzillzWgzFhQ429CC/GkgzM5hrLEykIHJA6bpLy1p/s=
@@ -285,8 +285,8 @@ golang.org/x/sys v0.0.0-20220722155257-8c9f86f7a55f/go.mod h1:oPkhp1MJrh7nUepCBc
 golang.org/x/sys v0.5.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
 golang.org/x/sys v0.8.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
 golang.org/x/sys v0.17.0/go.mod h1:/VUhepiaJMQUp4+oa/7Zr1D23ma6VTLIYjOOTFZPUcA=
-golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=
-golang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
+golang.org/x/sys v0.50.1-0.20261201002438-50dfd8150d11 h1:hzNHFWUf44SZbZcZoHOdvGE0W2KF1Eajqmxk8CwGe6I=
+golang.org/x/sys v0.50.1-0.20261201002438-50dfd8150d11/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
 golang.org/x/term v0.0.0-20201126162022-7de9c90e9dd1/go.mod h1:bj7SfCRtBDWHUb9snDiAeCFNEtKQo2Wmx5Cou7ajbmo=
 golang.org/x/term v0.0.0-20210927222741-03fcf44c2211/go.mod h1:jbD1KX2456YbFQfuXm/mYQcufACuNUgVhRMnK/tPxf8=
 golang.org/x/term v0.5.0/go.mod h1:jMB1sMXY+tzblOD4FWmEbocvup2/aLOaQEp7JmGp78k=
