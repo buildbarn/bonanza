@@ -847,6 +847,9 @@ def feature_expand_environment(feature, action, variables, enabled_feature_names
             env_builder,
         )
 
+def builtins_internal_cc_common_empty_variables():
+    return {}
+
 def builtins_internal_cc_common_get_environment_variables(
         feature_configuration,
         action_name,
@@ -1637,6 +1640,7 @@ exported_toplevels["_builtins"] = struct(
         cc_common = struct(
             action_is_enabled = builtins_internal_cc_common_action_is_enabled,
             do_not_use_tools_cpp_compiler_present = None,
+            empty_variables = builtins_internal_cc_common_empty_variables,
             get_environment_variables = builtins_internal_cc_common_get_environment_variables,
             get_execution_requirements = builtins_internal_cc_common_get_execution_requirements,
             get_memory_inefficient_command_line = builtins_internal_cc_common_get_memory_inefficient_command_line,
